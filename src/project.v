@@ -1,27 +1,46 @@
-/*
- * Copyright (c) 2024 Your Name
- * SPDX-License-Identifier: Apache-2.0
- */
-
-`default_nettype none
-
-module tt_um_example (
-    input  wire [7:0] ui_in,    // Dedicated inputs
-    output wire [7:0] uo_out,   // Dedicated outputs
-    input  wire [7:0] uio_in,   // IOs: Input path
-    output wire [7:0] uio_out,  // IOs: Output path
-    output wire [7:0] uio_oe,   // IOs: Enable path (active high: 0=input, 1=output)
-    input  wire       ena,      // always 1 when the design is powered, so you can ignore it
-    input  wire       clk,      // clock
-    input  wire       rst_n     // reset_n - low to reset
-);
-
-  // All output pins must be assigned. If not used, assign to 0.
-  assign uo_out  = ui_in + uio_in;  // Example: ou_out is the sum of ui_in and uio_in
-  assign uio_out = 0;
-  assign uio_oe  = 0;
-
-  // List all unused inputs to prevent warnings
-  wire _unused = &{ena, clk, rst_n, 1'b0};
-
+module tt_um_rohen_engine(input [7:0] ui_in,uio_in, output [7:0] uo_out,uio_out,uio_oe,input ena,clk,rst_n);
+// Halted: ui[7:4]=1 writes uio byte at ui[3:0]; 2 starts.
+// Instructions: 00xxxxxx drive low, 01xxxxxx drive high, for x+1 cycles.
+// 10xxxxxx wait for synchronized input high up to x+1 samples.
+// Success captures elapsed run cycles and continues; timeout captures and halts.
+// 11xxxxxx halts. Port uo shows timestamp when ui[7], otherwise status.
+reg [7:0] program_ram [0:15];
+reg [3:0] pc;
+reg [5:0] elapsed;
+reg [7:0] ticks,stamp;
+reg running,tx,timeout_flag,matched,meta,sample;
+wire [7:0] instruction = program_ram[pc];
+assign uo_out = ui_in[7] ? stamp : {4'b0,matched,timeout_flag,running,tx};
+assign uio_out=0;
+assign uio_oe=0;
+always @(posedge clk) begin
+  meta <= uio_in[0];
+  sample <= meta;
+  if (!rst_n || !ena) begin
+    pc<=0; elapsed<=0; ticks<=0; stamp<=0;
+    running<=0; tx<=1; timeout_flag<=0; matched<=0;
+    meta<=0; sample<=0;
+  end else if (!running) begin
+    if (ui_in[7:4]==1) program_ram[ui_in[3:0]] <= uio_in;
+    if (ui_in[7:4]==2) begin
+      running<=1; pc<=0; elapsed<=0; ticks<=0;
+      timeout_flag<=0; matched<=0; stamp<=0;
+    end
+  end else begin
+    ticks<=ticks+1'b1;
+    elapsed<=elapsed+1'b1;
+    case(instruction[7:6])
+      0,1: begin
+        tx<=instruction[6];
+        if(elapsed==instruction[5:0]) begin pc<=pc+1'b1; elapsed<=0; end
+      end
+      2: if(sample || elapsed==instruction[5:0]) begin
+        stamp<=ticks; matched<=sample; timeout_flag<=!sample;
+        elapsed<=0; pc<=pc+1'b1;
+        if(!sample) running<=0;
+      end
+      default: begin running<=0; tx<=1; end
+    endcase
+  end
+end
 endmodule

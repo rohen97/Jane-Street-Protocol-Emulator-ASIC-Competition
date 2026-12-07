@@ -1,0 +1,778 @@
+
+-- Running command `read_verilog src/project.v; synth -top tt_um_rohen_engine; stat' --
+
+1. Executing Verilog-2005 frontend: src/project.v
+Parsing Verilog input from `src/project.v' to AST representation.
+Generating RTLIL representation for module `\tt_um_rohen_engine'.
+Successfully finished Verilog frontend.
+
+2. Executing SYNTH pass.
+
+2.1. Executing HIERARCHY pass (managing design hierarchy).
+
+2.1.1. Analyzing design hierarchy..
+Top module:  \tt_um_rohen_engine
+
+2.1.2. Analyzing design hierarchy..
+Top module:  \tt_um_rohen_engine
+Removed 0 unused modules.
+
+2.2. Executing PROC pass (convert processes to netlists).
+
+2.2.1. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+2.2.2. Executing PROC_RMDEAD pass (remove dead branches from decision trees).
+Marked 4 switch rules as full_case in process $proc$src/project.v:16$4 in module tt_um_rohen_engine.
+Removed a total of 0 dead cases.
+
+2.2.3. Executing PROC_PRUNE pass (remove redundant assignments in processes).
+Removed 0 redundant assignments.
+Promoted 3 assignments to connections.
+
+2.2.4. Executing PROC_INIT pass (extract init attributes).
+
+2.2.5. Executing PROC_ARST pass (detect async resets in processes).
+
+2.2.6. Executing PROC_ROM pass (convert switches to ROMs).
+Converted 0 switches.
+<suppressed ~8 debug messages>
+
+2.2.7. Executing PROC_MUX pass (convert decision trees to multiplexers).
+Creating decoders for process `\tt_um_rohen_engine.$proc$src/project.v:16$4'.
+     1/19: $3$memwr$\program_ram$src/project.v:24$1_EN[7:0]$21
+     2/19: $3$memwr$\program_ram$src/project.v:24$1_DATA[7:0]$20
+     3/19: $3$memwr$\program_ram$src/project.v:24$1_ADDR[3:0]$19
+     4/19: $2$memwr$\program_ram$src/project.v:24$1_EN[7:0]$17
+     5/19: $2$memwr$\program_ram$src/project.v:24$1_DATA[7:0]$16
+     6/19: $2$memwr$\program_ram$src/project.v:24$1_ADDR[3:0]$15
+     7/19: $1$memwr$\program_ram$src/project.v:24$1_EN[7:0]$13
+     8/19: $1$memwr$\program_ram$src/project.v:24$1_DATA[7:0]$12
+     9/19: $1$memwr$\program_ram$src/project.v:24$1_ADDR[3:0]$11
+    10/19: $0\sample[0:0]
+    11/19: $0\meta[0:0]
+    12/19: $0\matched[0:0]
+    13/19: $0\timeout_flag[0:0]
+    14/19: $0\tx[0:0]
+    15/19: $0\running[0:0]
+    16/19: $0\stamp[7:0]
+    17/19: $0\ticks[7:0]
+    18/19: $0\elapsed[5:0]
+    19/19: $0\pc[3:0]
+
+2.2.8. Executing PROC_DLATCH pass (convert process syncs to latches).
+
+2.2.9. Executing PROC_DFF pass (convert process syncs to FFs).
+Creating register for signal `\tt_um_rohen_engine.\pc' using process `\tt_um_rohen_engine.$proc$src/project.v:16$4'.
+  created $dff cell `$procdff$197' with positive edge clock.
+Creating register for signal `\tt_um_rohen_engine.\elapsed' using process `\tt_um_rohen_engine.$proc$src/project.v:16$4'.
+  created $dff cell `$procdff$198' with positive edge clock.
+Creating register for signal `\tt_um_rohen_engine.\ticks' using process `\tt_um_rohen_engine.$proc$src/project.v:16$4'.
+  created $dff cell `$procdff$199' with positive edge clock.
+Creating register for signal `\tt_um_rohen_engine.\stamp' using process `\tt_um_rohen_engine.$proc$src/project.v:16$4'.
+  created $dff cell `$procdff$200' with positive edge clock.
+Creating register for signal `\tt_um_rohen_engine.\running' using process `\tt_um_rohen_engine.$proc$src/project.v:16$4'.
+  created $dff cell `$procdff$201' with positive edge clock.
+Creating register for signal `\tt_um_rohen_engine.\tx' using process `\tt_um_rohen_engine.$proc$src/project.v:16$4'.
+  created $dff cell `$procdff$202' with positive edge clock.
+Creating register for signal `\tt_um_rohen_engine.\timeout_flag' using process `\tt_um_rohen_engine.$proc$src/project.v:16$4'.
+  created $dff cell `$procdff$203' with positive edge clock.
+Creating register for signal `\tt_um_rohen_engine.\matched' using process `\tt_um_rohen_engine.$proc$src/project.v:16$4'.
+  created $dff cell `$procdff$204' with positive edge clock.
+Creating register for signal `\tt_um_rohen_engine.\meta' using process `\tt_um_rohen_engine.$proc$src/project.v:16$4'.
+  created $dff cell `$procdff$205' with positive edge clock.
+Creating register for signal `\tt_um_rohen_engine.\sample' using process `\tt_um_rohen_engine.$proc$src/project.v:16$4'.
+  created $dff cell `$procdff$206' with positive edge clock.
+Creating register for signal `\tt_um_rohen_engine.$memwr$\program_ram$src/project.v:24$1_ADDR' using process `\tt_um_rohen_engine.$proc$src/project.v:16$4'.
+  created $dff cell `$procdff$207' with positive edge clock.
+Creating register for signal `\tt_um_rohen_engine.$memwr$\program_ram$src/project.v:24$1_DATA' using process `\tt_um_rohen_engine.$proc$src/project.v:16$4'.
+  created $dff cell `$procdff$208' with positive edge clock.
+Creating register for signal `\tt_um_rohen_engine.$memwr$\program_ram$src/project.v:24$1_EN' using process `\tt_um_rohen_engine.$proc$src/project.v:16$4'.
+  created $dff cell `$procdff$209' with positive edge clock.
+
+2.2.10. Executing PROC_MEMWR pass (convert process memory writes to cells).
+
+2.2.11. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Found and cleaned up 8 empty switches in `\tt_um_rohen_engine.$proc$src/project.v:16$4'.
+Removing empty process `tt_um_rohen_engine.$proc$src/project.v:16$4'.
+Cleaned up 8 empty switches.
+
+2.2.12. Executing OPT_EXPR pass (perform const folding).
+Optimizing module tt_um_rohen_engine.
+<suppressed ~19 debug messages>
+
+2.3. Executing OPT_EXPR pass (perform const folding).
+Optimizing module tt_um_rohen_engine.
+
+2.4. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \tt_um_rohen_engine..
+Removed 5 unused cells and 81 unused wires.
+<suppressed ~6 debug messages>
+
+2.5. Executing CHECK pass (checking for obvious problems).
+Checking module tt_um_rohen_engine...
+Found and reported 0 problems.
+
+2.6. Executing OPT pass (performing simple optimizations).
+
+2.6.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module tt_um_rohen_engine.
+
+2.6.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\tt_um_rohen_engine'.
+<suppressed ~51 debug messages>
+Removed a total of 17 cells.
+
+2.6.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \tt_um_rohen_engine..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+      Replacing known input bits on port B of cell $procmux$133: { \running $procmux$131_Y } -> { 1'1 $procmux$131_Y }
+      Replacing known input bits on port A of cell $procmux$131: \running -> 1'1
+      Replacing known input bits on port B of cell $procmux$129: \running -> 1'1
+      Replacing known input bits on port A of cell $procmux$137: \running -> 1'0
+  Analyzing evaluation results.
+    dead port 1/2 on $mux $procmux$36.
+    dead port 1/2 on $mux $procmux$39.
+    dead port 1/2 on $mux $procmux$45.
+    dead port 1/2 on $mux $procmux$48.
+    dead port 1/2 on $mux $procmux$54.
+    dead port 1/2 on $mux $procmux$57.
+    dead port 1/2 on $mux $procmux$63.
+    dead port 1/2 on $mux $procmux$69.
+    dead port 1/2 on $mux $procmux$75.
+Removed 9 multiplexer ports.
+<suppressed ~14 debug messages>
+
+2.6.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \tt_um_rohen_engine.
+    Consolidated identical input bits for $mux cell $procmux$34:
+      Old ports: A=8'00000000, B=8'11111111, Y=$procmux$34_Y
+      New ports: A=1'0, B=1'1, Y=$procmux$34_Y [0]
+      New connections: $procmux$34_Y [7:1] = { $procmux$34_Y [0] $procmux$34_Y [0] $procmux$34_Y [0] $procmux$34_Y [0] $procmux$34_Y [0] $procmux$34_Y [0] $procmux$34_Y [0] }
+  Optimizing cells in module \tt_um_rohen_engine.
+    Consolidated identical input bits for $mux cell $procmux$60:
+      Old ports: A=$3$memwr$\program_ram$src/project.v:24$1_EN[7:0]$21, B=8'00000000, Y=$procmux$60_Y
+      New ports: A=$procmux$34_Y [0], B=1'0, Y=$procmux$60_Y [0]
+      New connections: $procmux$60_Y [7:1] = { $procmux$60_Y [0] $procmux$60_Y [0] $procmux$60_Y [0] $procmux$60_Y [0] $procmux$60_Y [0] $procmux$60_Y [0] $procmux$60_Y [0] }
+  Optimizing cells in module \tt_um_rohen_engine.
+    Consolidated identical input bits for $mux cell $procmux$78:
+      Old ports: A=$2$memwr$\program_ram$src/project.v:24$1_EN[7:0]$17, B=8'00000000, Y=$0$memwr$\program_ram$src/project.v:24$1_EN[7:0]$7
+      New ports: A=$procmux$60_Y [0], B=1'0, Y=$0$memwr$\program_ram$src/project.v:24$1_EN[7:0]$7 [0]
+      New connections: $0$memwr$\program_ram$src/project.v:24$1_EN[7:0]$7 [7:1] = { $0$memwr$\program_ram$src/project.v:24$1_EN[7:0]$7 [0] $0$memwr$\program_ram$src/project.v:24$1_EN[7:0]$7 [0] $0$memwr$\program_ram$src/project.v:24$1_EN[7:0]$7 [0] $0$memwr$\program_ram$src/project.v:24$1_EN[7:0]$7 [0] $0$memwr$\program_ram$src/project.v:24$1_EN[7:0]$7 [0] $0$memwr$\program_ram$src/project.v:24$1_EN[7:0]$7 [0] $0$memwr$\program_ram$src/project.v:24$1_EN[7:0]$7 [0] }
+  Optimizing cells in module \tt_um_rohen_engine.
+Performed a total of 3 changes.
+
+2.6.5. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\tt_um_rohen_engine'.
+Removed a total of 0 cells.
+
+2.6.6. Executing OPT_DFF pass (perform DFF optimizations).
+
+2.6.7. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \tt_um_rohen_engine..
+Removed 0 unused cells and 23 unused wires.
+<suppressed ~1 debug messages>
+
+2.6.8. Executing OPT_EXPR pass (perform const folding).
+Optimizing module tt_um_rohen_engine.
+
+2.6.9. Rerunning OPT passes. (Maybe there is more to do..)
+
+2.6.10. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \tt_um_rohen_engine..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~14 debug messages>
+
+2.6.11. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \tt_um_rohen_engine.
+Performed a total of 0 changes.
+
+2.6.12. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\tt_um_rohen_engine'.
+Removed a total of 0 cells.
+
+2.6.13. Executing OPT_DFF pass (perform DFF optimizations).
+
+2.6.14. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \tt_um_rohen_engine..
+
+2.6.15. Executing OPT_EXPR pass (perform const folding).
+Optimizing module tt_um_rohen_engine.
+
+2.6.16. Finished OPT passes. (There is nothing left to do.)
+
+2.7. Executing FSM pass (extract and optimize FSM).
+
+2.7.1. Executing FSM_DETECT pass (finding FSMs in design).
+
+2.7.2. Executing FSM_EXTRACT pass (extracting FSM from design).
+
+2.7.3. Executing FSM_OPT pass (simple optimizations of FSMs).
+
+2.7.4. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \tt_um_rohen_engine..
+
+2.7.5. Executing FSM_OPT pass (simple optimizations of FSMs).
+
+2.7.6. Executing FSM_RECODE pass (re-assigning FSM state encoding).
+
+2.7.7. Executing FSM_INFO pass (dumping all available information on FSM cells).
+
+2.7.8. Executing FSM_MAP pass (mapping FSMs to basic logic).
+
+2.8. Executing OPT pass (performing simple optimizations).
+
+2.8.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module tt_um_rohen_engine.
+
+2.8.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\tt_um_rohen_engine'.
+Removed a total of 0 cells.
+
+2.8.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \tt_um_rohen_engine..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~14 debug messages>
+
+2.8.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \tt_um_rohen_engine.
+Performed a total of 0 changes.
+
+2.8.5. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\tt_um_rohen_engine'.
+Removed a total of 0 cells.
+
+2.8.6. Executing OPT_DFF pass (perform DFF optimizations).
+Adding SRST signal on $procdff$206 ($dff) from module tt_um_rohen_engine (D = \meta, Q = \sample, rval = 1'0).
+Adding SRST signal on $procdff$205 ($dff) from module tt_um_rohen_engine (D = \uio_in [0], Q = \meta, rval = 1'0).
+Adding SRST signal on $procdff$204 ($dff) from module tt_um_rohen_engine (D = $procmux$100_Y, Q = \matched, rval = 1'0).
+Adding EN signal on $auto$ff.cc:266:slice$213 ($sdff) from module tt_um_rohen_engine (D = $procmux$100_Y, Q = \matched).
+Adding SRST signal on $procdff$203 ($dff) from module tt_um_rohen_engine (D = $procmux$113_Y, Q = \timeout_flag, rval = 1'0).
+Adding EN signal on $auto$ff.cc:266:slice$223 ($sdff) from module tt_um_rohen_engine (D = $procmux$113_Y, Q = \timeout_flag).
+Adding SRST signal on $procdff$202 ($dff) from module tt_um_rohen_engine (D = $procmux$123_Y, Q = \tx, rval = 1'1).
+Adding EN signal on $auto$ff.cc:266:slice$233 ($sdff) from module tt_um_rohen_engine (D = $procmux$119_Y, Q = \tx).
+Adding SRST signal on $procdff$201 ($dff) from module tt_um_rohen_engine (D = $procmux$139_Y, Q = \running, rval = 1'0).
+Adding SRST signal on $procdff$200 ($dff) from module tt_um_rohen_engine (D = $procmux$152_Y, Q = \stamp, rval = 8'00000000).
+Adding EN signal on $auto$ff.cc:266:slice$240 ($sdff) from module tt_um_rohen_engine (D = $procmux$152_Y, Q = \stamp).
+Adding SRST signal on $procdff$199 ($dff) from module tt_um_rohen_engine (D = $procmux$160_Y, Q = \ticks, rval = 8'00000000).
+Adding EN signal on $auto$ff.cc:266:slice$250 ($sdff) from module tt_um_rohen_engine (D = $procmux$160_Y, Q = \ticks).
+Adding SRST signal on $procdff$198 ($dff) from module tt_um_rohen_engine (D = $procmux$176_Y, Q = \elapsed, rval = 6'000000).
+Adding EN signal on $auto$ff.cc:266:slice$254 ($sdff) from module tt_um_rohen_engine (D = $procmux$176_Y, Q = \elapsed).
+Adding SRST signal on $procdff$197 ($dff) from module tt_um_rohen_engine (D = $procmux$192_Y, Q = \pc, rval = 4'0000).
+Adding EN signal on $auto$ff.cc:266:slice$258 ($sdff) from module tt_um_rohen_engine (D = $procmux$192_Y, Q = \pc).
+
+2.8.7. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \tt_um_rohen_engine..
+Removed 11 unused cells and 11 unused wires.
+<suppressed ~12 debug messages>
+
+2.8.8. Executing OPT_EXPR pass (perform const folding).
+Optimizing module tt_um_rohen_engine.
+<suppressed ~7 debug messages>
+
+2.8.9. Rerunning OPT passes. (Maybe there is more to do..)
+
+2.8.10. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \tt_um_rohen_engine..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~12 debug messages>
+
+2.8.11. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \tt_um_rohen_engine.
+Performed a total of 0 changes.
+
+2.8.12. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\tt_um_rohen_engine'.
+<suppressed ~42 debug messages>
+Removed a total of 14 cells.
+
+2.8.13. Executing OPT_DFF pass (perform DFF optimizations).
+
+2.8.14. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \tt_um_rohen_engine..
+Removed 0 unused cells and 14 unused wires.
+<suppressed ~1 debug messages>
+
+2.8.15. Executing OPT_EXPR pass (perform const folding).
+Optimizing module tt_um_rohen_engine.
+
+2.8.16. Rerunning OPT passes. (Maybe there is more to do..)
+
+2.8.17. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \tt_um_rohen_engine..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~14 debug messages>
+
+2.8.18. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \tt_um_rohen_engine.
+Performed a total of 0 changes.
+
+2.8.19. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\tt_um_rohen_engine'.
+Removed a total of 0 cells.
+
+2.8.20. Executing OPT_DFF pass (perform DFF optimizations).
+
+2.8.21. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \tt_um_rohen_engine..
+
+2.8.22. Executing OPT_EXPR pass (perform const folding).
+Optimizing module tt_um_rohen_engine.
+
+2.8.23. Finished OPT passes. (There is nothing left to do.)
+
+2.9. Executing WREDUCE pass (reducing word size of cells).
+Removed top 3 bits (of 4) from port B of cell tt_um_rohen_engine.$eq$src/project.v:24$18 ($eq).
+Removed top 2 bits (of 4) from port B of cell tt_um_rohen_engine.$eq$src/project.v:25$22 ($eq).
+Removed top 1 bits (of 2) from port B of cell tt_um_rohen_engine.$procmux$121_CMP1 ($eq).
+Removed top 1 bits (of 2) from port B of cell tt_um_rohen_engine.$auto$opt_dff.cc:195:make_patterns_logic$220 ($ne).
+Removed top 2 bits (of 3) from port B of cell tt_um_rohen_engine.$auto$opt_dff.cc:195:make_patterns_logic$267 ($ne).
+
+2.10. Executing PEEPOPT pass (run peephole optimizers).
+
+2.11. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \tt_um_rohen_engine..
+
+2.12. Executing ALUMACC pass (create $alu and $macc cells).
+Extracting $alu and $macc cells in module tt_um_rohen_engine:
+  creating $macc model for $add$src/project.v:30$23 ($add).
+  creating $macc model for $add$src/project.v:31$24 ($add).
+  creating $macc model for $add$src/project.v:35$26 ($add).
+  creating $alu model for $macc $add$src/project.v:35$26.
+  creating $alu model for $macc $add$src/project.v:31$24.
+  creating $alu model for $macc $add$src/project.v:30$23.
+  creating $alu cell for $add$src/project.v:30$23: $auto$alumacc.cc:495:replace_alu$270
+  creating $alu cell for $add$src/project.v:31$24: $auto$alumacc.cc:495:replace_alu$273
+  creating $alu cell for $add$src/project.v:35$26: $auto$alumacc.cc:495:replace_alu$276
+  created 3 $alu and 0 $macc cells.
+
+2.13. Executing SHARE pass (SAT-based resource sharing).
+
+2.14. Executing OPT pass (performing simple optimizations).
+
+2.14.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module tt_um_rohen_engine.
+
+2.14.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\tt_um_rohen_engine'.
+Removed a total of 0 cells.
+
+2.14.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \tt_um_rohen_engine..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~14 debug messages>
+
+2.14.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \tt_um_rohen_engine.
+Performed a total of 0 changes.
+
+2.14.5. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\tt_um_rohen_engine'.
+Removed a total of 0 cells.
+
+2.14.6. Executing OPT_DFF pass (perform DFF optimizations).
+
+2.14.7. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \tt_um_rohen_engine..
+
+2.14.8. Executing OPT_EXPR pass (perform const folding).
+Optimizing module tt_um_rohen_engine.
+
+2.14.9. Finished OPT passes. (There is nothing left to do.)
+
+2.15. Executing MEMORY pass.
+
+2.15.1. Executing OPT_MEM pass (optimize memories).
+Performed a total of 0 transformations.
+
+2.15.2. Executing OPT_MEM_PRIORITY pass (removing unnecessary memory write priority relations).
+Performed a total of 0 transformations.
+
+2.15.3. Executing OPT_MEM_FEEDBACK pass (finding memory read-to-write feedback paths).
+  Analyzing tt_um_rohen_engine.program_ram write port 0.
+
+2.15.4. Executing MEMORY_BMUX2ROM pass (converting muxes to ROMs).
+
+2.15.5. Executing MEMORY_DFF pass (merging $dff cells to $memrd).
+Checking read port `\program_ram'[0] in module `\tt_um_rohen_engine': no output FF found.
+Checking read port address `\program_ram'[0] in module `\tt_um_rohen_engine': merged address FF to cell.
+
+2.15.6. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \tt_um_rohen_engine..
+
+2.15.7. Executing MEMORY_SHARE pass (consolidating $memrd/$memwr cells).
+
+2.15.8. Executing OPT_MEM_WIDEN pass (optimize memories where all ports are wide).
+Performed a total of 0 transformations.
+
+2.15.9. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \tt_um_rohen_engine..
+
+2.15.10. Executing MEMORY_COLLECT pass (generating $mem cells).
+
+2.16. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \tt_um_rohen_engine..
+
+2.17. Executing OPT pass (performing simple optimizations).
+
+2.17.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module tt_um_rohen_engine.
+<suppressed ~24 debug messages>
+
+2.17.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\tt_um_rohen_engine'.
+Removed a total of 0 cells.
+
+2.17.3. Executing OPT_DFF pass (perform DFF optimizations).
+
+2.17.4. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \tt_um_rohen_engine..
+Removed 0 unused cells and 22 unused wires.
+<suppressed ~1 debug messages>
+
+2.17.5. Finished fast OPT passes.
+
+2.18. Executing MEMORY_MAP pass (converting memories to logic and flip-flops).
+Mapping memory \program_ram in module \tt_um_rohen_engine:
+  created 16 $dff cells and 0 static cells of width 8.
+Extracted addr FF from read port 0 of tt_um_rohen_engine.program_ram: $\program_ram$rdreg[0]
+  read interface: 1 $dff and 15 $mux cells.
+  write interface: 16 write mux blocks.
+
+2.19. Executing OPT pass (performing simple optimizations).
+
+2.19.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module tt_um_rohen_engine.
+<suppressed ~10 debug messages>
+
+2.19.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\tt_um_rohen_engine'.
+Removed a total of 0 cells.
+
+2.19.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \tt_um_rohen_engine..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~26 debug messages>
+
+2.19.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \tt_um_rohen_engine.
+Performed a total of 0 changes.
+
+2.19.5. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\tt_um_rohen_engine'.
+Removed a total of 0 cells.
+
+2.19.6. Executing OPT_SHARE pass.
+
+2.19.7. Executing OPT_DFF pass (perform DFF optimizations).
+Adding SRST signal on $\program_ram$rdreg[0] ($dff) from module tt_um_rohen_engine (D = $auto$rtlil.cc:2914:Mux$282, Q = $\program_ram$rdreg[0]$q, rval = 4'0000).
+
+2.19.8. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \tt_um_rohen_engine..
+Removed 1 unused cells and 37 unused wires.
+<suppressed ~2 debug messages>
+
+2.19.9. Executing OPT_EXPR pass (perform const folding).
+Optimizing module tt_um_rohen_engine.
+
+2.19.10. Rerunning OPT passes. (Maybe there is more to do..)
+
+2.19.11. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \tt_um_rohen_engine..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~26 debug messages>
+
+2.19.12. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \tt_um_rohen_engine.
+Performed a total of 0 changes.
+
+2.19.13. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\tt_um_rohen_engine'.
+Removed a total of 0 cells.
+
+2.19.14. Executing OPT_SHARE pass.
+
+2.19.15. Executing OPT_DFF pass (perform DFF optimizations).
+Adding EN signal on $memory\program_ram[9]$303 ($dff) from module tt_um_rohen_engine (D = \uio_in, Q = \program_ram[9]).
+Adding EN signal on $memory\program_ram[8]$301 ($dff) from module tt_um_rohen_engine (D = \uio_in, Q = \program_ram[8]).
+Adding EN signal on $memory\program_ram[7]$299 ($dff) from module tt_um_rohen_engine (D = \uio_in, Q = \program_ram[7]).
+Adding EN signal on $memory\program_ram[6]$297 ($dff) from module tt_um_rohen_engine (D = \uio_in, Q = \program_ram[6]).
+Adding EN signal on $memory\program_ram[5]$295 ($dff) from module tt_um_rohen_engine (D = \uio_in, Q = \program_ram[5]).
+Adding EN signal on $memory\program_ram[4]$293 ($dff) from module tt_um_rohen_engine (D = \uio_in, Q = \program_ram[4]).
+Adding EN signal on $memory\program_ram[3]$291 ($dff) from module tt_um_rohen_engine (D = \uio_in, Q = \program_ram[3]).
+Adding EN signal on $memory\program_ram[2]$289 ($dff) from module tt_um_rohen_engine (D = \uio_in, Q = \program_ram[2]).
+Adding EN signal on $memory\program_ram[1]$287 ($dff) from module tt_um_rohen_engine (D = \uio_in, Q = \program_ram[1]).
+Adding EN signal on $memory\program_ram[15]$315 ($dff) from module tt_um_rohen_engine (D = \uio_in, Q = \program_ram[15]).
+Adding EN signal on $memory\program_ram[14]$313 ($dff) from module tt_um_rohen_engine (D = \uio_in, Q = \program_ram[14]).
+Adding EN signal on $memory\program_ram[13]$311 ($dff) from module tt_um_rohen_engine (D = \uio_in, Q = \program_ram[13]).
+Adding EN signal on $memory\program_ram[12]$309 ($dff) from module tt_um_rohen_engine (D = \uio_in, Q = \program_ram[12]).
+Adding EN signal on $memory\program_ram[11]$307 ($dff) from module tt_um_rohen_engine (D = \uio_in, Q = \program_ram[11]).
+Adding EN signal on $memory\program_ram[10]$305 ($dff) from module tt_um_rohen_engine (D = \uio_in, Q = \program_ram[10]).
+Adding EN signal on $memory\program_ram[0]$285 ($dff) from module tt_um_rohen_engine (D = \uio_in, Q = \program_ram[0]).
+
+2.19.16. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \tt_um_rohen_engine..
+Removed 16 unused cells and 16 unused wires.
+<suppressed ~17 debug messages>
+
+2.19.17. Executing OPT_EXPR pass (perform const folding).
+Optimizing module tt_um_rohen_engine.
+
+2.19.18. Rerunning OPT passes. (Maybe there is more to do..)
+
+2.19.19. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \tt_um_rohen_engine..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~10 debug messages>
+
+2.19.20. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \tt_um_rohen_engine.
+Performed a total of 0 changes.
+
+2.19.21. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\tt_um_rohen_engine'.
+Removed a total of 0 cells.
+
+2.19.22. Executing OPT_SHARE pass.
+
+2.19.23. Executing OPT_DFF pass (perform DFF optimizations).
+
+2.19.24. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \tt_um_rohen_engine..
+
+2.19.25. Executing OPT_EXPR pass (perform const folding).
+Optimizing module tt_um_rohen_engine.
+
+2.19.26. Finished OPT passes. (There is nothing left to do.)
+
+2.20. Executing TECHMAP pass (map to technology primitives).
+
+2.20.1. Executing Verilog-2005 frontend: /usr/bin/../share/yosys/techmap.v
+Parsing Verilog input from `/usr/bin/../share/yosys/techmap.v' to AST representation.
+Generating RTLIL representation for module `\_90_simplemap_bool_ops'.
+Generating RTLIL representation for module `\_90_simplemap_reduce_ops'.
+Generating RTLIL representation for module `\_90_simplemap_logic_ops'.
+Generating RTLIL representation for module `\_90_simplemap_compare_ops'.
+Generating RTLIL representation for module `\_90_simplemap_various'.
+Generating RTLIL representation for module `\_90_simplemap_registers'.
+Generating RTLIL representation for module `\_90_shift_ops_shr_shl_sshl_sshr'.
+Generating RTLIL representation for module `\_90_shift_shiftx'.
+Generating RTLIL representation for module `\_90_fa'.
+Generating RTLIL representation for module `\_90_lcu_brent_kung'.
+Generating RTLIL representation for module `\_90_alu'.
+Generating RTLIL representation for module `\_90_macc'.
+Generating RTLIL representation for module `\_90_alumacc'.
+Generating RTLIL representation for module `\$__div_mod_u'.
+Generating RTLIL representation for module `\$__div_mod_trunc'.
+Generating RTLIL representation for module `\_90_div'.
+Generating RTLIL representation for module `\_90_mod'.
+Generating RTLIL representation for module `\$__div_mod_floor'.
+Generating RTLIL representation for module `\_90_divfloor'.
+Generating RTLIL representation for module `\_90_modfloor'.
+Generating RTLIL representation for module `\_90_pow'.
+Generating RTLIL representation for module `\_90_pmux'.
+Generating RTLIL representation for module `\_90_demux'.
+Generating RTLIL representation for module `\_90_lut'.
+Successfully finished Verilog frontend.
+
+2.20.2. Continuing TECHMAP pass.
+Using extmapper simplemap for cells of type $and.
+Using extmapper simplemap for cells of type $dffe.
+Using extmapper simplemap for cells of type $mux.
+Using extmapper simplemap for cells of type $logic_not.
+Using extmapper simplemap for cells of type $logic_or.
+Using extmapper simplemap for cells of type $eq.
+Using template $paramod$32efbfac1c4dc57230cf86180788fdfd12e3b511\_90_alu for cells of type $alu.
+Using template $paramod$32a7b7b86c07519b7537abc18e96f0331f97914d\_90_alu for cells of type $alu.
+Using extmapper simplemap for cells of type $sdff.
+Using extmapper simplemap for cells of type $not.
+Using extmapper simplemap for cells of type $reduce_and.
+Using extmapper simplemap for cells of type $reduce_bool.
+Using extmapper simplemap for cells of type $reduce_or.
+Using template $paramod$c5c783b17ab1d780abfad8cfe6563a0a7b47a3b0\_90_pmux for cells of type $pmux.
+Using extmapper simplemap for cells of type $ne.
+Using template $paramod$ed0bb9616228df1e6c226f91f8133e751815f1b1\_90_pmux for cells of type $pmux.
+Using template $paramod$c3cd1564c35d873179656addd6052d7ea8b6d991\_90_alu for cells of type $alu.
+Using extmapper simplemap for cells of type $sdffe.
+Using extmapper simplemap for cells of type $xor.
+Using template $paramod\_90_lcu_brent_kung\WIDTH=32'00000000000000000000000000000110 for cells of type $lcu.
+Using extmapper simplemap for cells of type $pos.
+Using template $paramod\_90_lcu_brent_kung\WIDTH=32'00000000000000000000000000000100 for cells of type $lcu.
+Using template $paramod\_90_lcu_brent_kung\WIDTH=32'00000000000000000000000000001000 for cells of type $lcu.
+Using extmapper simplemap for cells of type $or.
+No more expansions possible.
+<suppressed ~714 debug messages>
+
+2.21. Executing OPT pass (performing simple optimizations).
+
+2.21.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module tt_um_rohen_engine.
+<suppressed ~127 debug messages>
+
+2.21.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\tt_um_rohen_engine'.
+<suppressed ~27 debug messages>
+Removed a total of 9 cells.
+
+2.21.3. Executing OPT_DFF pass (perform DFF optimizations).
+
+2.21.4. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \tt_um_rohen_engine..
+Removed 22 unused cells and 182 unused wires.
+<suppressed ~23 debug messages>
+
+2.21.5. Finished fast OPT passes.
+
+2.22. Executing ABC pass (technology mapping using ABC).
+
+2.22.1. Extracting gate netlist of module `\tt_um_rohen_engine' to `<abc-temp-dir>/input.blif'..
+Extracted 332 gates and 507 wires to a netlist network with 173 inputs and 63 outputs.
+
+2.22.1.1. Executing ABC.
+Running ABC command: "<yosys-exe-dir>/yosys-abc" -s -f <abc-temp-dir>/abc.script 2>&1
+ABC: ABC command line: "source <abc-temp-dir>/abc.script".
+ABC: 
+ABC: + read_blif <abc-temp-dir>/input.blif 
+ABC: + read_library <abc-temp-dir>/stdcells.genlib 
+ABC: + strash 
+ABC: + dretime 
+ABC: + map 
+ABC: + write_blif <abc-temp-dir>/output.blif 
+
+2.22.1.2. Re-integrating ABC results.
+ABC RESULTS:               AND cells:       19
+ABC RESULTS:            ANDNOT cells:       64
+ABC RESULTS:               MUX cells:      135
+ABC RESULTS:              NAND cells:       12
+ABC RESULTS:               NOR cells:        7
+ABC RESULTS:               NOT cells:        5
+ABC RESULTS:                OR cells:       43
+ABC RESULTS:             ORNOT cells:        9
+ABC RESULTS:              XNOR cells:       10
+ABC RESULTS:               XOR cells:       11
+ABC RESULTS:        internal signals:      271
+ABC RESULTS:           input signals:      173
+ABC RESULTS:          output signals:       63
+Removing temp directory.
+
+2.23. Executing OPT pass (performing simple optimizations).
+
+2.23.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module tt_um_rohen_engine.
+<suppressed ~71 debug messages>
+
+2.23.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\tt_um_rohen_engine'.
+Removed a total of 0 cells.
+
+2.23.3. Executing OPT_DFF pass (perform DFF optimizations).
+
+2.23.4. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \tt_um_rohen_engine..
+Removed 3 unused cells and 314 unused wires.
+<suppressed ~5 debug messages>
+
+2.23.5. Finished fast OPT passes.
+
+2.24. Executing HIERARCHY pass (managing design hierarchy).
+Attribute `top' found on module `tt_um_rohen_engine'. Setting top module to tt_um_rohen_engine.
+
+2.24.1. Analyzing design hierarchy..
+Top module:  \tt_um_rohen_engine
+
+2.24.2. Analyzing design hierarchy..
+Top module:  \tt_um_rohen_engine
+Removed 0 unused modules.
+
+2.25. Printing statistics.
+
+=== tt_um_rohen_engine ===
+
+   Number of wires:                339
+   Number of wire bits:            511
+   Number of public wires:          34
+   Number of public wire bits:     203
+   Number of ports:                  8
+   Number of port bits:             43
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                476
+     $_ANDNOT_                      64
+     $_AND_                         19
+     $_DFFE_PP_                    128
+     $_MUX_                        135
+     $_NAND_                        12
+     $_NOR_                          7
+     $_NOT_                          2
+     $_ORNOT_                        9
+     $_OR_                          43
+     $_SDFFE_PP0N_                  14
+     $_SDFFE_PP0P_                  14
+     $_SDFFE_PP1P_                   1
+     $_SDFF_PP0_                     7
+     $_XNOR_                        10
+     $_XOR_                         11
+
+2.26. Executing CHECK pass (checking for obvious problems).
+Checking module tt_um_rohen_engine...
+Found and reported 0 problems.
+
+3. Printing statistics.
+
+=== tt_um_rohen_engine ===
+
+   Number of wires:                339
+   Number of wire bits:            511
+   Number of public wires:          34
+   Number of public wire bits:     203
+   Number of ports:                  8
+   Number of port bits:             43
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                476
+     $_ANDNOT_                      64
+     $_AND_                         19
+     $_DFFE_PP_                    128
+     $_MUX_                        135
+     $_NAND_                        12
+     $_NOR_                          7
+     $_NOT_                          2
+     $_ORNOT_                        9
+     $_OR_                          43
+     $_SDFFE_PP0N_                  14
+     $_SDFFE_PP0P_                  14
+     $_SDFFE_PP1P_                   1
+     $_SDFF_PP0_                     7
+     $_XNOR_                        10
+     $_XOR_                         11
+
+End of script. Logfile hash: 99772a364d, CPU: user 1.60s system 0.27s, MEM: 19.20 MB peak
+Yosys 0.52 (git sha1 fee39a3284c90249e1d9684cf6944ffbbcbb8f90)
+Time spent: 26% 1x abc (0 sec), 19% 24x opt_expr (0 sec), ...

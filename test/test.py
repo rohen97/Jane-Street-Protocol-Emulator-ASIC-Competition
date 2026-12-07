@@ -1,40 +1,51 @@
-# SPDX-FileCopyrightText: © 2024 Tiny Tapeout
-# SPDX-License-Identifier: Apache-2.0
-
+"""One-cycle command strobes; synchronous loader shares uio with the trigger."""
 import cocotb
-from cocotb.clock import Clock
-from cocotb.triggers import ClockCycles
+from cocotb.triggers import Timer
 
+async def tick(d):
+    d.clk.value=0
+    await Timer(5, unit="ns")
+    d.clk.value=1
+    await Timer(5, unit="ns")
+
+async def load(d, words):
+    for addr, word in enumerate(words):
+        d.ui_in.value=16+addr
+        d.uio_in.value=word
+        await tick(d)
+    d.uio_in.value=0
+    d.ui_in.value=32
+    await tick(d)
+    d.ui_in.value=0
 
 @cocotb.test()
-async def test_project(dut):
-    dut._log.info("Start")
-
-    # Set the clock period to 10 us (100 KHz)
-    clock = Clock(dut.clk, 10, unit="us")
-    cocotb.start_soon(clock.start())
-
-    # Reset
-    dut._log.info("Reset")
-    dut.ena.value = 1
-    dut.ui_in.value = 0
-    dut.uio_in.value = 0
-    dut.rst_n.value = 0
-    await ClockCycles(dut.clk, 10)
-    dut.rst_n.value = 1
-
-    dut._log.info("Test project behavior")
-
-    # Set the input values you want to test
-    dut.ui_in.value = 20
-    dut.uio_in.value = 30
-
-    # Wait for one clock cycle to see the output values
-    await ClockCycles(dut.clk, 1)
-
-    # The following assersion is just an example of how to check the output values.
-    # Change it to match the actual expected output of your module:
-    assert dut.uo_out.value == 50
-
-    # Keep testing the module by changing the input values, waiting for
-    # one or more clock cycles, and asserting the expected output values.
+async def verify(d):
+    d.ena.value=1
+    d.ui_in.value=0
+    d.uio_in.value=0
+    d.rst_n.value=0
+    await tick(d)
+    d.rst_n.value=1
+    for byte, period in [(0xa6,8),(0x39,13)]:
+        bits=[0]+[(byte>>i)&1 for i in range(8)]+[1]
+        await load(d, [(b<<6)+period-1 for b in bits]+[192])
+        for b in bits:
+            for _ in range(period):
+                await tick(d)
+                assert int(d.uo_out.value)&3 == 2+b
+        await tick(d)
+        assert int(d.uo_out.value)==1
+    for arrival in (1,3,None):
+        await load(d,[128+5,0,192])
+        for i in range(6 if arrival is None else arrival+3):
+            d.uio_in.value=int(arrival is not None and i>=arrival)
+            await tick(d)
+        assert int(d.uo_out.value)==(5 if arrival is None else 11)
+        d.ui_in.value=128
+        await tick(d)
+        assert int(d.uo_out.value)==(5 if arrival is None else arrival+2)
+        d.ui_in.value=0
+        await Timer(1,unit="ns")
+        if arrival is not None:
+            assert int(d.uo_out.value)==10
+            await tick(d)
