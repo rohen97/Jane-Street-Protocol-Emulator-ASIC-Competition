@@ -18,6 +18,11 @@ jobs:
           iverilog -g2012 -s deadline_sweep -o "$RUNNER_TEMP/deadlines" src/project.v test/deadline_sweep.v
           vvp "$RUNNER_TEMP/deadlines"
 
+      - name: Check timestamp rollover and all 16 program addresses
+        run: |
+          iverilog -g2012 -s timestamp_wrap -o "$RUNNER_TEMP/wrap" src/project.v test/timestamp_wrap.v
+          vvp "$RUNNER_TEMP/wrap"
+
       # Set Python up and install cocotb
       - name: Setup python
         uses: actions/setup-python@v7
