@@ -23,7 +23,7 @@ project:
 # This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
 pinout:
   # Inputs
-  ui[0]: "Address 0"
+  ui[0]: "Address 0 / timestamp nibble select"
   ui[1]: "Address 1"
   ui[2]: "Address 2"
   ui[3]: "Address 3"
@@ -33,14 +33,14 @@ pinout:
   ui[7]: "Command 3 / timestamp select"
 
   # Outputs
-  uo[0]: "TX / timestamp 0"
-  uo[1]: "Running / timestamp 1"
-  uo[2]: "Timeout / timestamp 2"
-  uo[3]: "Matched / timestamp 3"
-  uo[4]: "Zero / timestamp 4"
-  uo[5]: "Zero / timestamp 5"
-  uo[6]: "Zero / timestamp 6"
-  uo[7]: "Zero / timestamp 7"
+  uo[0]: "TX / chip select"
+  uo[1]: "Running"
+  uo[2]: "Timeout"
+  uo[3]: "Matched"
+  uo[4]: "Timestamp bit 0 or 4"
+  uo[5]: "Timestamp bit 1 or 5"
+  uo[6]: "Timestamp bit 2 or 6"
+  uo[7]: "Timestamp bit 3 or 7"
 
   # Bidirectional pins
   uio[0]: "Load data 0 / trigger"

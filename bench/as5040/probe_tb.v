@@ -12,6 +12,12 @@ module probe_tb;
 
   reg [7:0] program_bytes [0:2];
   integer arrival, i, ready_ns = -1, release_ns = -1, matched = -1;
+  reg [7:0] stamp;
+  reg [3:0] terminal_status;
+  reg reading = 0;
+  always @(status[0]) begin
+    if (reading) $fatal(1, "chip select changed during timestamp readback");
+  end
   time selected_at;
   initial begin
     wait (armed);
@@ -43,9 +49,18 @@ module probe_tb;
       if (release_ns < 0 && status[0]) release_ns = $time-selected_at-1;
     end
     if (ready_ns < 0 || status[1]) $fatal(1, "no terminal result");
-    cmd = 128; #1;  // inspect the captured register through the host interface
-    if ((^status) === 1'bx) $fatal(1, "unknown timestamp");
-    $display("OBS %0d %0d %0d %0d", matched, status, ready_ns, release_ns);
+    terminal_status = status[3:0];
+    reading = 1;
+    cmd = 128; #1;
+    stamp[3:0] = status[7:4];
+    if (status[3:0] !== terminal_status) $fatal(1, "low-nibble read changed status");
+    cmd = 129; @(posedge clk); #1;
+    stamp[7:4] = status[7:4];
+    if (status[3:0] !== terminal_status) $fatal(1, "high-nibble read changed status");
+    cmd = 0; #1;
+    if (status !== {4'b0, terminal_status}) $fatal(1, "return to status failed");
+    if ((^stamp) === 1'bx) $fatal(1, "unknown timestamp");
+    $display("OBS %0d %0d %0d %0d", matched, stamp, ready_ns, release_ns);
     $finish;
   end
   initial begin #3000; $fatal(1, "probe stalled"); end

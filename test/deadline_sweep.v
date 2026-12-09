@@ -29,7 +29,9 @@ module deadline_sweep;
           timeouts=timeouts+1;
         end
         command=128; #1;
-        if(observed!==expected) $fatal(1,"incorrect timestamp");
+        if(observed[7:4]!==expected[3:0]) $fatal(1,"incorrect timestamp low nibble");
+        command=129; #1;
+        if(observed[7:4]!==expected[7:4]) $fatal(1,"incorrect timestamp high nibble");
       end
     $display("PASS %0d matches and %0d timeouts", hits,timeouts);
     $finish;

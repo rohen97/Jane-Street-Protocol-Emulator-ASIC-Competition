@@ -43,7 +43,11 @@ async def verify(d):
         assert int(d.uo_out.value)==(5 if arrival is None else 11)
         d.ui_in.value=128
         await tick(d)
-        assert int(d.uo_out.value)==(5 if arrival is None else arrival+2)
+        low = int(d.uo_out.value) >> 4
+        d.ui_in.value = 129
+        await Timer(1, unit="ns")
+        high = int(d.uo_out.value) >> 4
+        assert (high << 4 | low) == (5 if arrival is None else arrival+2)
         d.ui_in.value=0
         await Timer(1,unit="ns")
         if arrival is not None:
@@ -77,3 +81,24 @@ async def reset_during_long_drive_and_restart(d):
         assert int(d.uo_out.value) == 2
     await tick(d)
     assert int(d.uo_out.value) == 1
+
+
+@cocotb.test()
+async def read_timeout_while_selected(d):
+    """Read both halves of 0x85 repeatedly while an active-low CS is held."""
+    d.ena.value = 1
+    d.ui_in.value = 0
+    d.uio_in.value = 0
+    d.rst_n.value = 0
+    await tick(d)
+    d.rst_n.value = 1
+    await load(d, [63, 63, 0x85])  # 128 low clocks, then a six-sample wait
+    for _ in range(134):
+        await tick(d)
+    for command, expected in [(0, 0x04), (0x81, 0x84), (0x80, 0x54),
+                              (0x81, 0x84), (0, 0x04)]:
+        d.ui_in.value = command
+        await Timer(1, unit="ns")
+        assert int(d.uo_out.value) == expected
+        await tick(d)
+        assert int(d.uo_out.value) == expected

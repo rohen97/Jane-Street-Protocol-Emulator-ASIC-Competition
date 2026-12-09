@@ -3,7 +3,7 @@ module tt_um_rohen_engine(input [7:0] ui_in,uio_in, output [7:0] uo_out,uio_out,
 // Instructions: 00xxxxxx drive low, 01xxxxxx drive high, for x+1 cycles.
 // 10xxxxxx wait for synchronized input high up to x+1 samples.
 // Success captures elapsed run cycles and continues; timeout captures and halts.
-// 11xxxxxx halts. Port uo shows timestamp when ui[7], otherwise status.
+// 11xxxxxx halts. The low output nibble always drives status and TX.
 reg [7:0] program_ram [0:15];
 reg [3:0] pc;
 reg [5:0] elapsed;
@@ -12,7 +12,8 @@ reg running,tx,timeout_flag,matched,meta,sample;
 wire [7:0] instruction = program_ram[pc];
 wire at_deadline = elapsed == instruction[5:0];
 wire wait_match = instruction[7:6] == 2'b10 && sample;
-assign uo_out = ui_in[7] ? stamp : {4'b0,matched,timeout_flag,running,tx};
+wire [3:0] read_data = ui_in[7] ? (ui_in[0] ? stamp[7:4] : stamp[3:0]) : 4'b0;
+assign uo_out = {read_data,matched,timeout_flag,running,tx};
 assign uio_out=0;
 assign uio_oe=0;
 always @(posedge clk) begin

@@ -20,12 +20,14 @@ begin
  tick; if(out!==1) $fatal;
 end endtask
 task reactive(input integer arrival);
-integer i;
+integer i,stamp;
 begin
  write_word(0,133); write_word(1,0); write_word(2,192); start;
  for(i=0;i<(arrival<0?6:arrival+3);i=i+1) begin data=(arrival>=0 && i>=arrival); tick; end
  if(out!==(arrival<0?5:11)) $fatal(1,"status");
- cmd=128; #1; if(out!==(arrival<0?5:arrival+2)) $fatal(1,"timestamp");
+ cmd=128; #1; stamp=out[7:4];
+ cmd=129; #1; stamp=stamp+(out[7:4]<<4);
+ if(stamp!==(arrival<0?5:arrival+2)) $fatal(1,"timestamp");
  cmd=0; tick; if(out!==(arrival<0?5:10)) $fatal(1,"response"); tick;
 end endtask
 initial begin tick; rst=1; uart(166,8); uart(57,13); reactive(1); reactive(3); reactive(-1); $display("PASS two UART frames; early, deadline and timeout"); $finish; end
