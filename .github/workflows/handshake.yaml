@@ -1,0 +1,36 @@
+name: AS5040 handshake benchmark
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Install benchmark tools
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/iverilog.deb" https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get install -y "$RUNNER_TEMP/iverilog.deb"
+          python -m pip install -r bench/as5040/requirements.txt
+      - name: Obtain the verified netlist and matching cell models
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: ${{ runner.temp }}
+        run: |
+          gh release download prototype-8x4-6e6e6f8 --repo "$GITHUB_REPOSITORY" --pattern tt_submission.zip
+          echo 'e66d7e9637fba215c1e000fc936e67b767e370d970e4de7afef8be7757104161  tt_submission.zip' | sha256sum -c -
+          unzip -j tt_submission.zip tt_submission/tt_um_rohen_engine.v
+          base=https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog
+          curl -fsSL --retry 3 -O "$base/sg13cmos5l_udp.v"
+          curl -fsSL --retry 3 -O "$base/sg13cmos5l_stdcell.v"
+          echo '5491a3edf7468792b5222e7abe057e0583a407c01b2086d4fd44a55b6cf88055  sg13cmos5l_udp.v' | sha256sum -c -
+          echo '485945f1b167daa68354548f46c95bdbff7d931516fc5b4edd47f2e2cd555735  sg13cmos5l_stdcell.v' | sha256sum -c -
+      - name: Compare the three implementations and verify recorded results
+        run: |
+          python bench/as5040/run.py --netlist "$RUNNER_TEMP/tt_um_rohen_engine.v" \
+            --models "$RUNNER_TEMP/sg13cmos5l_udp.v" "$RUNNER_TEMP/sg13cmos5l_stdcell.v" > "$RUNNER_TEMP/observed.csv"
+          diff -u bench/as5040/results.csv "$RUNNER_TEMP/observed.csv"
+          cat "$RUNNER_TEMP/observed.csv"

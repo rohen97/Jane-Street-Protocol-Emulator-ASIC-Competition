@@ -1,0 +1,21 @@
+.program as5040_select
+.side_set 1
+; One-shot probe. The FIFO returns the sample number. Once it is valid,
+; CSn high means match and CSn low means timeout. The host rearms the SM.
+set x, 5       side 0 [2]  ; select sensor, skip two input-pipeline clocks
+jmp pin hit3   side 0
+jmp pin hit4   side 0
+jmp pin report side 0      ; fifth and final sample, X already holds 5
+in x, 3        side 0      ; autopush; leave CSn asserted on timeout
+timeout:
+jmp timeout    side 0
+hit3:
+set x, 3       side 1
+.wrap_target
+report:
+in x, 3        side 1      ; shift left, autopush threshold 3
+done:
+jmp done       side 1
+hit4:
+set x, 4       side 1      ; hardware wrap returns to report without a jump
+.wrap

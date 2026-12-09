@@ -1,0 +1,52 @@
+`timescale 1ns/1ps
+module probe_tb;
+  reg clk = 0, rst_n = 0, loading = 1, armed = 0, active_do = 0;
+  reg [7:0] cmd = 0, byte_in = 0;
+  wire [7:0] status;
+  tri0 sensor_do;
+  assign sensor_do = active_do && !status[0] ? 1'b1 : 1'bz;
+  wire [7:0] bus_in = loading ? byte_in : {7'b0, sensor_do};
+  tt_um_rohen_engine dut(.clk(clk), .rst_n(rst_n), .ena(1'b1),
+    .ui_in(cmd), .uio_in(bus_in), .uo_out(status));
+  always #20 clk = !clk;
+
+  reg [7:0] program_bytes [0:2];
+  integer arrival, i, ready_ns = -1, release_ns = -1, matched = -1;
+  time selected_at;
+  initial begin
+    wait (armed);
+    @(negedge status[0]);
+    if (arrival >= 0) begin
+      #(arrival);
+      active_do = 1;
+    end
+  end
+
+  initial begin
+    if (!$value$plusargs("REPLY_NS=%d", arrival)) $fatal(1, "missing REPLY_NS");
+    $readmemh("probe.hex", program_bytes);
+    repeat (14) @(negedge clk);  // idle CSn high for more than 500 ns
+    rst_n = 1;
+    for (i = 0; i < 3; i = i+1) begin
+      cmd = 16+i; byte_in = program_bytes[i]; @(negedge clk);
+    end
+    loading = 0; armed = 1; cmd = 32; @(negedge clk); cmd = 0;
+    @(negedge status[0]); selected_at = $time;
+    repeat (12) begin
+      @(posedge clk); #1;
+      if ((^status) === 1'bx) $fatal(1, "unknown status");
+      if (ready_ns < 0 && (status[3] || status[2])) begin
+        if (status[3] == status[2]) $fatal(1, "ambiguous verdict");
+        ready_ns = $time-selected_at-1;
+        matched = status[3];
+      end
+      if (release_ns < 0 && status[0]) release_ns = $time-selected_at-1;
+    end
+    if (ready_ns < 0 || status[1]) $fatal(1, "no terminal result");
+    cmd = 128; #1;  // inspect the captured register through the host interface
+    if ((^status) === 1'bx) $fatal(1, "unknown timestamp");
+    $display("OBS %0d %0d %0d %0d", matched, status, ready_ns, release_ns);
+    $finish;
+  end
+  initial begin #3000; $fatal(1, "probe stalled"); end
+endmodule
