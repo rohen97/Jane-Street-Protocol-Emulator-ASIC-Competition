@@ -1,0 +1,133 @@
+
+===========================================================================
+report_checks -unconstrained
+===========================================================================
+======================= nom_fast_1p32V_m40C Corner ===================================
+
+Startpoint: rst_n (input port clocked by clk)
+Endpoint: _1140_ (recovery check against rising-edge clock clk)
+Path Group: asynchronous
+Path Type: max
+
+Fanout         Cap        Slew       Delay        Time   Description
+---------------------------------------------------------------------------------------------
+                                  0.000000    0.000000   clock clk (rise edge)
+                                  0.000000    0.000000   clock network delay (propagated)
+                                  4.000000    4.000000 ^ input external delay
+     1    0.003281    0.013863    0.002028    4.002028 ^ rst_n (in)
+                                                         rst_n (net)
+                      0.013863    0.000000    4.002028 ^ input2/A (sg13cmos5l_buf_1)
+     1    0.004479    0.018186    0.042784    4.044812 ^ input2/X (sg13cmos5l_buf_1)
+                                                         net2 (net)
+                      0.018188    0.000303    4.045115 ^ fanout39/A (sg13cmos5l_buf_1)
+     4    0.027136    0.075083    0.087791    4.132906 ^ fanout39/X (sg13cmos5l_buf_1)
+                                                         net39 (net)
+                      0.075091    0.000652    4.133558 ^ fanout38/A (sg13cmos5l_buf_1)
+     8    0.067262    0.178954    0.179412    4.312971 ^ fanout38/X (sg13cmos5l_buf_1)
+                                                         net38 (net)
+                      0.179277    0.006560    4.319530 ^ fanout37/A (sg13cmos5l_buf_1)
+     8    0.068750    0.183359    0.203667    4.523198 ^ fanout37/X (sg13cmos5l_buf_1)
+                                                         net37 (net)
+                      0.184532    0.012501    4.535698 ^ _1140_/RESET_B (sg13cmos5l_dfrbpq_1)
+                                              4.535698   data arrival time
+
+                                 20.000000   20.000000   clock clk (rise edge)
+                                  0.000000   20.000000   clock source latency
+     1    0.022443    0.024806    0.012475   20.012476 ^ clk (in)
+                                                         clk (net)
+                      0.025008    0.000000   20.012476 ^ clkbuf_0_clk/A (sg13cmos5l_buf_16)
+    16    0.175651    0.036620    0.054726   20.067202 ^ clkbuf_0_clk/X (sg13cmos5l_buf_16)
+                                                         clknet_0_clk (net)
+                      0.044642    0.011740   20.078941 ^ clkbuf_4_3_0_clk/A (sg13cmos5l_buf_8)
+     2    0.040329    0.022677    0.056525   20.135468 ^ clkbuf_4_3_0_clk/X (sg13cmos5l_buf_8)
+                                                         clknet_4_3_0_clk (net)
+                      0.023273    0.002512   20.137980 ^ clkbuf_5_7__f_clk/A (sg13cmos5l_buf_16)
+     5    0.027034    0.014579    0.043713   20.181692 ^ clkbuf_5_7__f_clk/X (sg13cmos5l_buf_16)
+                                                         clknet_5_7__leaf_clk (net)
+                      0.014586    0.000547   20.182240 ^ _1140_/CLK (sg13cmos5l_dfrbpq_1)
+                                 -0.250000   19.932240   clock uncertainty
+                                  0.000000   19.932240   clock reconvergence pessimism
+                                 -0.119910   19.812330   library recovery time
+                                             19.812330   data required time
+---------------------------------------------------------------------------------------------
+                                             19.812330   data required time
+                                             -4.535698   data arrival time
+---------------------------------------------------------------------------------------------
+                                             15.276632   slack (MET)
+
+
+Startpoint: ui_in[7] (input port clocked by clk)
+Endpoint: uo_out[3] (output port clocked by clk)
+Path Group: clk
+Path Type: max
+
+Fanout         Cap        Slew       Delay        Time   Description
+---------------------------------------------------------------------------------------------
+                                  0.000000    0.000000   clock clk (rise edge)
+                                  0.000000    0.000000   clock network delay (propagated)
+                                  4.000000    4.000000 ^ input external delay
+     1    0.003184    0.013804    0.001970    4.001969 ^ ui_in[7] (in)
+                                                         ui_in[7] (net)
+                      0.013804    0.000000    4.001969 ^ _0787_/A (sg13cmos5l_buf_1)
+     3    0.013585    0.040850    0.060381    4.062350 ^ _0787_/X (sg13cmos5l_buf_1)
+                                                         _0164_ (net)
+                      0.040869    0.000760    4.063110 ^ fanout33/A (sg13cmos5l_buf_1)
+     8    0.047406    0.127457    0.132679    4.195789 ^ fanout33/X (sg13cmos5l_buf_1)
+                                                         net33 (net)
+                      0.127541    0.002829    4.198618 ^ _0598_/S (sg13cmos5l_mux2_1)
+     1    0.011363    0.039359    0.150841    4.349459 v _0598_/X (sg13cmos5l_mux2_1)
+                                                         uo_out[3] (net)
+                      0.039378    0.000848    4.350307 v uo_out[3] (out)
+                                              4.350307   data arrival time
+
+                                 20.000000   20.000000   clock clk (rise edge)
+                                  0.000000   20.000000   clock network delay (propagated)
+                                 -0.250000   19.750002   clock uncertainty
+                                  0.000000   19.750002   clock reconvergence pessimism
+                                 -4.000000   15.750001   output external delay
+                                             15.750001   data required time
+---------------------------------------------------------------------------------------------
+                                             15.750001   data required time
+                                             -4.350307   data arrival time
+---------------------------------------------------------------------------------------------
+                                             11.399693   slack (MET)
+
+
+
+
+===========================================================================
+report_checks --slack_max -0.01
+============================================================================
+======================= nom_fast_1p32V_m40C Corner ===================================
+
+No paths found.
+
+
+===========================================================================
+ report_check_types -max_slew -max_cap -max_fanout -violators
+============================================================================
+======================= nom_fast_1p32V_m40C Corner ===================================
+
+max fanout
+
+Pin                                   Limit Fanout  Slack
+---------------------------------------------------------
+clkbuf_0_clk/X                            8     16     -8 (VIOLATED)
+
+
+
+===========================================================================
+report_parasitic_annotation -report_unannotated
+============================================================================
+Found 0 unannotated drivers.
+Found 0 partially unannotated drivers.
+
+===========================================================================
+max slew violation count 0
+max fanout violation count 1
+max cap violation count 0
+============================================================================
+
+===========================================================================
+check_setup -verbose -unconstrained_endpoints -multiple_clock -no_clock -no_input_delay -loops -generated_clocks
+===========================================================================

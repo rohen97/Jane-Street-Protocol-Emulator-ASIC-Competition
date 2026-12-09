@@ -1,5 +1,31 @@
 # Physical verification of the protocol emulator
 
+## Verified build · 9 December 2026
+
+Revision `6e6e6f8` fits the 8×4 allocation, meets the 50 MHz timing constraint and passes all 10 Tiny Tapeout precheck items. The UART and bounded wait–capture–response programs passed on the routed netlist. LibreLane 3.1.0rc1 used IHP SG13CMOS5L PDK revision `e73adb4045731ddec21634146d536380057f6a26`. [Successful build](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48241314828) · [Verified layout download](https://github.com/rohen97/protocol-emulator-asic/releases/tag/prototype-8x4-6e6e6f8)
+
+| Physical measurement | Final result |
+|---|---:|
+| LEF macro footprint | 1,724.160 × 710.640 µm |
+| Standard cells | 1,014 |
+| Standard-cell area | 20,540.8 µm² |
+| Flow-reported utilization | 1.700% |
+| Detailed-route DRC errors / LVS errors / antenna violations | 0 / 0 / 0 |
+| Setup / hold violations | 0 / 0 |
+| Maximum slew / capacitance violations | 0 / 0 |
+
+| Nominal interconnect corner | Worst setup slack (ns) | Worst hold slack (ns) |
+|---|---:|---:|
+| Fast, 1.32 V, −40 °C | +11.400 | +0.130 |
+| Typical, 1.20 V, 25 °C | +11.215 | +0.336 |
+| Slow, 1.08 V, 125 °C | +10.908 | +0.692 |
+
+**Open physical-design issue.** The clock-tree root `clkbuf_0_clk/X` drives 16 loads against a fanout limit of 8. Review the clock-tree branching before fabrication and repeat extracted timing after any change. The Pages viewer was skipped for the private repository. The GDS is included in the downloadable package. [Raw metrics](verification/6e6e6f8/metrics.csv) · [Fast-corner report](verification/6e6e6f8/fast-corner-checks.rpt) · [Precheck results](verification/6e6e6f8/precheck.md)
+
+**Routed functional diagnostics.** Both cocotb tests passed at a 20 ns clock. They verify UART output at two bit periods, match and timeout behavior, timestamp readback, assertion of reset with the clock stopped, and replay after reset. The standalone gate tests also passed all 1,953 match and 191 timeout cases across the 64 deadline encodings. A full 16-word image captured cycle 268 as timestamp 12, rejected a write while busy and halted at address 15. These tests use functional cell models. Timing margins above come from extracted static timing analysis. [Gate-level job and sweep output](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48241314828/job/148109794134) · [Cocotb results](verification/6e6e6f8/gate-level-tests.xml)
+
+The release preserves the original `tt_submission.zip` from this run. Its SHA-256 is `e66d7e9637fba215c1e000fc936e67b767e370d970e4de7afef8be7757104161`. The enclosed GDS SHA-256 is `0d8fbb65073f5127333f16fe79881ed4e658fc9cd5dba4b36e7a8eed35b85c0f`.
+
 ## First routed prototype
 
 Tiny Tapeout routed the 16-byte program engine on IHP SG13CMOS5L with LibreLane 3.1.0rc1. At revision `dd60524`, the 8×4 layout passed physical precheck and static timing at 50 MHz. Gate-level simulation exposed a startup failure. [Build, reports and failing waveform](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48220818493)
@@ -41,6 +67,6 @@ A two-state Yosys proof compared the RTL before and after the counter change. St
 
 At revision `4d55f9b`, the duration counter cleared to `000000` on reset, but the four-bit program counter read `00x0` and TX became unknown on the first drive instruction. Both official gate-level tests failed. A local Icarus 13.0 replay of the submitted gate netlist reproduced the UART failure. The two-state equivalence proof above and the four-state gate test answer different questions. [Second build](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48235697388)
 
-This layout fit the same footprint, used 21,023.5 µm² of standard cells and reported 1.740% utilization. At 50 MHz its minimum setup slack was +10.920 ns and minimum hold slack was +0.147 ns. Detailed routing and LVS reported zero errors. The clock root still drove 16 loads against the fanout limit of 8.
+This layout fit the same footprint, used 21,023.5 µm² of standard cells and reported 1.740% utilization. At 50 MHz its minimum setup slack was +10.920 ns and minimum hold slack was +0.147 ns. Detailed routing and LVS reported zero errors, and all 10 precheck items passed. The clock root still drove 16 loads against the fanout limit of 8.
 
 Revision `6e6e6f8` gives all control registers a dedicated asynchronous reset and keeps the program store clocked and writable only while halted. Its reset regression checks that TX returns high before another clock edge and then replays the loaded image. The local technology-mapped smoke test, deadline sweep and rollover diagnostic passed before routing. [Reset change](https://github.com/rohen97/protocol-emulator-asic/commit/6e6e6f8684b0ed6e4826fdde2a66bd7724bb7d06) · [RTL run](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48241314925) · [Physical build](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48241314828)
