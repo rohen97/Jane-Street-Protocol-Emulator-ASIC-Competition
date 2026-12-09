@@ -1,20 +1,11 @@
-<!---
-
-This file is used to generate your project datasheet. Please fill in the information below and delete any unused
-sections.
-
-You can also include images in this folder and reference them in the markdown. Each image must be less than
-512 kb in size, and the combined size of all images must be less than 1 MB.
--->
-
 ## How it works
 
-Explain how your project works
+Each of 16 writable bytes encodes a pin action in bits 7:6 and a duration in bits 5:0. Opcodes 0 and 1 drive TX low or high for duration plus one clocks. Opcode 2 waits up to duration plus one samples for synchronized trigger high. Match continues execution and timeout halts. Both capture the 8-bit run cycle, modulo 256. Opcode 3 halts and restores idle high. Timeout retains the previous TX level.
 
 ## How to test
 
-Explain how to use your project
+Reset with rst_n low on a rising edge. While halted, set ui to 0x10 plus the instruction address and drive the instruction on uio for one rising edge. Load all reachable addresses. Set ui to 0x20 for one clock to start, then zero. Supply the trigger on uio bit 0. Read TX, running, timeout and match on output bits 0 through 3. Set ui to 0x80 to read the captured timestamp.
 
 ## External hardware
 
-List external hardware used in your project (e.g. PMOD, LED display, etc), if any
+A digital host supplies the clock, command and program bytes.

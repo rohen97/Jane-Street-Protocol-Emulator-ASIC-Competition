@@ -1,11 +1,11 @@
 # Tiny Tapeout project information
 project:
-  title:        ""      # Project title
-  author:       ""      # Your name
+  title:        "Programmable protocol emulator"      # Project title
+  author:       "rohen97"      # Your name
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  ""      # One line description of what your project does
+  description:  "Timed digital output and bounded input capture"      # One line description of what your project does
   language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
-  clock_hz:     0       # Clock frequency in Hz (or 0 if not applicable)
+  clock_hz:     50000000       # Clock frequency in Hz (or 0 if not applicable)
 
   # How many tiles your design occupies? A single tile is about 202x155 uM.
   tiles: "8x4"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 6x2, 8x2, 3x4, 4x4, 5x4, 6x4 or 8x4
@@ -23,34 +23,35 @@ project:
 # This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
 pinout:
   # Inputs
-  ui[0]: ""
-  ui[1]: ""
-  ui[2]: ""
-  ui[3]: ""
-  ui[4]: ""
-  ui[5]: ""
-  ui[6]: ""
-  ui[7]: ""
+  ui[0]: "Address 0"
+  ui[1]: "Address 1"
+  ui[2]: "Address 2"
+  ui[3]: "Address 3"
+  ui[4]: "Command 0"
+  ui[5]: "Command 1"
+  ui[6]: "Command 2"
+  ui[7]: "Command 3 / timestamp select"
 
   # Outputs
-  uo[0]: ""
-  uo[1]: ""
-  uo[2]: ""
-  uo[3]: ""
-  uo[4]: ""
-  uo[5]: ""
-  uo[6]: ""
-  uo[7]: ""
+  uo[0]: "TX / timestamp 0"
+  uo[1]: "Running / timestamp 1"
+  uo[2]: "Timeout / timestamp 2"
+  uo[3]: "Matched / timestamp 3"
+  uo[4]: "Zero / timestamp 4"
+  uo[5]: "Zero / timestamp 5"
+  uo[6]: "Zero / timestamp 6"
+  uo[7]: "Zero / timestamp 7"
 
   # Bidirectional pins
-  uio[0]: ""
-  uio[1]: ""
-  uio[2]: ""
-  uio[3]: ""
-  uio[4]: ""
-  uio[5]: ""
-  uio[6]: ""
-  uio[7]: ""
+  uio[0]: "Load data 0 / trigger"
+  uio[1]: "Load data 1"
+  uio[2]: "Load data 2"
+  uio[3]: "Load data 3"
+  uio[4]: "Load data 4"
+  uio[5]: "Load data 5"
+  uio[6]: "Load data 6"
+  uio[7]: "Load data 7"
 
 # Do not change!
 yaml_version: 6
+

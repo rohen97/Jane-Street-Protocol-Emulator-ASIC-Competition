@@ -49,3 +49,29 @@ async def verify(d):
         if arrival is not None:
             assert int(d.uo_out.value)==10
             await tick(d)
+
+@cocotb.test()
+async def reset_during_long_drive_and_restart(d):
+    """Interrupt a 64-cycle drive, then replay the image after reset."""
+    d.ena.value = 1
+    d.rst_n.value = 0
+    d.ui_in.value = 0
+    d.uio_in.value = 0
+    await tick(d)
+    d.rst_n.value = 1
+    await load(d, [63, 192])
+    await tick(d)
+    assert int(d.uo_out.value) == 2
+    d.rst_n.value = 0
+    await tick(d)
+    assert int(d.uo_out.value) == 1
+    assert int(d.uio_oe.value) == 0
+    d.rst_n.value = 1
+    d.ui_in.value = 32
+    await tick(d)
+    d.ui_in.value = 0
+    for _ in range(64):
+        await tick(d)
+        assert int(d.uo_out.value) == 2
+    await tick(d)
+    assert int(d.uo_out.value) == 1
