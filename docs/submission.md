@@ -1,4 +1,4 @@
-# What should a chip do when the other device stays silent?
+﻿# What should a chip do when the other device stays silent?
 
 A magnetic encoder ordinarily answers when selected. Suppose the first three requests go unanswered and the fourth receives a reply. Can the controller recover on its own? Can someone reading the result tell which clock saw the reply? We built a small programmable chip around those questions. In simulation of the routed design, four program bytes were enough to issue the requests, recognize the fourth reply and release the device. The host pressed start once. [Pin trace](verification/cb3bf22/replay.txt)
 
@@ -7,6 +7,18 @@ A magnetic encoder ordinarily answers when selected. Suppose the first three req
 A protocol is an agreement about what levels on a wire mean and when to look at them. For a UART transmitter, holding the wire low for one bit time announces the start of a byte. The receiver then expects eight data bits at regular intervals and a high stop bit. Change the levels and you send a different byte. Change the durations and you change the rate.
 
 An encoder adds a question a list of output levels cannot answer. After pulling its select wire low, the controller must watch another wire for a reply. Waiting forever would leave the device selected. Giving up one sample early would reject a valid device. We split the problem into three operations a program can express: **drive a level for a duration, observe an input up to a deadline, and finish the exchange**. This gives us two quite different demonstrations on one layout: UART transmission and the selection handshake of an AS5040 encoder. Reading its angle would require a subsequent clocked data transfer. [UART program](../examples/uart.asm) · [Encoder exchange and datasheet](../bench/as5040/README.md#the-peripheral-exchange)
+
+## What succeeded
+
+We loaded two programs into the same routed design. In the first, the chip transmitted a UART frame and the test checked the level of every bit. In the second, a simulated encoder ignored three requests and answered the fourth. With a single start command, the chip issued all four requests, captured the reply and released the encoder. The host could then read the result without disturbing the select wire. That is the flexibility we set out to demonstrate: changing the bytes in memory changed both the waveform and how the chip responded to an external device. [Runnable examples](../examples/README.md) · [Routed pin trace](verification/cb3bf22/replay.txt)
+
+The 8×4 layout also met its 50 MHz setup and hold constraints and passed all ten Tiny Tapeout prechecks. These are pre-fabrication results. One clock-buffer fanout violation remains documented. [Physical verification](physical-results.md#routed-programmable-timeout-recovery)
+
+## What makes this design distinctive
+
+Consider the last sample before a deadline. If the input is high on that sample, the exchange succeeds. If it is still low, the exchange times out. Our **one-byte wait instruction** makes that decision and records the clock on the same edge. The host chooses the consequence once, when it starts the program: stop on the first timeout so it can be inspected, or release the device and retry from the beginning. The same program bytes support both policies. [Instruction set and start commands](info.md)
+
+The payoff is measurable. At 25 MHz our retry program occupied **4 bytes versus 22 bytes** for our RP2040 PIO implementation, an 18-byte saving on this exchange. Both recovered without host intervention and released the encoder 140 ns after its reply. PIO also kept a history of all four attempts, while our design exposed the latest verdict and timestamp. The distinctive contribution is how little a program has to say to get a timed, observable recovery. [Side-by-side measurements and programs](../bench/as5040/README.md#routed-halt-or-retry-comparison)
 
 ## What we learned from existing designs
 
