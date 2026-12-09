@@ -11,7 +11,7 @@ Tiny Tapeout routed the 16-byte program engine on IHP SG13CMOS5L with LibreLane 
 | Reported instance utilization | 1.728% |
 | Detailed-route DRC errors / LVS errors / antenna violations | 0 / 0 / 0 |
 | Tiny Tapeout precheck | All 10 reported checks passed |
-| Maximum fanout violations | 1 at each reported corner |
+| Maximum fanout violations | One clock-tree driver at each corner. The fast-corner report lists 16 loads on `clkbuf_0_clk/X` against a limit of 8. |
 
 ### Extracted timing at a 20 ns clock period
 
@@ -32,3 +32,7 @@ Revision `4d55f9b` clears the duration counter on idle clocks, including the sta
 ### RTL diagnostics
 
 The tests exercise two UART bytes at different bit periods, early and last-sample matches, timeout, timestamp readback and reset during a 64-cycle drive followed by replay. A separate sweep covers every 6-bit deadline encoding and each trigger position through one cycle past the deadline. Its independent cycle-count calculation includes the two synchronizer stages. All 1,953 match and 191 timeout cases passed on the revised RTL. [Diagnostic source](../test/deadline_sweep.v) · [RTL test run](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48235697359)
+
+A second image reaches all 16 addresses. It attempts to overwrite its final HALT during execution, crosses the 8-bit counter rollover, and matches on the final allowed sample at cycle 268. It returned timestamp 12 and halted at address 15. [Test source](../test/timestamp_wrap.v) · [RTL test run](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48236190216)
+
+A two-state Yosys proof compared the RTL before and after the counter change. Starting with identical arbitrary program memory, one reset edge establishes equal observable state. An induction step proves every subsequent common input preserves that equality. Both checks passed with Yosys 0.52. The model allows the private counter to differ while idle. Four-state startup in the physical netlist is checked separately by gate-level simulation. Reproduce the proof from a checkout with history using `python test/prove_counter_change.py`. [Proof](../test/prove_counter_change.py)
