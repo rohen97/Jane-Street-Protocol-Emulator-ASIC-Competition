@@ -9,4 +9,4 @@ Run the RTL regression from this directory with Icarus Verilog:
     iverilog -g2012 -s smoke -o smoke.vvp src/project.v test/smoke.v
     vvp smoke.vvp
 
-The regression covers two UART frames, an early match, a deadline match, and timeout. Generic Yosys synthesis produced 476 cells. Physical fit and timing remain unverified.
+The regression covers two UART frames, an early match, a deadline match, and timeout. See the [physical verification results](docs/physical-results.md) for measured fit, per-corner timing, Tiny Tapeout precheck and gate-level diagnostics.

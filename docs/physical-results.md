@@ -1,0 +1,34 @@
+# Physical verification of the protocol emulator
+
+## First routed prototype
+
+Tiny Tapeout routed the 16-byte program engine on IHP SG13CMOS5L with LibreLane 3.1.0rc1. At revision `dd60524`, the 8×4 layout passed physical precheck and static timing at 50 MHz. Gate-level simulation exposed a startup failure. [Build, reports and failing waveform](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48220818493)
+
+| Measurement | Result |
+|---|---:|
+| LEF width × height | 1,724.160 × 710.640 µm |
+| Standard-cell area | 20,874.7 µm² |
+| Reported instance utilization | 1.728% |
+| Detailed-route DRC errors / LVS errors / antenna violations | 0 / 0 / 0 |
+| Tiny Tapeout precheck | All 10 reported checks passed |
+| Maximum fanout violations | 1 at each reported corner |
+
+### Extracted timing at a 20 ns clock period
+
+| Nominal interconnect corner | Worst setup slack (ns) | Worst hold slack (ns) |
+|---|---:|---:|
+| Fast, 1.32 V, −40 °C | +11.407 | +0.148 |
+| Typical, 1.20 V, 25 °C | +11.223 | +0.349 |
+| Slow, 1.08 V, 125 °C | +10.926 | +0.705 |
+
+Setup and hold violation counts and total negative slack were zero. The maximum slew and load capacitance checks also reported zero violations. The utilization figure excludes filler cells. The host loader and the two-stage trigger synchronizer have different input timing assumptions. The digital simulation tests clock-sampled trigger arrival, and does not measure analog metastability or silicon performance.
+
+### Failure and reproduction
+
+The RTL regression passed. On the routed netlist, the duration counter read `0xx0x0` after reset in the first UART test. Unknown bits propagated to the program counter and then to TX at 185 ns. A local replay using the submitted netlist, the PDK revision recorded in `tt_submission/pdk.json` and Tiny Tapeout's Icarus 13.0 reproduced the failure. Eight reset clocks also reproduced it. Both original gate-level tests failed. The separate viewer job received a GitHub Pages 404 while deploying the viewer.
+
+Revision `4d55f9b` clears the duration counter on idle clocks, including the start edge, and increments it only while an instruction continues. The reset still acts on the rising clock edge. The cocotb test clock now matches the 20 ns physical constraint. [Change](https://github.com/rohen97/protocol-emulator-asic/commit/4d55f9b8f8e23f3a8d5fab54d71fc72c3e6b3223) · [New physical build](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48235697388)
+
+### RTL diagnostics
+
+The tests exercise two UART bytes at different bit periods, early and last-sample matches, timeout, timestamp readback and reset during a 64-cycle drive followed by replay. A separate sweep covers every 6-bit deadline encoding and each trigger position through one cycle past the deadline. Its independent cycle-count calculation includes the two synchronizer stages. All 1,953 match and 191 timeout cases passed on the revised RTL. [Diagnostic source](../test/deadline_sweep.v) · [RTL test run](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48235697359)
