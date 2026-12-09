@@ -42,9 +42,9 @@ python -m pip install -r bench/as5040/requirements.txt
 python bench/as5040/run.py
 ```
 
-The GitHub workflow adds the released gate netlist from revision `40dde8f`, verifies the archive and PDK model checksums, and compares its output with the committed CSV. A local full run uses the same command with `--netlist PATH --models UDP_VERILOG STDCELL_VERILOG`. The gate simulation uses Icarus 13.0 with functional cells. The separate 50 MHz static-timing report characterizes the routed design. [Workflow](../../.github/workflows/handshake.yaml) · [Verified layout](https://github.com/rohen97/protocol-emulator-asic/releases/tag/prototype-8x4-40dde8f) · [Physical results](../../docs/physical-results.md)
+The GitHub workflow adds the released gate netlist from revision `cb3bf22`, verifies the archive and PDK model checksums, and compares its output with the committed CSV. A local full run uses the same command with `--netlist PATH --models UDP_VERILOG STDCELL_VERILOG`. The gate simulation uses Icarus 13.0 with functional cells. The separate 50 MHz static-timing report characterizes the routed design. [Workflow](../../.github/workflows/handshake.yaml) · [Verified layout](https://github.com/rohen97/protocol-emulator-asic/releases/tag/prototype-8x4-cb3bf22) · [Physical results](../../docs/physical-results.md)
 
-## Recovery without host rearming
+## Original halt-on-timeout comparison
 
 At 25 MHz the peer ignored the first three chip-select assertions and was configured to respond 20 ns after the fourth. Each engine started once with the clock running. A control trial with a first-request reply confirmed that the original ASIC and PIO programs both released chip select at 160 ns.
 
@@ -54,4 +54,19 @@ At 25 MHz the peer ignored the first three chip-select assertions and was config
 | Original one-shot RP2040 PIO program | 0 | One timeout. The state machine stayed in its terminal loop with chip select low. |
 | RP2040 PIO retry program | 0, 840, 1680, 2520 | Three timeouts, then a match. Fourth reply at 2540 ns, chip select released at 2680 ns. |
 
-The ASIC halts on timeout, so the peripheral never receives a second request. The PIO comparison uses the same hardware model with a different timeout handler that releases chip select, waits, and branches back. The run used all four RX FIFO slots. Longer unattended bursts would need a result-draining or overflow policy. These are digital simulation results. [Executable test](back_to_back.py) · [Retry program](retry.pio) · [Verified run](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48327830622)
+The original ASIC configuration halts on timeout, so the peripheral never receives a second request. The PIO comparison uses the same hardware model with a different timeout handler that releases chip select, waits, and branches back. The run used all four RX FIFO slots. Longer unattended bursts would need a result-draining or overflow policy. These are digital simulation results. [Executable test](back_to_back.py) · [Retry program](retry.pio) · [Verified run](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48327830622)
+
+## Routed halt-or-retry comparison
+
+Revision `cb3bf22` adds a timeout policy selected at start. The same 25 MHz simulated encoder ignored three requests and drove its reply high 20 ns after the fourth select. Time zero is the first falling chip-select edge. There was one host start and no intervening host commands.
+
+| Program | Select times (ns) | Release times (ns) | Result |
+|---|---|---|---|
+| Routed ASIC, halt mode | 0 | None in observation window | Stopped at its first deadline, 200 ns |
+| One-shot PIO | 0 | None in observation window | One timeout |
+| Routed ASIC, retry mode | 0, 840, 1680, 2520 | 200, 1040, 1880, 2680 | Three timeouts, then match at 2640 ns |
+| PIO retry | 0, 840, 1680, 2520 | 280, 1120, 1960, 2680 | Three FIFO timeout reports followed by a match on sample three |
+
+Both retry programs therefore released the final transaction 140 ns after the peripheral asserted its reply. On the first three transactions the ASIC released the line 80 ns earlier. Its timestamp register held the latest verdict (81 clocks from program start). PIO retained all four reports. The ASIC ran four instruction bytes, and the PIO retry program occupied 11 16-bit instruction words. These latency figures come from functional simulation with 40 ns clocks. The layout's 20 ns clock constraint was checked separately with extracted static timing.
+
+[Reproduction script](back_to_back.py) · [Routed regression log](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48329202111/job/148428991487) · [Captured pin trace](../../docs/verification/cb3bf22/replay.txt)

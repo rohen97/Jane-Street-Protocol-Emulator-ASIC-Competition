@@ -20,8 +20,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         working-directory: ${{ runner.temp }}
         run: |
-          gh release download prototype-8x4-40dde8f --repo "$GITHUB_REPOSITORY" --pattern tt_submission.zip
-          echo 'e01bab1dd4a1c98883c9a77904b0c7f0b20d6832537732c6dc132f48db5b6927  tt_submission.zip' | sha256sum -c -
+          gh release download prototype-8x4-cb3bf22 --repo "$GITHUB_REPOSITORY" --pattern tt_submission.zip
+          echo '243239c47194ce73c700d8f536afe19e2bfbc052bd9f63678c5e921646fbdd3b  tt_submission.zip' | sha256sum -c -
           unzip -j tt_submission.zip tt_submission/tt_um_rohen_engine.v
           base=https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog
           curl -fsSL --retry 3 -O "$base/sg13cmos5l_udp.v"
@@ -36,7 +36,7 @@ jobs:
           cat "$RUNNER_TEMP/observed.csv"
       - name: Test recovery without host rearming
         run: |
-          python bench/as5040/back_to_back.py "$RUNNER_TEMP/tt_um_rohen_engine.v" "$RUNNER_TEMP/sg13cmos5l_udp.v" "$RUNNER_TEMP/sg13cmos5l_stdcell.v"
+          python bench/as5040/back_to_back.py --retry-gates "$RUNNER_TEMP/tt_um_rohen_engine.v" "$RUNNER_TEMP/sg13cmos5l_udp.v" "$RUNNER_TEMP/sg13cmos5l_stdcell.v"
       - name: Replay seeded timing and silence cases
         run: |
           python bench/as5040/stress.py --output "$RUNNER_TEMP/trace.json"

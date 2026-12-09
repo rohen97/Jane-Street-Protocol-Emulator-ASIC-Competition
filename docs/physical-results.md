@@ -1,5 +1,21 @@
 # Physical verification of the protocol emulator
 
+## Routed programmable timeout recovery
+
+The 8×4 CMOS5L layout at `cb3bf22` measures 1,724.160 × 710.640 µm. Standard cells occupy 20,874.7 µm² (1.728% utilization). Detailed routing, LVS and antenna checks each reported zero errors. [Tiny Tapeout build](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48329202111) · [Extracted metrics](verification/cb3bf22/metrics.csv)
+
+| Extracted timing at 50 MHz | Worst setup slack (ns) | Worst hold slack (ns) |
+|---|---:|---:|
+| Fast, 1.32 V, −40 °C | +11.318 | +0.124 |
+| Typical, 1.20 V, 25 °C | +11.089 | +0.315 |
+| Slow, 1.08 V, 125 °C | +10.702 | +0.666 |
+
+Setup and hold violations were zero across all three corners. One maximum fanout violation remains at each corner. The fast-corner report identifies clock buffer `clkbuf_0_clk/X` driving 16 loads against a limit of 8. Maximum slew and capacitance checks passed. [Fast-corner report](verification/cb3bf22/fast-corner-checks.rpt)
+
+At 25 MHz the routed gate netlist recovered from three consecutive timeouts without a second host start. The peripheral replied at 2540 ns, the ASIC recorded the match at 2640 ns, and both the ASIC and emulated RP2040 PIO released chip select at 2680 ns. With halt selected, both engines stopped after one request. [Experiment and pin trace](../bench/as5040/README.md#routed-halt-or-retry-comparison) · [Gate regression](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48329202111/job/148428991487)
+
+All ten Tiny Tapeout precheck items passed. The independently rearmed 128-case jitter and silence replay also passed, with 55 matches and 73 timeouts on the routed model. [Precheck](verification/cb3bf22/precheck.md) · [Seeded replay results](verification/cb3bf22/stress.csv) · [Verified layout download](https://github.com/rohen97/protocol-emulator-asic/releases/tag/prototype-8x4-cb3bf22)
+
 ## Routed timestamp readback fix · 9 December 2026
 
 Revision `40dde8f` keeps TX/chip select on `uo[0]` throughout host reads. The dedicated low output nibble carries live status. Hosts read the captured timestamp through the high output nibble with two commands. [Host interface](info.md) · [Physical build](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48268508339)
