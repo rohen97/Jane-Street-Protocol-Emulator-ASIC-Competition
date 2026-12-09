@@ -1,6 +1,16 @@
 # Physical verification of the protocol emulator
 
-## Verified build · 9 December 2026
+## Routed timestamp readback fix · 9 December 2026
+
+Revision `40dde8f` keeps TX/chip select on `uo[0]` throughout host reads. The dedicated low output nibble carries live status. Hosts read the captured timestamp through the high output nibble with two commands. [Host interface](info.md) · [Physical build](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48268508339)
+
+The routed 8×4 design uses 20,310.4 µm² of standard cells (1.681% utilization). At 50 MHz, the smallest setup margin was +10.902 ns and the smallest hold margin was +0.127 ns. Setup, hold, detailed-route DRC and LVS error counts were zero. The clock root still drives 16 loads against its limit of 8. [Metrics](verification/40dde8f/metrics.csv) · [Clock fanout report](verification/40dde8f/fast-corner-checks.rpt)
+
+An odd timeout timestamp released chip select in the previous implementation. The same regression failed on the old RTL and passed on the revised RTL and routed gates. The gate-level tests also read `0x85` repeatedly with chip select held low. All ten encoder scenarios reproduced the recorded verdict, timestamp and response timing with monitoring through the host read. [Gate-level diagnostics](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48268508339/job/148216780725) · [Cocotb results](verification/40dde8f/gate-level-tests.xml)
+
+All ten Tiny Tapeout precheck items passed. The release archive SHA-256 is `e01bab1dd4a1c98883c9a77904b0c7f0b20d6832537732c6dc132f48db5b6927`. [Precheck results](verification/40dde8f/precheck.md) · [Verified layout download](https://github.com/rohen97/protocol-emulator-asic/releases/tag/prototype-8x4-40dde8f)
+
+## Previous verified build · 9 December 2026
 
 Revision `6e6e6f8` fits the 8×4 allocation, meets the 50 MHz timing constraint and passes all 10 Tiny Tapeout precheck items. The UART and bounded wait–capture–response programs passed on the routed netlist. LibreLane 3.1.0rc1 used IHP SG13CMOS5L PDK revision `e73adb4045731ddec21634146d536380057f6a26`. [Successful build](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48241314828) · [Verified layout download](https://github.com/rohen97/protocol-emulator-asic/releases/tag/prototype-8x4-6e6e6f8)
 

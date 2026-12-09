@@ -1,6 +1,6 @@
 # AS5040 encoder selection on the ASIC and RP2040 PIO
 
-The ASIC used **3 bytes** and the RP2040 PIO implementation used **20 bytes** to select an encoder, detect its reply by a deadline and record the sample number. Both implementations sampled at **40 ns** resolution. Both released chip select **140 ns after the reply** for the two reply phases in the table. The ASIC made the timestamp available one or two clocks earlier in those cases. [Measurements](results.csv) · [GitHub reproduction](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48266939489)
+The ASIC used **3 bytes** and the RP2040 PIO implementation used **20 bytes** to select an encoder, detect its reply by a deadline and record the sample number. Both implementations sampled at **40 ns** resolution. Both released chip select **140 ns after the reply** for the two reply phases in the table. The ASIC made the timestamp available one or two clocks earlier in those cases. [Measurements](results.csv) · [GitHub reproduction](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48268508339/job/148216780725)
 
 ## The peripheral exchange
 
@@ -31,7 +31,7 @@ The ASIC image is `00 84 C0`. The middle byte requests five samples. Its hardwar
 
 The first ASIC drive and the first PIO side-set occur at time zero. The possible raw-input sampling edges are at 40, 80 and 120 ns. The synchronized values reach the decision logic at 120, 160 and 200 ns. A high on the final decision edge wins. In the PIO emulator, the input callback supplies the pin level from two system clocks earlier. Side-set and FIFO observations are associated with the edge executing the instruction. The PIO model starts with an empty RX FIFO and CSn high. [RP2040 datasheet, §§3.5.4–3.5.6](https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf) · [Emulator](https://pypi.org/project/rp2040-pio-emulator/0.88.0/)
 
-**Hardware implication.** A timeout leaves the sensor selected on both implementations until the host intervenes. On this ASIC, selecting timestamp readback also puts timestamp bit 0 on the TX/CSn pin. The table ends pin observations before that host access. An independent result port or a separate chip-select output would let software inspect a failure without disturbing the bus. A physical encoder, RP2040 board and fabricated ASIC have yet to be measured.
+**Reading a timeout with the encoder selected.** A timeout holds CSn low until the host intervenes. Revision `40dde8f` dedicates `uo[0]` to TX/CSn. The host reads the timestamp through `uo[7:4]` in two accesses. The probe monitors every CSn transition while the host selects both halves of the timestamp, clocks the engine, and returns to status. An odd timeout timestamp made the original layout release CSn during this sequence. The regression checks both the selected state after timeout and the deselected state after success. Measurements on a physical encoder, RP2040 board and fabricated ASIC remain open. [Host read sequence](../../docs/info.md)
 
 ## Reproduction
 
@@ -42,4 +42,4 @@ python -m pip install -r bench/as5040/requirements.txt
 python bench/as5040/run.py
 ```
 
-The GitHub workflow adds the released gate netlist from revision `6e6e6f8`, verifies the archive and PDK model checksums, and compares its output with the committed CSV. A local full run uses the same command with `--netlist PATH --models UDP_VERILOG STDCELL_VERILOG`. The gate simulation uses Icarus 13.0 with functional cells. The separate 50 MHz static-timing report characterizes the routed design. [Workflow](../../.github/workflows/handshake.yaml) · [Verified layout](https://github.com/rohen97/protocol-emulator-asic/releases/tag/prototype-8x4-6e6e6f8) · [Physical results](../../docs/physical-results.md)
+The GitHub workflow adds the released gate netlist from revision `40dde8f`, verifies the archive and PDK model checksums, and compares its output with the committed CSV. A local full run uses the same command with `--netlist PATH --models UDP_VERILOG STDCELL_VERILOG`. The gate simulation uses Icarus 13.0 with functional cells. The separate 50 MHz static-timing report characterizes the routed design. [Workflow](../../.github/workflows/handshake.yaml) · [Verified layout](https://github.com/rohen97/protocol-emulator-asic/releases/tag/prototype-8x4-40dde8f) · [Physical results](../../docs/physical-results.md)
