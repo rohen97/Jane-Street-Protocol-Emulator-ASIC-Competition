@@ -43,3 +43,15 @@ python bench/as5040/run.py
 ```
 
 The GitHub workflow adds the released gate netlist from revision `40dde8f`, verifies the archive and PDK model checksums, and compares its output with the committed CSV. A local full run uses the same command with `--netlist PATH --models UDP_VERILOG STDCELL_VERILOG`. The gate simulation uses Icarus 13.0 with functional cells. The separate 50 MHz static-timing report characterizes the routed design. [Workflow](../../.github/workflows/handshake.yaml) · [Verified layout](https://github.com/rohen97/protocol-emulator-asic/releases/tag/prototype-8x4-40dde8f) · [Physical results](../../docs/physical-results.md)
+
+## Recovery without host rearming
+
+At 25 MHz the peer ignored the first three chip-select assertions and was configured to respond 20 ns after the fourth. Each engine started once with the clock running. A control trial with a first-request reply confirmed that the original ASIC and PIO programs both released chip select at 160 ns.
+
+| Implementation | Select assertions (ns) | Outcome |
+|---|---|---|
+| ASIC RTL and released gate netlist | 0 | Timeout recorded at 200 ns. Chip select stayed low throughout the 4 µs observation. |
+| Original one-shot RP2040 PIO program | 0 | One timeout. The state machine stayed in its terminal loop with chip select low. |
+| RP2040 PIO retry program | 0, 840, 1680, 2520 | Three timeouts, then a match. Fourth reply at 2540 ns, chip select released at 2680 ns. |
+
+The ASIC halts on timeout, so the peripheral never receives a second request. The PIO comparison uses the same hardware model with a different timeout handler that releases chip select, waits, and branches back. The run used all four RX FIFO slots. Longer unattended bursts would need a result-draining or overflow policy. These are digital simulation results. [Executable test](back_to_back.py) · [Retry program](retry.pio) · [Verified run](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48327830622)
