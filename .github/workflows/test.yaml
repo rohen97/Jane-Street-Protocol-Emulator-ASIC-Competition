@@ -13,6 +13,11 @@ jobs:
         shell: bash
         run: sudo apt-get update && sudo apt-get install -y iverilog
 
+      - name: Sweep bounded wait deadlines
+        run: |
+          iverilog -g2012 -s deadline_sweep -o "$RUNNER_TEMP/deadlines" src/project.v test/deadline_sweep.v
+          vvp "$RUNNER_TEMP/deadlines"
+
       # Set Python up and install cocotb
       - name: Setup python
         uses: actions/setup-python@v7
