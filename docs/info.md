@@ -4,7 +4,7 @@ Each of 16 writable bytes encodes a pin action in bits 7:6 and a duration in bit
 
 ## How to test
 
-Reset with rst_n low on a rising edge. While halted, set ui to 0x10 plus the instruction address and drive the instruction on uio for one rising edge. Load all reachable addresses. Set ui to 0x20 for one clock to start, then zero. Supply the trigger on uio bit 0. Read TX, running, timeout and match on output bits 0 through 3. Set ui to 0x80 to read the captured timestamp.
+Assert rst_n low to clear the control registers and return TX to idle high. Hold it low for at least one rising edge, then release it while the clock is low with margin before the next rising edge. The program store retains its contents across reset. While halted, set ui to 0x10 plus the instruction address and drive the instruction on uio for one rising edge. Load all reachable addresses. Set ui to 0x20 for one clock to start, then zero. Supply the trigger on uio bit 0. Read TX, running, timeout and match on output bits 0 through 3. Set ui to 0x80 to read the captured timestamp.
 
 ## External hardware
 

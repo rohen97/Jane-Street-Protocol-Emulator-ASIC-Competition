@@ -63,6 +63,8 @@ async def reset_during_long_drive_and_restart(d):
     await tick(d)
     assert int(d.uo_out.value) == 2
     d.rst_n.value = 0
+    await Timer(2, unit="ns")
+    assert int(d.uo_out.value) == 1  # Reset asserts even with a stopped clock.
     await tick(d)
     assert int(d.uo_out.value) == 1
     assert int(d.uio_oe.value) == 0
