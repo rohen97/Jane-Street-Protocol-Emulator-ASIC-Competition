@@ -1,6 +1,7 @@
 """Execute both programs and emit comparable, checked observations as CSV."""
 import argparse
 import csv
+import json
 from dataclasses import dataclass
 from pathlib import Path
 import subprocess
@@ -93,6 +94,7 @@ def check(obs, arrival):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--netlist", type=Path, help="also replay the routed netlist")
+    parser.add_argument("--trace", type=Path, help="replay a saved stress trace")
     parser.add_argument("--models", type=Path, nargs="+", help="PDK Verilog files in compile order")
     args = parser.parse_args()
     if bool(args.netlist) != bool(args.models):
@@ -109,7 +111,13 @@ def main():
         if args.netlist:
             gates = Path(directory) / "gates.vvp"
             compile_verilog(gates, [*args.models, args.netlist])
-        for case, arrival in CASES.items():
+        cases = CASES.items()
+        if args.trace:
+            trace = json.loads(args.trace.read_text())
+            cases = enumerate(trace["reply_ns"])
+        for case, arrival in cases:
+            if args.trace:
+                print(f"Checking trace index {case}, reply_ns={arrival}", file=sys.stderr)
             ref = run_asic(rtl, arrival)
             observations = [("asic_rtl", len(image), ref)]
             if args.netlist:
