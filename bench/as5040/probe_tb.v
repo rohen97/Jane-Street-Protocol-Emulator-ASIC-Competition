@@ -11,6 +11,8 @@ module probe_tb;
   always #20 clk = !clk;
 
   reg [7:0] program_bytes [0:2];
+  integer requests = 0, reply_on = 1;
+  always @(negedge status[0]) if (armed) requests = requests + 1;
   integer arrival, i, ready_ns = -1, release_ns = -1, matched = -1;
   reg [7:0] stamp;
   reg [3:0] terminal_status;
@@ -21,7 +23,7 @@ module probe_tb;
   time selected_at;
   initial begin
     wait (armed);
-    @(negedge status[0]);
+    repeat (reply_on) @(negedge status[0]);
     if (arrival >= 0) begin
       #(arrival);
       active_do = 1;
@@ -30,6 +32,7 @@ module probe_tb;
 
   initial begin
     if (!$value$plusargs("REPLY_NS=%d", arrival)) $fatal(1, "missing REPLY_NS");
+    if ($value$plusargs("REPLY_ON=%d", reply_on) && reply_on < 1) $fatal;
     $readmemh("probe.hex", program_bytes);
     repeat (14) @(negedge clk);  // idle CSn high for more than 500 ns
     rst_n = 1;
@@ -38,7 +41,7 @@ module probe_tb;
     end
     loading = 0; armed = 1; cmd = 32; @(negedge clk); cmd = 0;
     @(negedge status[0]); selected_at = $time;
-    repeat (12) begin
+    repeat (reply_on == 1 ? 12 : 100) begin
       @(posedge clk); #1;
       if ((^status) === 1'bx) $fatal(1, "unknown status");
       if (ready_ns < 0 && (status[3] || status[2])) begin
@@ -60,8 +63,9 @@ module probe_tb;
     cmd = 0; #1;
     if (status !== {4'b0, terminal_status}) $fatal(1, "return to status failed");
     if ((^stamp) === 1'bx) $fatal(1, "unknown timestamp");
+    $display("REQUESTS %0d", requests);
     $display("OBS %0d %0d %0d %0d", matched, stamp, ready_ns, release_ns);
     $finish;
   end
-  initial begin #3000; $fatal(1, "probe stalled"); end
+  initial begin #6000; $fatal(1, "probe stalled"); end
 endmodule

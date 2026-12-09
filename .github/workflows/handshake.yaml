@@ -34,6 +34,9 @@ jobs:
             --models "$RUNNER_TEMP/sg13cmos5l_udp.v" "$RUNNER_TEMP/sg13cmos5l_stdcell.v" > "$RUNNER_TEMP/observed.csv"
           diff -u bench/as5040/results.csv "$RUNNER_TEMP/observed.csv"
           cat "$RUNNER_TEMP/observed.csv"
+      - name: Test recovery without host rearming
+        run: |
+          python bench/as5040/back_to_back.py "$RUNNER_TEMP/tt_um_rohen_engine.v" "$RUNNER_TEMP/sg13cmos5l_udp.v" "$RUNNER_TEMP/sg13cmos5l_stdcell.v"
       - name: Replay seeded timing and silence cases
         run: |
           python bench/as5040/stress.py --output "$RUNNER_TEMP/trace.json"
