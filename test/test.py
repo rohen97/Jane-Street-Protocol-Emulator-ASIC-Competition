@@ -4,9 +4,9 @@ from cocotb.triggers import Timer
 
 async def tick(d):
     d.clk.value=0
-    await Timer(5, unit="ns")
+    await Timer(10, unit="ns")
     d.clk.value=1
-    await Timer(5, unit="ns")
+    await Timer(10, unit="ns")
 
 async def load(d, words):
     for addr, word in enumerate(words):
