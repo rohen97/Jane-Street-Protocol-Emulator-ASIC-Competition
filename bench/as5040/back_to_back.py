@@ -44,6 +44,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("netlist", type=Path)
     parser.add_argument("models", type=Path, nargs="+")
+    parser.add_argument("--retry-gates", action="store_true", help="also test retry on a netlist built with the new command")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as directory:
         for name, sources in [("rtl", [HERE.parents[1]/"src/project.v"]),
@@ -56,6 +57,12 @@ def main():
                     cwd=HERE, timeout=30, text=True).splitlines()
                 assert "REQUESTS 1" in lines and expected in lines, lines
                 print(name, "reply_on", reply_on, "requests=1", expected)
+            if name == "rtl" or args.retry_gates:
+                lines = subprocess.check_output(
+                    ["vvp", exe, "+RETRY", "+REPLY_NS=20", "+REPLY_ON=4"],
+                    cwd=HERE, timeout=30, text=True).splitlines()
+                assert "REQUESTS 4" in lines and "OBS 1 81 2640 200" in lines, lines
+                print(name, "retry: three timeouts, fourth matched", lines)
     assert pio_attempts("probe.pio", 1) == ([("match", 3)], 1)
     assert pio_attempts("probe.pio", 4) == ([("timeout", 5)], 1)
     assert pio_attempts("retry.pio", 4) == ([("timeout", 5)] * 3 + [("match", 3)], 4)

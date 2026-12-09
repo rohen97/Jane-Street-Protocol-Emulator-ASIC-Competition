@@ -11,3 +11,9 @@ Output bits 0 through 3 always carry TX/chip select, running, timeout and match,
 ## External hardware
 
 A digital host supplies the clock, command and program bytes.
+
+## Autonomous timeout recovery
+
+Start command 0x20 keeps the original halt policy. Start command 0x30 releases TX high on a missed deadline and restarts at address zero. Program a high guard interval at entry to space attempts. Persistent silence repeats until reset or deselection. The timestamp is the latest verdict in clocks since start, modulo 256.
+
+At 25 MHz the same simulated encoder ignored three selects and replied 20 ns after select four. Starting once, the four-byte engine program (4e 00 84 c0) recovered in RTL and mapped-cell simulation. The engine recorded the match 2640 ns after the first select, 120 ns after select four. The RP2040 PIO retry program also recovered, reporting three timeouts and a match on sample three. In halt mode both engines stopped after the first timeout. This demonstrates host-independent recovery on both architectures. PIO queued individual reports while the ASIC exposed the latest verdict. These are simulation results.
