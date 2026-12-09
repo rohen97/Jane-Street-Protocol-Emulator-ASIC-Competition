@@ -1,6 +1,6 @@
 ## How it works
 
-Each of 16 writable bytes encodes a pin action in bits 7:6 and a duration in bits 5:0. Opcodes 0 and 1 drive TX low or high for duration plus one clocks. Opcode 2 waits up to duration plus one samples for synchronized trigger high. Match continues execution and timeout halts. Both capture the 8-bit run cycle, modulo 256. Opcode 3 halts and restores idle high. Timeout retains the previous TX level.
+Each of 16 writable bytes encodes a pin action in bits 7:6 and a duration in bits 5:0. Opcodes 0 and 1 drive TX low or high for duration plus one clocks. Opcode 2 waits up to duration plus one samples for synchronized trigger high. Match continues execution. On timeout the start command determines whether to halt or restart. Both capture the 8-bit run cycle, modulo 256. Opcode 3 halts and restores idle high. Halt-on-timeout retains the previous TX level. Retry-on-timeout sets TX high.
 
 ## How to test
 
@@ -16,4 +16,4 @@ A digital host supplies the clock, command and program bytes.
 
 Start command 0x20 keeps the original halt policy. Start command 0x30 releases TX high on a missed deadline and restarts at address zero. Program a high guard interval at entry to space attempts. Persistent silence repeats until reset or deselection. The timestamp is the latest verdict in clocks since start, modulo 256.
 
-At 25 MHz the same simulated encoder ignored three selects and replied 20 ns after select four. Starting once, the four-byte engine program (4e 00 84 c0) recovered in RTL and mapped-cell simulation. The engine recorded the match 2640 ns after the first select, 120 ns after select four. The RP2040 PIO retry program also recovered, reporting three timeouts and a match on sample three. In halt mode both engines stopped after the first timeout. This demonstrates host-independent recovery on both architectures. PIO queued individual reports while the ASIC exposed the latest verdict. These are simulation results.
+At 25 MHz the same simulated encoder ignored three selects and replied 20 ns after select four. Starting once, the four-byte engine program (4e 00 84 c0) recovered in RTL and routed gate simulation. The engine recorded the match 2640 ns after the first select, 120 ns after select four. The RP2040 PIO retry program also recovered, reporting three timeouts and a match on sample three. In halt mode both engines stopped after the first timeout. This demonstrates host-independent recovery on both architectures. PIO queued individual reports while the ASIC exposed the latest verdict. These are simulation results.

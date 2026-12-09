@@ -12,6 +12,9 @@ module probe_tb;
 
   reg [7:0] program_bytes [0:2];
   integer retry_mode = 0, timeout_count = 0;
+  reg [7:0] retry_image[0:3];
+  string retry_file;
+  integer external_image;
   integer requests = 0, reply_on = 1;
   always @(negedge status[0]) if (armed) requests = requests + 1;
   integer arrival, i, ready_ns = -1, release_ns = -1, matched = -1;
@@ -36,10 +39,13 @@ module probe_tb;
     if ($value$plusargs("REPLY_ON=%d", reply_on) && reply_on < 1) $fatal;
     $readmemh("probe.hex", program_bytes);
     retry_mode = $test$plusargs("RETRY");
+    external_image = $value$plusargs("RETRY_HEX=%s",retry_file);
+    if (external_image) $readmemh(retry_file,retry_image);
     repeat (14) @(negedge clk);  // idle CSn high for more than 500 ns
     rst_n = 1;
     for (i = 0; i < 3+retry_mode; i = i+1) begin
-      cmd = 16+i; if (retry_mode && i == 0) byte_in = 8'h4e;
+      cmd = 16+i; if (retry_mode && external_image) byte_in = retry_image[i];
+      else if (retry_mode && i == 0) byte_in = 8'h4e;
       else byte_in = program_bytes[i-retry_mode]; @(negedge clk);
     end
     loading = 0; armed = 1; cmd = retry_mode ? 48 : 32; @(negedge clk); cmd = 0;

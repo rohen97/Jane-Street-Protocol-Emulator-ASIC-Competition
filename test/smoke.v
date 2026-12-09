@@ -7,13 +7,21 @@ tt_um_rohen_engine dut(.clk(clk),.rst_n(rst),.ena(1'b1),.ui_in(cmd),.uio_in(data
 task tick; begin #10 clk=1; #10 clk=0; end endtask
 task write_word(input integer addr,input integer word); begin cmd=16+addr; data=word; tick; end endtask
 task start; begin cmd=32; data=0; tick; cmd=0; end endtask
+reg [7:0] uart_image[0:10];
+string uart_file;
 task uart(input [7:0] payload,input integer period);
 reg [9:0] frame;
 integer i,j;
 begin
  frame={1'b1,payload,1'b0};
- for(i=0;i<10;i=i+1) write_word(i,64*frame[i]+period-1);
- write_word(10,192); start;
+ if (payload == 166 && $value$plusargs("UART_HEX=%s",uart_file)) begin
+   $readmemh(uart_file,uart_image);
+   for(i=0;i<11;i=i+1) write_word(i,uart_image[i]);
+ end else begin
+   for(i=0;i<10;i=i+1) write_word(i,64*frame[i]+period-1);
+   write_word(10,192);
+ end
+ start;
  for(i=0;i<10;i=i+1) for(j=0;j<period;j=j+1) begin
  tick; if(out !== (2+frame[i])) $fatal(1,"UART mismatch");
  end

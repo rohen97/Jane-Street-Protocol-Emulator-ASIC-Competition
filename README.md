@@ -1,5 +1,7 @@
 # Programmable protocol emulator
 
+**[Read the competition write-up](docs/submission.md)** · [Run the assembler and examples](examples/README.md) · [Architecture and instruction set](docs/info.md) · [Physical sign-off](docs/physical-results.md)
+
 See the [design provenance and evolution record](docs/provenance.md) for upstream credits, design influences and verified changes.
 
 Tiny Tapeout IHP CMOS5L prototype for the Jane Street ASIC competition. The 16-byte programmable engine can transmit UART frames and wait for a synchronized input with a deadline. It captures an 8-bit run timestamp on match or timeout.
