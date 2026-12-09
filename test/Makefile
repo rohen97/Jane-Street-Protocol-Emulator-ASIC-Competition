@@ -46,4 +46,17 @@ TOPLEVEL = tb
 COCOTB_TEST_MODULES = test
 
 # include cocotb's make rules to take care of the simulator setup
+ifneq ($(MAKECMDGOALS),gate-diagnostics)
 include $(shell cocotb-config --makefiles)/Makefile.sim
+endif
+
+ifeq ($(GATES),yes)
+.PHONY: gate-diagnostics
+gate-diagnostics:
+	mkdir -p "$(SIM_BUILD)"
+	set -e; for bench in smoke deadline_sweep timestamp_wrap; do \
+		iverilog -g2012 -DGL_TEST -DFUNCTIONAL -DSIM -s "$$bench" \
+			-o "$(SIM_BUILD)/$$bench.vvp" $(VERILOG_SOURCES) "$$bench.v"; \
+		vvp "$(SIM_BUILD)/$$bench.vvp"; \
+	done
+endif

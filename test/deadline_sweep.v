@@ -1,10 +1,11 @@
+`timescale 1ns/1ps
 module deadline_sweep;
   reg clk=0, rst_n=0;
   reg [7:0] command=0, data=0;
   wire [7:0] observed;
   tt_um_rohen_engine dut(.clk(clk), .rst_n(rst_n), .ena(1'b1),
     .ui_in(command), .uio_in(data), .uo_out(observed));
-  task tick; begin #5 clk=1; #5 clk=0; end endtask
+  task tick; begin #10 clk=1; #10 clk=0; end endtask
   integer limit, arrival, cycle, expected, hits=0, timeouts=0;
   initial begin
     for (limit=0; limit<64; limit=limit+1)

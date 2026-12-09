@@ -37,6 +37,10 @@ jobs:
       - name: GL test
         uses: TinyTapeout/tt-gds-action/gl_test@ttihp27a
 
+      - name: Sweep deadlines and timestamp rollover on the routed netlist
+        working-directory: test
+        run: GATES=yes make gate-diagnostics
+
   viewer:
     if: ${{ !github.event.repository.private || vars.ENABLE_LAYOUT_VIEWER == 'true' }}
     needs: gds

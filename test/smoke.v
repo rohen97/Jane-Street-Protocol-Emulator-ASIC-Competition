@@ -1,9 +1,10 @@
+`timescale 1ns/1ps
 module smoke;
 reg clk=0, rst=0;
 reg [7:0] cmd=0, data=0;
 wire [7:0] out;
 tt_um_rohen_engine dut(.clk(clk),.rst_n(rst),.ena(1'b1),.ui_in(cmd),.uio_in(data),.uo_out(out));
-task tick; begin #5 clk=1; #5 clk=0; end endtask
+task tick; begin #10 clk=1; #10 clk=0; end endtask
 task write_word(input integer addr,input integer word); begin cmd=16+addr; data=word; tick; end endtask
 task start; begin cmd=32; data=0; tick; cmd=0; end endtask
 task uart(input [7:0] payload,input integer period);
