@@ -69,6 +69,10 @@ An eight-bit clock wraps after 256 ticks. Why can we still recover the answer? E
 
 We tested all **64 attempts × 3 samples** at the first successful halt and again at a fixed deadline. On attempt 65, the timestamps repeat. The host must observe a successful halt within 1,281 execution clocks or declare the window expired. This method assumes a quiet input before selection and the exact diagnostic program. [Worked example and limits](examples/README.md#decode-a-retry)
 
+![Repeated timestamps by attempt. The short gap first repeats at 58, the original at 62, and the diagnostic has no repeats through 64.](docs/figures/timestamps.png)
+
+A repeated timestamp means two different histories can look identical. The first repeat comes on request 58 with the short gap and 62 with the original program. Only the green line stays at zero through request 64. These curves use the timestamp formula for each program. The gate tests independently check all 192 diagnostic cases.
+
 ## Where we saved 360 ns
 
 If recovery time matters more than decoding the attempt number, we can spend less time between requests. The encoder calls for at least 500 ns deselected. Our original program allowed 640 ns. The timeout edge already raises the wire, so [`HIGH 12`](examples/fast_retry.asm) gives 13 high clocks, or 520 ns. We also shortened the [PIO delay](bench/as5040/fast_retry.pio) to give it the same 520 ns.
@@ -78,6 +82,8 @@ If recovery time matters more than decoding the attempt number, we can spend les
 | Time between requests | 840 ns | 720 ns | 760 ns |
 | First request to final release | 2,680 ns | **2,320 ns** | 2,440 ns |
 | Reply to final release | 140 ns | 140 ns | 140 ns |
+
+![Four select pulses per program. Final release occurs at 2,680 ns for the original, 2,560 ns for the diagnostic and 2,320 ns for the short gap.](docs/figures/requests.png)
 
 We saved 120 ns in each of three gaps. The fourth exchange finished **13.4% sooner** on our engine. The response to a valid reply took exactly as long as before. These are digital simulations of specific programs. The 20 ns margin above the minimum high time still needs a board measurement. [All 54 measurements](bench/as5040/latency.csv) · [Comparison method](bench/as5040/README.md#shortening-the-idle-interval)
 
@@ -117,6 +123,8 @@ python3 -B test/program_matrix.py
 ```
 
 The first command reproduces the opening story and latency comparison. The second checks all 256 UART payloads, LIN headers, retry decoding and its first failure case. Separate tests cover [2,144 deadline decisions](test/deadline_sweep.v), [rollover and blocked writes](test/timestamp_wrap.v) and [128 seeded trials](docs/verification/d241c84/stress.csv). The [routed design](docs/physical-results.md) passed all ten Tiny Tapeout prechecks and met the 50 MHz target at all three timing corners. Its smallest setup and hold margins were +10.875 ns and +0.127 ns. The [pin traces](docs/verification/e951ff3/replay.txt) come from digital simulation.
+
+To regenerate both charts from the assembly programs and [routed pin trace](docs/verification/e951ff3/replay.txt), run `python3 tools/plot_results.py` with Matplotlib installed.
 
 ## What we would improve next
 
