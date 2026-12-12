@@ -1,47 +1,60 @@
-# Sample testbench for a Tiny Tapeout project
+# Reproduce the protocol emulator checks
 
-This is a sample testbench for a Tiny Tapeout project. It uses [cocotb](https://docs.cocotb.org/en/stable/) to drive the DUT and check the outputs.
-See below to get started or for more information, check the [website](https://tinytapeout.com/hdl/testing/).
+Start at the repository root. The [latest physical results](../docs/physical-results.md) link the routed layout, all three extracted timing reports and the gate simulation log.
 
-## Setting up
+## Check electrical limits without rebuilding
 
-1. Edit [Makefile](Makefile) and modify `PROJECT_SOURCES` to point to your Verilog files.
-2. Edit [tb.v](tb.v) and replace `tt_um_example` with your module name.
-
-## How to run
-
-To run the RTL simulation:
+The timing check needs only Python 3 and the archived metrics. Run it on the current layout first.
 
 ```sh
-make -B
+python3 test/check_timing.py docs/verification/d241c84/metrics.csv
 ```
 
-To run gatelevel simulation, first harden your project and copy `../runs/wokwi/results/final/verilog/gl/{your_module_name}.v` to `gate_level_netlist.v`.
+For a negative control, run it on the previous layout. This command should return a nonzero exit status and identify one fanout violation at each of the fast, typical and slow corners.
 
-Then run:
+```sh
+python3 test/check_timing.py docs/verification/cb3bf22/metrics.csv
+```
+
+To check a new build, extract its `tt_submission.zip` and pass `tt_submission/stats/metrics.csv` to the same script. The [GDS workflow](../.github/workflows/gds.yaml) runs this check independently of Tiny Tapeout precheck.
+
+## Run the functional tests
+
+Use a POSIX shell, Python 3.11, Icarus Verilog, Make and a virtual environment. The [RTL workflow](../.github/workflows/test.yaml) records the CI setup.
+
+```sh
+set -e
+build=$(mktemp -d)
+python3 -m pip install -r test/requirements.txt -r bench/as5040/requirements.txt
+sh examples/run.sh
+python3 -B test/program_matrix.py
+python3 bench/as5040/run.py
+for name in deadline_sweep timestamp_wrap
+do
+    iverilog -g2012 -s "$name" -o "$build/$name.vvp" src/project.v "test/$name.v"
+    vvp "$build/$name.vvp"
+done
+cd test
+make -B
+python3 -m cocotb_tools.check_results results.xml
+```
+
+The [sweep](deadline_sweep.v) checks 2,144 decisions against independently calculated deadlines. The [rollover test](timestamp_wrap.v) covers all 16 addresses and checks that a busy engine rejects program writes. The [cocotb suite](test.py) checks reset, timing, timeout and host readback.
+
+## Repeat on the actual gate netlist
+
+The [handshake workflow](../.github/workflows/handshake.yaml) downloads the pinned release, checks its SHA-256 and the IHP model hashes, then compares RTL, routed gates and emulated PIO. It also checks the generated programs and the 128-case seeded replay. The saved [trace](../docs/verification/d241c84/replay.txt) includes an independent recording of chip-select edges for the fourth reply.
+
+For local gate tests, set `PDK_ROOT` to the directory containing the matching `ihp-sg13cmos5l` installation. Copy `tt_submission/tt_um_rohen_engine.v` from the archive to `test/gate_level_netlist.v`. From `test/`, run the following commands with Icarus 13.
 
 ```sh
 make -B GATES=yes
+python3 -m cocotb_tools.check_results results.xml
+make GATES=yes gate-diagnostics
+cells="$PDK_ROOT/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l"
+python3 ../bench/as5040/back_to_back.py --retry-gates gate_level_netlist.v "${cells}_udp.v" "${cells}_stdcell.v"
 ```
 
-If you wish to save the waveform in VCD format instead of FST format, edit tb.v to use `$dumpfile("tb.vcd");` and then run:
+These simulations check digital behavior. Use the extracted timing reports to assess setup, hold and electrical limits.
 
-```sh
-make -B FST=
-```
-
-This will generate `tb.vcd` instead of `tb.fst`.
-
-## How to view the waveform file
-
-Using GTKWave
-
-```sh
-gtkwave tb.fst tb.gtkw
-```
-
-Using Surfer
-
-```sh
-surfer tb.fst
-```
+The separate `python3 test/prove_counter_change.py` command requires Yosys and a checkout with Git history. It checks the historical duration-counter edit between `dd60524` and `4d55f9b`. It does not establish equivalence of a routed netlist.

@@ -1,5 +1,57 @@
 # Physical verification of the protocol emulator
 
+## Clock fanout fixed · 12 December 2026
+
+The previous layout passed timing and all ten Tiny Tapeout prechecks, yet one clock buffer drove twice its permitted load. In revision [`d241c84`](https://github.com/rohen97/protocol-emulator-asic/commit/d241c844093398f813483114b919e2b435b98076), the clock root drives **two branches**. Even the busiest clock buffer drives only **six loads**. The [full 8×4 Tiny Tapeout build](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394710) passed, including [all ten prechecks](verification/d241c84/precheck.md), [extracted timing](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394710/job/150517019952) and [gate-level diagnostics](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394710/job/150517019918).
+
+### Why the change worked
+
+The clock has to reach 161 registers. Each input attached directly to a buffer adds a load. In the [old report](verification/cb3bf22/fast-corner-checks.rpt), `clkbuf_0_clk/X` fed 16 other buffers against a reported limit of eight. We set [`CTS_DISTANCE_BETWEEN_BUFFERS`](../src/config.json) to 40 µm to have OpenROAD place repeaters along the clock tree. The new tree splits the load across more stages. We kept the RTL, 20 ns period, cell library and fanout constraints unchanged. [OpenROAD clock tree synthesis](https://github.com/The-OpenROAD-Project/OpenROAD/blob/master/src/cts/README.md) · [LibreLane CTS script](https://github.com/librelane/librelane/blob/3.1.0rc1/librelane/scripts/openroad/cts.tcl)
+
+| Direct count from routed Verilog | Previous `cb3bf22` | Revised `d241c84` |
+|---|---:|---:|
+| Loads on the root buffer | 16 | 2 |
+| Most loads on any clock buffer | 16 | 6 |
+| Buffer stages to each register | 3 | 5 |
+| Clock buffers in the tree | 49 | 47 |
+| Register clock inputs reached | 161 | 161 |
+
+The [per-driver counts](verification/d241c84/clock-loads.csv) include downstream buffers, register clock pins and balancing loads. Three inverters in the new tree act solely as loads. Their outputs are unconnected, which accounts for the three unannotated `clkload*/Y` drivers in the reports. The extracted checks below evaluate the actual library and timing limits.
+
+### Timing after routing
+
+| Nominal interconnect at 50 MHz | Worst setup slack | Worst hold slack | Fanout / slew / capacitance violations |
+|---|---:|---:|---:|
+| [Fast, 1.32 V, −40 °C](verification/d241c84/fast-corner-checks.rpt) | +11.313 ns | +0.147 ns | 0 / 0 / 0 |
+| [Typical, 1.20 V, 25 °C](verification/d241c84/typ-corner-checks.rpt) | +11.080 ns | +0.349 ns | 0 / 0 / 0 |
+| [Slow, 1.08 V, 125 °C](verification/d241c84/slow-corner-checks.rpt) | +10.688 ns | +0.705 ns | 0 / 0 / 0 |
+
+The smallest setup margin fell by 0.014 ns while the smallest hold margin grew by 0.023 ns. Both stayed positive, with zero setup and hold violations and zero total negative slack. Final detailed-route DRC, LVS, antenna and power-grid violation counts were zero. Standard cells occupied 20,141.7 µm² (1.667% utilization) in the 1,724.160 × 710.640 µm macro. [Extracted metrics](verification/d241c84/metrics.csv)
+
+One existing Verilator warning remains. `SYNCASYNCNET` flags `rst_n` because it clears control registers asynchronously and also inhibits writes to the clocked program store. The reset test confirms that the output returns high with the clock stopped and the loaded program survives reset. Digital simulation cannot characterize analog reset release. [RTL](../src/project.v) · [Reset test](../test/test.py)
+
+### Did protocol behavior change?
+
+The [RTL suite](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394697) and [routed simulations](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394710/job/150517019918) reproduced the expected results. Gate simulation used functional IHP cell models. The timing margins above come from extracted static timing analysis.
+
+| Diagnostic | Result on the revised layout |
+|---|---|
+| [Cocotb](verification/d241c84/gate-level-tests.xml) | 3 of 3 passed, including reset during a drive and reading a timeout while selected |
+| [Deadline sweep](../test/deadline_sweep.v) and [rollover](../test/timestamp_wrap.v) | 1,953 matches and 191 timeouts across all 64 encodings. Cycle 268 read back as 12. The final address and loader lockout passed |
+| [Generated programs](../test/program_matrix.py) | 256 UART payloads, 18 single-load LIN headers, all 60 headers with timed reload, 192 retry decodes and the attempt-65 ambiguity checks passed |
+| [Encoder comparison](../bench/as5040/results.csv) | Ten traces agreed with the recorded RTL, gate and emulated PIO results. The 18-byte PIO control passed all nine cases |
+| [Fourth reply](verification/d241c84/replay.txt) | At 25 MHz, three timeouts followed by a match at 2,640 ns and release at 2,680 ns with one host start. Halt mode stopped after the first timeout |
+| [Seeded replay](verification/d241c84/stress.csv) | All 128 trials matched the earlier CSV exactly, including 55 matches and 73 timeouts for the gate model |
+
+The [GDS workflow](../.github/workflows/gds.yaml) now fails on missing or invalid timing data, negative slack or any fanout, slew, capacitance, setup or hold violation at the required corners. The [same diagnostic](../test/check_timing.py) rejected the previous build at all three corners. [Reproduction instructions](../test/README.md)
+
+### Verified download
+
+The [release package](https://github.com/rohen97/protocol-emulator-asic/releases/tag/prototype-8x4-d241c84) preserves the original `tt_submission.zip` from the main-branch build. LibreLane 3.1.0rc1 used IHP SG13CMOS5L PDK revision `e73adb4045731ddec21634146d536380057f6a26`.
+
+- Archive SHA-256 `46e4ed5e884c482c62030f8e5e369d4f7620a1a382ee97e0d49e9a98a229b97b`
+- GDS SHA-256 `f720ca5963caf34d8a92b250f0e36d1498f04b105b9ebd8a758a93e535479413`
+
 ## Post-route programming experiments
 
 The programs at `0ecddc8` were tested against the released `cb3bf22` gate netlist and the same cell models. The workflow verifies the SHA-256 of each input archive or model. No new routing was needed for these software changes. [RTL run](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48933496351) · [Gate and PIO run](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48933496390)
@@ -21,7 +73,7 @@ The 8×4 CMOS5L layout at `cb3bf22` measures 1,724.160 × 710.640 µm. Standard 
 | Typical, 1.20 V, 25 °C | +11.089 | +0.315 |
 | Slow, 1.08 V, 125 °C | +10.702 | +0.666 |
 
-Setup and hold violations were zero across all three corners. One maximum fanout violation remains at each corner. The fast-corner report identifies clock buffer `clkbuf_0_clk/X` driving 16 loads against a limit of 8. Maximum slew and capacitance checks passed. [Fast-corner report](verification/cb3bf22/fast-corner-checks.rpt)
+Setup and hold violations were zero across all three corners. One maximum fanout violation was present at each corner. The fast-corner report identifies clock buffer `clkbuf_0_clk/X` driving 16 loads against a limit of 8. Maximum slew and capacitance checks passed. [Fast-corner report](verification/cb3bf22/fast-corner-checks.rpt)
 
 At 25 MHz the routed gate netlist recovered from three consecutive timeouts without a second host start. The peripheral replied at 2540 ns, the ASIC recorded the match at 2640 ns, and both the ASIC and emulated RP2040 PIO released chip select at 2680 ns. With halt selected, both engines stopped after one request. [Experiment and pin trace](../bench/as5040/README.md#routed-halt-or-retry-comparison) · [Gate regression](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48329202111/job/148428991487)
 
@@ -31,7 +83,7 @@ All ten Tiny Tapeout precheck items passed. The independently rearmed 128-case j
 
 Revision `40dde8f` keeps TX/chip select on `uo[0]` throughout host reads. The dedicated low output nibble carries live status. Hosts read the captured timestamp through the high output nibble with two commands. [Host interface](info.md) · [Physical build](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48268508339)
 
-The routed 8×4 design uses 20,310.4 µm² of standard cells (1.681% utilization). At 50 MHz, the smallest setup margin was +10.902 ns and the smallest hold margin was +0.127 ns. Setup, hold, detailed-route DRC and LVS error counts were zero. The clock root still drives 16 loads against its limit of 8. [Metrics](verification/40dde8f/metrics.csv) · [Clock fanout report](verification/40dde8f/fast-corner-checks.rpt)
+The routed 8×4 design uses 20,310.4 µm² of standard cells (1.681% utilization). At 50 MHz, the smallest setup margin was +10.902 ns and the smallest hold margin was +0.127 ns. Setup, hold, detailed-route DRC and LVS error counts were zero. The clock root drove 16 loads against its limit of 8. [Metrics](verification/40dde8f/metrics.csv) · [Clock fanout report](verification/40dde8f/fast-corner-checks.rpt)
 
 An odd timeout timestamp released chip select in the previous implementation. The same regression failed on the old RTL and passed on the revised RTL and routed gates. The gate-level tests also read `0x85` repeatedly with chip select held low. All ten encoder scenarios reproduced the recorded verdict, timestamp and response timing with monitoring through the host read. [Gate-level diagnostics](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48268508339/job/148216780725) · [Cocotb results](verification/40dde8f/gate-level-tests.xml)
 
@@ -57,7 +109,7 @@ Revision `6e6e6f8` fits the 8×4 allocation, meets the 50 MHz timing constraint 
 | Typical, 1.20 V, 25 °C | +11.215 | +0.336 |
 | Slow, 1.08 V, 125 °C | +10.908 | +0.692 |
 
-**Open physical-design issue.** The clock-tree root `clkbuf_0_clk/X` drives 16 loads against a fanout limit of 8. Review the clock-tree branching before fabrication and repeat extracted timing after any change. The Pages viewer was skipped for the private repository. The GDS is included in the downloadable package. [Raw metrics](verification/6e6e6f8/metrics.csv) · [Fast-corner report](verification/6e6e6f8/fast-corner-checks.rpt) · [Precheck results](verification/6e6e6f8/precheck.md)
+**Clock fanout in this revision.** The clock-tree root `clkbuf_0_clk/X` drove 16 loads against a fanout limit of 8. Revision `d241c84` resolved this issue. The Pages viewer was skipped for the private repository. The GDS is included in the downloadable package. [Raw metrics](verification/6e6e6f8/metrics.csv) · [Fast-corner report](verification/6e6e6f8/fast-corner-checks.rpt) · [Precheck results](verification/6e6e6f8/precheck.md)
 
 **Routed functional diagnostics.** Both cocotb tests passed at a 20 ns clock. They verify UART output at two bit periods, match and timeout behavior, timestamp readback, assertion of reset with the clock stopped, and replay after reset. The standalone gate tests also passed all 1,953 match and 191 timeout cases across the 64 deadline encodings. A full 16-word image captured cycle 268 as timestamp 12, rejected a write while busy and halted at address 15. These tests use functional cell models. Timing margins above come from extracted static timing analysis. [Gate-level job and sweep output](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48241314828/job/148109794134) · [Cocotb results](verification/6e6e6f8/gate-level-tests.xml)
 

@@ -1,6 +1,6 @@
 # AS5040 encoder selection on the ASIC and RP2040 PIO
 
-The ASIC used **3 bytes** and the RP2040 PIO implementation used **20 bytes** to select an encoder, detect its reply by a deadline and record the sample number. Both implementations sampled at **40 ns** resolution. Both released chip select **140 ns after the reply** for the two reply phases in the table. The ASIC made the timestamp available one or two clocks earlier in those cases. [Measurements](results.csv) · [GitHub reproduction](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48268508339/job/148216780725)
+The ASIC used **3 bytes** and the RP2040 PIO implementation used **20 bytes** to select an encoder, detect its reply by a deadline and record the sample number. Both implementations sampled at **40 ns** resolution. Both released chip select **140 ns after the reply** for the two reply phases in the table. The ASIC made the timestamp available one or two clocks earlier in those cases. [Measurements](results.csv) · [GitHub reproduction](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394710/job/150517019918)
 
 ## The peripheral exchange
 
@@ -42,7 +42,7 @@ python -m pip install -r bench/as5040/requirements.txt
 python bench/as5040/run.py
 ```
 
-The GitHub workflow adds the released gate netlist from revision `cb3bf22`, verifies the archive and PDK model checksums, and compares its output with the committed CSV. A local full run uses the same command with `--netlist PATH --models UDP_VERILOG STDCELL_VERILOG`. The gate simulation uses Icarus 13.0 with functional cells. The separate 50 MHz static-timing report characterizes the routed design. [Workflow](../../.github/workflows/handshake.yaml) · [Verified layout](https://github.com/rohen97/protocol-emulator-asic/releases/tag/prototype-8x4-cb3bf22) · [Physical results](../../docs/physical-results.md)
+The GitHub workflow adds the released gate netlist from revision `d241c84`, verifies the archive and PDK model checksums, and compares its output with the committed CSV. A local full run uses the same command with `--netlist PATH --models UDP_VERILOG STDCELL_VERILOG`. The gate simulation uses Icarus 13.0 with functional cells. The separate 50 MHz static-timing report characterizes the routed design. [Workflow](../../.github/workflows/handshake.yaml) · [Verified layout](https://github.com/rohen97/protocol-emulator-asic/releases/tag/prototype-8x4-d241c84) · [Physical results](../../docs/physical-results.md)
 
 ## Original halt-on-timeout comparison
 
@@ -58,7 +58,7 @@ The original ASIC configuration halts on timeout, so the peripheral never receiv
 
 ## Routed halt-or-retry comparison
 
-Revision `cb3bf22` adds a timeout policy selected at start. The same 25 MHz simulated encoder ignored three requests and drove its reply high 20 ns after the fourth select. Time zero is the first falling chip-select edge. There was one host start and no intervening host commands.
+Revision `cb3bf22` introduced a timeout policy selected at start. We repeated the experiment on the revised clock tree in `d241c84`. The same 25 MHz simulated encoder ignored three requests and drove its reply high 20 ns after the fourth select. Time zero is the first falling chip-select edge. There was one host start and no intervening host commands.
 
 | Program | Select times (ns) | Release times (ns) | Result |
 |---|---|---|---|
@@ -69,10 +69,10 @@ Revision `cb3bf22` adds a timeout policy selected at start. The same 25 MHz simu
 
 Both retry programs therefore released the final transaction 140 ns after the peripheral asserted its reply. On the first three transactions the ASIC released the line 80 ns earlier. Its timestamp register held the latest verdict (81 clocks from program start). PIO retained all four reports. The ASIC ran four instruction bytes, and the PIO retry program occupied 11 16-bit instruction words. These latency figures come from functional simulation with 40 ns clocks. The layout's 20 ns clock constraint was checked separately with extracted static timing.
 
-[Reproduction script](back_to_back.py) · [Routed regression log](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48329202111/job/148428991487) · [Captured pin trace](../../docs/verification/cb3bf22/replay.txt)
+[Reproduction script](back_to_back.py) · [Routed regression log](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394710/job/150517019918) · [Captured pin trace](../../docs/verification/d241c84/replay.txt)
 
 ## Success-only PIO control
 
-The 22-byte PIO program spends an instruction pushing a result even on a miss. A second version combines release and retry in one delayed jump and only pushes after a match. The assembled image occupies nine words (18 bytes). In emulation we checked request numbers 1, 4 and 64 with replies at 20, 60 and 100 ns. All nine cases returned the correct winning sample, released 140 ns after the reply and used one FIFO word. Misses released select after 240 ns. Requests remained 840 ns apart. [Program](success_only.pio) · [Reproduction](back_to_back.py) · [Verified run](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48933496390)
+The 22-byte PIO program spends an instruction pushing a result even on a miss. A second version combines release and retry in one delayed jump and only pushes after a match. The assembled image occupies nine words (18 bytes). In emulation we checked request numbers 1, 4 and 64 with replies at 20, 60 and 100 ns. All nine cases returned the correct winning sample, released 140 ns after the reply and used one FIFO word. Misses released select after 240 ns. Requests remained 840 ns apart. [Program](success_only.pio) · [Reproduction](back_to_back.py) · [Verified run](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394710/job/150517019918)
 
 In the original FIFO program the testbench observes the select pin at the instant each report arrives. The FIFO stores the sample number alone. A timeout and a match on the fifth sample both store 5. In the retry program a terminal success can be inferred from the transaction sequence. Neither program size is claimed to be a minimum. The [diagnostic ASIC image](../../examples/diagnostic.asm) uses a different request interval and is excluded from the 840 ns comparison.

@@ -10,5 +10,5 @@ The [full competition write-up](../README.md#when-a-sensor-finally-answers-what-
 | How does it compare with RP2040 PIO? | [Three programs and their reporting costs](../README.md#four-bytes-four-requests) |
 | How do I run it? | [Assembler and programs](../examples/README.md) · [Architecture and pins](info.md) |
 | Which studies and designs informed the work? | [Research review](../README.md#what-the-research-changed) · [Source history](provenance.md) |
-| What passed and what remains open? | [Physical evidence](physical-results.md) · [Routed program tests](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48933496390) |
+| What passed and what remains open? | [Physical evidence](physical-results.md) · [Routed program tests](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394710/job/150517019918) |
 | What would change in the next revision? | [Future work](../README.md#what-we-would-improve-next) · [AI assistance](../README.md#ai-assistance) |

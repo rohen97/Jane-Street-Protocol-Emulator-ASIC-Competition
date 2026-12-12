@@ -2,7 +2,7 @@
 
 Jane Street ASIC competition · IHP CMOS5L · Tiny Tapeout 8×4 · 50 MHz timing target
 
-[Run the examples](examples/README.md) · [RTL](src/project.v) · [Instruction set and pins](docs/info.md) · [Verification reports](docs/physical-results.md) · [Download the layout](https://github.com/rohen97/protocol-emulator-asic/releases/tag/prototype-8x4-cb3bf22)
+[Run the examples](examples/README.md) · [RTL](src/project.v) · [Instruction set and pins](docs/info.md) · [Verification reports](docs/physical-results.md) · [Download the layout](https://github.com/rohen97/protocol-emulator-asic/releases/tag/prototype-8x4-d241c84)
 
 ## When a sensor finally answers, what did we miss?
 
@@ -10,7 +10,7 @@ Imagine a sensor that answers immediately on one board and only on the fourth tr
 
 We built a chip that can run a small program on its pins, give a peripheral a deadline and try again without asking the host. Then we tried a harder experiment. **Could a host recover both the number of missed requests and the timing of the final reply from one eight-bit timestamp?**
 
-Yes, within a known observation window. We changed one byte of the program already running on our released layout. The host could distinguish all **64 attempts × 3 reply times** in simulation. We also ran the first case that breaks the method. Attempt 65 looks exactly like attempt one. [Routed simulation](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48933496390) · [Decoder](tools/decode_retry.py)
+Yes, within a known observation window. We changed one byte of the program already running on our released layout. The host could distinguish all **64 attempts × 3 reply times** in simulation. We also ran the first case that breaks the method. Attempt 65 looks exactly like attempt one. [Routed simulation](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394710/job/150517019918) · [Decoder](tools/decode_retry.py)
 
 ## What the same layout can do
 
@@ -91,9 +91,9 @@ Tiny Tapeout supplied the Verilog template, shuttle interface and build infrastr
 
 **Reading a result.** An odd timestamp could accidentally release the selected device during a host read. The revised interface dedicates the lower output bits to status and select. The host reads the timestamp in two halves while the test watches for an unintended edge. [Readback test](test/test.py)
 
-**Deadline boundaries.** An independent sweep checked 1,953 matches and 191 timeouts across all 64 deadline encodings. A rollover test confirmed that cycle 268 reads back as 12. A separate seeded replay included bursts of silence and jitter, producing 55 matches and 73 timeouts across 128 independently started trials. [Deadline sweep](test/deadline_sweep.v) · [Rollover](test/timestamp_wrap.v) · [Seeded results](docs/verification/cb3bf22/stress.csv)
+**Deadline boundaries.** An independent sweep checked 1,953 matches and 191 timeouts across all 64 deadline encodings. A rollover test confirmed that cycle 268 reads back as 12. A separate seeded replay included bursts of silence and jitter, producing 55 matches and 73 timeouts across 128 independently started trials. [Deadline sweep](test/deadline_sweep.v) · [Rollover](test/timestamp_wrap.v) · [Seeded results](docs/verification/d241c84/stress.csv)
 
-**Physical checks.** Layout `cb3bf22` passed all ten Tiny Tapeout prechecks. At 50 MHz the smallest setup and hold margins were +10.702 ns and +0.124 ns. Standard cells occupied 1.728% of the available area. The clock root drove 16 loads against a limit of eight, an open fanout violation. The newer programs ran on this released netlist using functional cell models. Timing comes from the separate extracted timing analysis. [Layout and precheck](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48329202111) · [Timing reports](docs/physical-results.md) · [New gate tests](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48933496390)
+**Clock fanout.** The old layout passed precheck even though one clock buffer drove 16 loads against a limit of eight. We changed the clock buffer spacing and routed the same RTL again. The root now drives two loads and the busiest buffer drives six. All three timing corners reported zero fanout violations. Layout `d241c84` passed all ten prechecks. At 50 MHz its smallest setup and hold margins were +10.688 ns and +0.147 ns. We now check the electrical limits on every build. [Layout and precheck](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394710) · [Before and after](docs/physical-results.md) · [Gate tests](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394710/job/150517019918)
 
 ## Reproduce the results
 
@@ -104,7 +104,7 @@ sh examples/run.sh
 python3 -B test/program_matrix.py
 ```
 
-The first command checks two UART frames, deadline behavior and the fourth reply. The second compiles new programs and exercises the chip through its pins. The GitHub workflow downloads the released netlist, verifies its checksum and repeats the program tests at gate level. [RTL regression](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48933496351) · [Gate and PIO workflow](.github/workflows/handshake.yaml)
+The first command checks two UART frames, deadline behavior and the fourth reply. The second compiles new programs and exercises the chip through its pins. The GitHub workflow downloads the released netlist, verifies its checksum and repeats the program tests at gate level. [RTL regression](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394697) · [Gate and PIO workflow](.github/workflows/handshake.yaml)
 
 ## What we would improve next
 
@@ -114,4 +114,4 @@ The first command checks two UART frames, deadline behavior and the fourth reply
 
 ## AI assistance
 
-Codex assisted with source review, design alternatives, RTL, the assembler, tests, debugging, flow execution and writing. The repository includes the comparison programs, failed iterations, raw measurements and open issues so readers can audit the claims. [Verification archive](docs/verification/cb3bf22)
+Codex assisted with source review, design alternatives, RTL, the assembler, tests, debugging, flow execution and writing. The repository includes the comparison programs, failed iterations, raw measurements and open issues so readers can audit the claims. [Verification archive](docs/verification/d241c84)
