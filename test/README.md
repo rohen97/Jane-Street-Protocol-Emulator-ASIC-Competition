@@ -7,7 +7,7 @@ Start at the repository root. The [latest physical results](../docs/physical-res
 The timing check needs only Python 3 and the archived metrics. Run it on the current layout first.
 
 ```sh
-python3 test/check_timing.py docs/verification/d241c84/metrics.csv
+python3 test/check_timing.py docs/verification/e951ff3/metrics.csv
 ```
 
 For a negative control, run it on the previous layout. This command should return a nonzero exit status and identify one fanout violation at each of the fast, typical and slow corners.
@@ -43,7 +43,7 @@ The [sweep](deadline_sweep.v) checks 2,144 decisions against independently calcu
 
 ## Repeat on the actual gate netlist
 
-The [handshake workflow](../.github/workflows/handshake.yaml) downloads the pinned release, checks its SHA-256 and the IHP model hashes, then compares RTL, routed gates and emulated PIO. It also checks the generated programs and the 128-case seeded replay. The saved [trace](../docs/verification/d241c84/replay.txt) includes an independent recording of chip-select edges for the fourth reply.
+The [handshake workflow](../.github/workflows/handshake.yaml) downloads the pinned release, checks its SHA-256 and the IHP model hashes, then compares RTL, routed gates and emulated PIO. It also checks the generated programs and the 128-case seeded replay. The saved [trace](../docs/verification/e951ff3/replay.txt) includes an independent recording of chip-select edges for the fourth reply.
 
 For local gate tests, set `PDK_ROOT` to the directory containing the matching `ihp-sg13cmos5l` installation. Copy `tt_submission/tt_um_rohen_engine.v` from the archive to `test/gate_level_netlist.v`. From `test/`, run the following commands with Icarus 13.
 

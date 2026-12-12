@@ -2,7 +2,7 @@
 
 Jane Street ASIC competition · IHP CMOS5L · Tiny Tapeout 8×4
 
-[Run the demo](#reproduce-the-results) · [RTL](src/project.v) · [Instructions and pins](docs/info.md) · [Assembler](tools/assemble.py) · [Verification](docs/physical-results.md) · [Layout](https://github.com/rohen97/protocol-emulator-asic/releases/tag/prototype-8x4-d241c84)
+[Run the demo](#reproduce-the-results) · [RTL](src/project.v) · [Instructions and pins](docs/info.md) · [Assembler](tools/assemble.py) · [Verification](docs/physical-results.md) · [Layout](https://github.com/rohen97/protocol-emulator-asic/releases/tag/prototype-8x4-e951ff3)
 
 ## When a sensor finally answers, what did we miss?
 
@@ -116,7 +116,7 @@ sh examples/run.sh
 python3 -B test/program_matrix.py
 ```
 
-The first command reproduces the opening story and latency comparison. The second checks all 256 UART payloads, LIN headers, retry decoding and its first failure case. Separate tests cover [2,144 deadline decisions](test/deadline_sweep.v), [rollover and blocked writes](test/timestamp_wrap.v) and [128 seeded trials](docs/verification/d241c84/stress.csv). The [physical reports](docs/physical-results.md) distinguish functional simulation from extracted 50 MHz timing and Tiny Tapeout precheck.
+The first command reproduces the opening story and latency comparison. The second checks all 256 UART payloads, LIN headers, retry decoding and its first failure case. Separate tests cover [2,144 deadline decisions](test/deadline_sweep.v), [rollover and blocked writes](test/timestamp_wrap.v) and [128 seeded trials](docs/verification/d241c84/stress.csv). The [routed design](docs/physical-results.md) passed all ten Tiny Tapeout prechecks and met the 50 MHz target at all three timing corners. Its smallest setup and hold margins were +10.875 ns and +0.127 ns. The [pin traces](docs/verification/e951ff3/replay.txt) come from digital simulation.
 
 ## What we would improve next
 

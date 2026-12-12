@@ -20,8 +20,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         working-directory: ${{ runner.temp }}
         run: |
-          gh release download prototype-8x4-d241c84 --repo "$GITHUB_REPOSITORY" --pattern tt_submission.zip
-          echo '46e4ed5e884c482c62030f8e5e369d4f7620a1a382ee97e0d49e9a98a229b97b  tt_submission.zip' | sha256sum -c -
+          gh release download prototype-8x4-e951ff3 --repo "$GITHUB_REPOSITORY" --pattern tt_submission.zip
+          echo '321f666111abf6120a8523abb5ec683cffea8ff3cc5f8187e70691fa306e1f47  tt_submission.zip' | sha256sum -c -
           unzip -j tt_submission.zip tt_submission/tt_um_rohen_engine.v
           base=https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog
           curl -fsSL --retry 3 -O "$base/sg13cmos5l_udp.v"

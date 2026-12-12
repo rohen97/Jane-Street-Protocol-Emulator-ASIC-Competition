@@ -1,0 +1,47 @@
+PASS halt after one miss and 22-byte PIO reporting all four attempts
+PASS rejected a deliberately too-short 480 ns idle interval
+PASS baseline on requests 1/4/64, samples 3/4/5
+PASS short_gap on requests 1/4/64, samples 3/4/5
+PASS all 256 UART values
+PASS 18/60 LIN headers fit and passed. IDs [0, 1, 3, 4, 6, 8, 14, 15, 24, 28, 31, 32, 34, 39, 44, 48, 56, 59]
+PASS 60/60 LIN headers with one timed reload each
+PASS 192 retry decodes at halt and deadline, 192 early rejections, three attempt-65 aliases, silence and invalid reads
+diagnostic.asm
+EDGE 0 0
+EDGE 200 1
+EDGE 800 0
+EDGE 1000 1
+EDGE 1600 0
+EDGE 1800 1
+EDGE 2400 0
+EDGE 2560 1
+HOST 9 90
+REQUESTS 4
+OBS 1 77 2520 200
+bench/as5040/probe_tb.v:117: $finish called at 4462000 (1ps)
+retry.asm
+EDGE 0 0
+EDGE 200 1
+EDGE 840 0
+EDGE 1040 1
+EDGE 1680 0
+EDGE 1880 1
+EDGE 2520 0
+EDGE 2680 1
+HOST 9 91
+REQUESTS 4
+OBS 1 81 2640 200
+bench/as5040/probe_tb.v:117: $finish called at 4502000 (1ps)
+fast_retry.asm
+EDGE 0 0
+EDGE 200 1
+EDGE 720 0
+EDGE 920 1
+EDGE 1440 0
+EDGE 1640 1
+EDGE 2160 0
+EDGE 2320 1
+HOST 9 88
+REQUESTS 4
+OBS 1 69 2280 200
+bench/as5040/probe_tb.v:117: $finish called at 4382000 (1ps)

@@ -1,5 +1,44 @@
 # Physical verification of the protocol emulator
 
+## Sequencer cleanup and recovery latency · 12 December 2026
+
+The [new layout](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48942886195) uses the [RTL at e951ff3](https://github.com/rohen97/protocol-emulator-asic/commit/e951ff396796958f014c2f7a3ca92918fca00a03). The refactor named the host commands and made the timeout decision explicit. The lower latency comes from the [program change](https://github.com/rohen97/protocol-emulator-asic/commit/d302f72), which also worked on the earlier layout. The two changes answer different questions.
+
+### Did reorganizing the RTL change its behavior?
+
+[Yosys 0.52](../test/prove_refactor.sh) compared the current sequencer with the source of `d241c84`. With matching state and common inputs, all 176 comparison points passed. As a control, we tested a temporary version that ignored a reply until the deadline. That version left 14 points unproven and failed the check. The proof covers two-state clocked behavior. The [three cocotb tests](verification/e951ff3/gate-level-tests.xml) also exercised startup, stopped-clock reset and readback on the actual gates.
+
+The [gate-level job](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48942886195/job/150545894930) passed all 2,144 deadline cases, counter rollover, loader lockout, 256 UART payloads, both LIN schedules and the 128-case seeded replay. The [later tests](https://github.com/rohen97/protocol-emulator-asic/commit/d302f72) then ran on the same downloaded netlist with Icarus 13 and the matching IHP models. They checked the first possible successful status observation and the fixed deadline for each of 192 outcomes. All 192 observations one clock too early were rejected. [Replay log and pin edges](verification/e951ff3/replay.txt)
+
+### How much of the improvement came from software?
+
+All three rows use the same hardware and one start at 25 MHz. The peer misses three requests and answers 20 ns after request four. Times start at the first selection.
+
+| Four-byte program | Fourth select | Match captured | Final release | Timestamp |
+|---|---:|---:|---:|---:|
+| [Original](../examples/retry.asm) | 2,520 ns | 2,640 ns | 2,680 ns | 81 |
+| [Diagnostic](../examples/diagnostic.asm) | 2,400 ns | 2,520 ns | 2,560 ns | 77 |
+| [Shorter gap](../examples/fast_retry.asm) | 2,160 ns | 2,280 ns | 2,320 ns | 69 |
+
+The 360 ns saving is three shorter intervals between requests. The successful response still takes 140 ns from reply to release. Only the diagnostic image supports the 64-attempt decoder. In the log, `EDGE` reports a time and the resulting pin level. The last `EDGE` gives final release. The last field of `OBS` is the **first** release. [PIO controls and limitations](../bench/as5040/README.md#shortening-the-idle-interval) · [All 54 comparison rows](../bench/as5040/latency.csv)
+
+### Physical results at 50 MHz
+
+| Extracted corner | Worst setup slack | Worst hold slack | Fanout / slew / capacitance violations |
+|---|---:|---:|---:|
+| [Fast, 1.32 V, −40 °C](verification/e951ff3/fast-corner-checks.rpt) | +11.388 ns | +0.127 ns | 0 / 0 / 0 |
+| [Typical, 1.20 V, 25 °C](verification/e951ff3/typ-corner-checks.rpt) | +11.196 ns | +0.323 ns | 0 / 0 / 0 |
+| [Slow, 1.08 V, 125 °C](verification/e951ff3/slow-corner-checks.rpt) | +10.875 ns | +0.669 ns | 0 / 0 / 0 |
+
+Compared with `d241c84`, the smallest setup margin increased by 0.187 ns and the smallest hold margin decreased by 0.021 ns, using unrounded values. Standard-cell area rose from 20,141.7 to 20,588.0 µm² (+2.2%). Reported utilization is 1.704% within the same 1,724.160 × 710.640 µm footprint. Clock routing uses 55 buffers, with five stages to all 161 registers. The root drives two loads. The maximum is six. The unconnected output of the single balancing inverter accounts for the unannotated `clkload0/Y` driver. [Clock connections](verification/e951ff3/clock-loads.csv) · [Metrics](verification/e951ff3/metrics.csv)
+
+Setup and hold violations, total negative slack, final routing DRC, LVS, antenna and power-grid violations were zero. [All ten Tiny Tapeout prechecks](verification/e951ff3/precheck.md) passed. Verilator still reports the existing mixed use of `rst_n` for asynchronous control reset and synchronous write inhibition. These are simulation and extracted timing results. Pin timing on fabricated silicon remains unmeasured.
+
+The [downloadable package](https://github.com/rohen97/protocol-emulator-asic/releases/tag/prototype-8x4-e951ff3) preserves the main-branch artifact from LibreLane 3.1.0rc1 on IHP SG13CMOS5L PDK `e73adb4045731ddec21634146d536380057f6a26`.
+
+- Archive SHA-256 `321f666111abf6120a8523abb5ec683cffea8ff3cc5f8187e70691fa306e1f47`
+- GDS SHA-256 `89272251fc6646f81d9e3b8a8066ad406d99d4674b08393f7d6d5de72e4411f5`
+
 ## Clock fanout fixed · 12 December 2026
 
 The previous layout passed timing and all ten Tiny Tapeout prechecks, yet one clock buffer drove twice its permitted load. In revision [`d241c84`](https://github.com/rohen97/protocol-emulator-asic/commit/d241c844093398f813483114b919e2b435b98076), the clock root drives **two branches**. Even the busiest clock buffer drives only **six loads**. The [full 8×4 Tiny Tapeout build](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394710) passed, including [all ten prechecks](verification/d241c84/precheck.md), [extracted timing](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394710/job/150517019952) and [gate-level diagnostics](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394710/job/150517019918).

@@ -11,5 +11,5 @@ The [full competition write-up](../README.md#when-a-sensor-finally-answers-what-
 | How did the design evolve from version 1? | [Seven iterations](../README.md#how-the-design-evolved) · [Changes and measurements](provenance.md#implementation-record) |
 | How do I run it? | [Assembler and programs](../examples/README.md) · [Architecture and pins](info.md) |
 | Which studies and designs informed the work? | [Research review](../README.md#what-the-research-changed) · [Source history](provenance.md) |
-| What passed and what remains open? | [Physical evidence](physical-results.md) · [Routed program tests](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394710/job/150517019918) |
+| What passed and what remains open? | [Physical evidence](physical-results.md) · [Routed program tests](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48942886195/job/150545894930) |
 | What would change in the next revision? | [Future work](../README.md#what-we-would-improve-next) · [AI assistance](../README.md#ai-assistance) |

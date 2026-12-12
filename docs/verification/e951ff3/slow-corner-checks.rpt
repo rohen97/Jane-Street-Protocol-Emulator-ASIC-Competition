@@ -1,0 +1,131 @@
+
+===========================================================================
+report_checks -unconstrained
+===========================================================================
+======================= nom_slow_1p08V_125C Corner ===================================
+
+Startpoint: rst_n (input port clocked by clk)
+Endpoint: _1114_ (recovery check against rising-edge clock clk)
+Path Group: asynchronous
+Path Type: max
+
+Fanout         Cap        Slew       Delay        Time   Description
+---------------------------------------------------------------------------------------------
+                                  0.000000    0.000000   clock clk (rise edge)
+                                  0.000000    0.000000   clock network delay (propagated)
+                                  4.000000    4.000000 ^ input external delay
+     1    0.002792    0.032487    0.003877    4.003877 ^ rst_n (in)
+                                                         rst_n (net)
+                      0.032487    0.000000    4.003877 ^ input2/A (sg13cmos5l_buf_1)
+     3    0.028407    0.188276    0.215228    4.219105 ^ input2/X (sg13cmos5l_buf_1)
+                                                         net2 (net)
+                      0.188283    0.001059    4.220164 ^ fanout33/A (sg13cmos5l_buf_1)
+     8    0.057922    0.372421    0.418193    4.638357 ^ fanout33/X (sg13cmos5l_buf_1)
+                                                         net33 (net)
+                      0.372445    0.002669    4.641026 ^ fanout32/A (sg13cmos5l_buf_1)
+     8    0.057590    0.370284    0.473423    5.114449 ^ fanout32/X (sg13cmos5l_buf_1)
+                                                         net32 (net)
+                      0.370465    0.004603    5.119052 ^ _1114_/RESET_B (sg13cmos5l_dfrbpq_1)
+                                              5.119052   data arrival time
+
+                                 20.000000   20.000000   clock clk (rise edge)
+                                  0.000000   20.000000   clock source latency
+     1    0.023679    0.060731    0.029711   20.029713 ^ clk (in)
+                                                         clk (net)
+                      0.060879    0.000000   20.029713 ^ clkbuf_0_clk/A (sg13cmos5l_buf_16)
+     2    0.024574    0.032355    0.108315   20.138027 ^ clkbuf_0_clk/X (sg13cmos5l_buf_16)
+                                                         clknet_0_clk (net)
+                      0.032373    0.001409   20.139435 ^ clkbuf_1_1_0_clk/A (sg13cmos5l_buf_8)
+     2    0.023347    0.038654    0.099140   20.238575 ^ clkbuf_1_1_0_clk/X (sg13cmos5l_buf_8)
+                                                         clknet_1_1_0_clk (net)
+                      0.038681    0.001720   20.240295 ^ clkbuf_2_3_0_clk/A (sg13cmos5l_buf_8)
+     4    0.046140    0.054701    0.115417   20.355713 ^ clkbuf_2_3_0_clk/X (sg13cmos5l_buf_8)
+                                                         clknet_2_3_0_clk (net)
+                      0.054799    0.001288   20.357000 ^ clkbuf_4_13_0_clk/A (sg13cmos5l_buf_8)
+     2    0.035088    0.047285    0.117691   20.474691 ^ clkbuf_4_13_0_clk/X (sg13cmos5l_buf_8)
+                                                         clknet_4_13_0_clk (net)
+                      0.047467    0.002185   20.476875 ^ clkbuf_5_26__f_clk/A (sg13cmos5l_buf_16)
+     5    0.021430    0.030783    0.100327   20.577202 ^ clkbuf_5_26__f_clk/X (sg13cmos5l_buf_16)
+                                                         clknet_5_26__leaf_clk (net)
+                      0.030784    0.000327   20.577530 ^ _1114_/CLK (sg13cmos5l_dfrbpq_1)
+                                 -0.250000   20.327530   clock uncertainty
+                                  0.000000   20.327530   clock reconvergence pessimism
+                                 -0.339058   19.988474   library recovery time
+                                             19.988474   data required time
+---------------------------------------------------------------------------------------------
+                                             19.988474   data required time
+                                             -5.119052   data arrival time
+---------------------------------------------------------------------------------------------
+                                             14.869422   slack (MET)
+
+
+Startpoint: ui_in[0] (input port clocked by clk)
+Endpoint: uo_out[4] (output port clocked by clk)
+Path Group: clk
+Path Type: max
+
+Fanout         Cap        Slew       Delay        Time   Description
+---------------------------------------------------------------------------------------------
+                                  0.000000    0.000000   clock clk (rise edge)
+                                  0.000000    0.000000   clock network delay (propagated)
+                                  4.000000    4.000000 ^ input external delay
+     1    0.002727    0.032393    0.003788    4.003788 ^ ui_in[0] (in)
+                                                         ui_in[0] (net)
+                      0.032393    0.000000    4.003788 ^ _0667_/A (sg13cmos5l_buf_1)
+     8    0.057324    0.368083    0.344930    4.348718 ^ _0667_/X (sg13cmos5l_buf_1)
+                                                         _0164_ (net)
+                      0.368186    0.005378    4.354096 ^ _0856_/S (sg13cmos5l_mux2_1)
+     1    0.004505    0.062170    0.373008    4.727104 v _0856_/X (sg13cmos5l_mux2_1)
+                                                         _0194_ (net)
+                      0.062170    0.000184    4.727288 v _0867_/B (sg13cmos5l_and2_1)
+     1    0.007346    0.054453    0.147321    4.874609 v _0867_/X (sg13cmos5l_and2_1)
+                                                         uo_out[4] (net)
+                      0.054456    0.000491    4.875100 v uo_out[4] (out)
+                                              4.875100   data arrival time
+
+                                 20.000000   20.000000   clock clk (rise edge)
+                                  0.000000   20.000000   clock network delay (propagated)
+                                 -0.250000   19.750002   clock uncertainty
+                                  0.000000   19.750002   clock reconvergence pessimism
+                                 -4.000000   15.750001   output external delay
+                                             15.750001   data required time
+---------------------------------------------------------------------------------------------
+                                             15.750001   data required time
+                                             -4.875100   data arrival time
+---------------------------------------------------------------------------------------------
+                                             10.874901   slack (MET)
+
+
+
+
+===========================================================================
+report_checks --slack_max -0.01
+============================================================================
+======================= nom_slow_1p08V_125C Corner ===================================
+
+No paths found.
+
+
+===========================================================================
+ report_check_types -max_slew -max_cap -max_fanout -violators
+============================================================================
+======================= nom_slow_1p08V_125C Corner ===================================
+
+
+
+===========================================================================
+report_parasitic_annotation -report_unannotated
+============================================================================
+Found 1 unannotated drivers.
+ clkload0/Y
+Found 0 partially unannotated drivers.
+
+===========================================================================
+max slew violation count 0
+max fanout violation count 0
+max cap violation count 0
+============================================================================
+
+===========================================================================
+check_setup -verbose -unconstrained_endpoints -multiple_clock -no_clock -no_input_delay -loops -generated_clocks
+===========================================================================
