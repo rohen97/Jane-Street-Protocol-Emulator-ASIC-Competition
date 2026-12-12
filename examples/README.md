@@ -6,7 +6,21 @@ From the repository root, run the following with Python 3, Icarus Verilog and a 
 sh examples/run.sh
 ```
 
-The UART test checks every clock of an 8N1 frame carrying 0xA6. The encoder model waits for the fourth select before driving its reply. Look for `PASS two UART frames`, `REQUESTS 4` and `OBS 1 81 2640 200`. The four observation fields are the match bit, captured run clock, match time in ns from first select, and first release time in ns from first select. The first release belongs to a timed-out request.
+The UART test checks every clock of an 8N1 frame carrying 0xA6. Next the same simulated sensor answers on the first request, then in a separate trial on the fourth. The shell passes only the observed timestamp, status and elapsed clock count to the decoder. The expected attempt number stays in the test. The last line compares two retry schedules from the first falling edge of chip select.
+
+```text
+Success, timestamp 17 -> attempt=1 timeouts=0 sample=3
+Success, timestamp 77 -> attempt=4 timeouts=3 sample=3
+Fourth request completed in 2320 ns vs 2680 ns from first select. Saved 360 ns.
+```
+
+| At 25 MHz | Image | Use it for |
+|---|---|---|
+| [Baseline](retry.asm) | `4e 00 84 c0` | Compare with both PIO programs at 840 ns between requests |
+| [Diagnostic](diagnostic.asm) | `4d 00 84 c0` | Recover the attempt and sample within the observation window |
+| [Shorter gap](fast_retry.asm) | `4b 00 84 c0` | Retry every 720 ns, with the wire high for 520 ns between attempts |
+
+The decoder works only with the diagnostic image. Select the shorter gap when the host needs the quickest recovery among these programs. Recalculate the timing before changing clock rate or peripheral.
 
 ## Make a loadable image
 
@@ -45,7 +59,9 @@ python3 tools/decode_retry.py 77 0x9 1281
 
 The arguments are the captured timestamp, low status nibble and measured execution clocks at the status check. Count the first rising edge **after** start as one. Arrange for the host to latch status at edge 1281 or observe a successful halt earlier. If the engine is still running at the deadline, record an expired window and reset it. Once halted, read the two timestamp halves. The hardware keeps retrying if left alone. A late match could have the same timestamp as an early one, so never substitute 1281 for an unknown elapsed time.
 
-The original 840 ns benchmark uses `HIGH 15`. The diagnostic uses `HIGH 14`, a 600 ns deselected interval between attempts and an 800 ns request period. This changes the timestamp arithmetic. [Derivation](../README.md#recovering-the-missing-attempts)
+For the fourth-reply example, the chip captures timestamp 77 and completes HALT on execution edge 79. If the host sees status 9 on that edge, `python3 tools/decode_retry.py 77 9 79` already returns attempt 4 and sample 3. No fixed delay to edge 1281 is required. A status observation at edge 78 would be premature.
+
+The original 840 ns benchmark uses `HIGH 15`. The diagnostic uses `HIGH 14`, a 600 ns deselected interval between attempts and an 800 ns request period. To undo the timestamp wrap, subtract the first possible stamp, 17, modulo 256. Divide by four. The remainder gives the winning sample minus three. Every miss advances the quotient by five modulo 64. Multiply by 13 modulo 64 to recover the miss count because 5 × 13 = 65. [Decoder](../tools/decode_retry.py) · [Test of all 192 valid pairs](../test/program_matrix.py)
 
 ## Generate UART and LIN programs
 

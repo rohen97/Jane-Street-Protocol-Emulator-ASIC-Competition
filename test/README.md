@@ -55,6 +55,10 @@ cells="$PDK_ROOT/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l"
 python3 ../bench/as5040/back_to_back.py --retry-gates gate_level_netlist.v "${cells}_udp.v" "${cells}_stdcell.v"
 ```
 
-These simulations check digital behavior. Use the extracted timing reports to assess setup, hold and electrical limits.
+Add `--csv /tmp/latency.csv` to the last command to compare the emitted rows with [the recorded measurements](../bench/as5040/latency.csv). These simulations check digital behavior. Use the extracted timing reports to assess setup, hold and electrical limits.
+
+## Check the RTL cleanup
+
+From the repository root, run `sh test/prove_refactor.sh` with Git history and Yosys. It compares the working RTL against the source for `d241c84`. The proof maps both program memories to registers, models asynchronous resets at clock edges, and checks that matching state and shared inputs preserve equivalence. Yosys 0.52 proved all 176 comparison points for `e951ff3`. This two-state proof assumes matching initial state. The gate tests separately exercise unknown startup values and reset with the clock stopped.
 
 The separate `python3 test/prove_counter_change.py` command requires Yosys and a checkout with Git history. It checks the historical duration-counter edit between `dd60524` and `4d55f9b`. It does not establish equivalence of a routed netlist.

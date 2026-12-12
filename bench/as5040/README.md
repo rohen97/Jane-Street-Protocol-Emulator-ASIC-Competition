@@ -71,6 +71,21 @@ Both retry programs therefore released the final transaction 140 ns after the pe
 
 [Reproduction script](back_to_back.py) · [Routed regression log](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394710/job/150517019918) · [Captured pin trace](../../docs/verification/d241c84/replay.txt)
 
+## Shortening the idle interval
+
+The original comparison held the request period at 840 ns. For a second experiment we held the **time deselected after a miss** at 520 ns on both engines. The [AS5040 timing table](https://www.mouser.com/datasheet/2/588/AS5040_DS000374_4_00-2066720.pdf#page=14) requires at least 500 ns high. At 25 MHz the smallest whole number of clock periods above that minimum is 13. The [ASIC program](../../examples/fast_retry.asm) drives high for 12 clocks after the release edge. The [PIO program](fast_retry.pio) spends one cycle on its jump and 12 on its delay. Both spend 13 clock periods high. The test rejects an intentionally invalid 480 ns gap.
+
+| Program | Miss releases at | Request interval | Fourth select | Fourth reply | Final release |
+|---|---:|---:|---:|---:|---:|
+| ASIC, original | 200 ns | 840 ns | 2,520 ns | 2,540 ns | 2,680 ns |
+| PIO, success only | 240 ns | 840 ns | 2,520 ns | 2,540 ns | 2,680 ns |
+| ASIC, shorter gap | 200 ns | 720 ns | 2,160 ns | 2,180 ns | 2,320 ns |
+| PIO, shorter gap | 240 ns | 760 ns | 2,280 ns | 2,300 ns | 2,440 ns |
+
+The first column of times is relative to each silent request. The final three columns start at the first select. The peer answers 20 ns after the fourth select. In the equal-gap trial this ASIC program releases each miss one clock earlier, saving 120 ns over three misses compared with this PIO program. The valid reply takes 140 ns to release on both. This comparison applies to these implementations and phases. Pad delays, board skew and physical clock tolerance are outside the simulation.
+
+The [benchmark](back_to_back.py) records both falling and rising CSn edges. It tests requests 1, 4 and 64, with delays of 20, 60 and 100 ns, on RTL, functional gates and emulated PIO, for both schedules. All 54 rows appear in [latency.csv](latency.csv). The `asic_capture_ns` column is specific to the ASIC's internal verdict and is empty for PIO. The CSV records final release separately from the first release in the legacy `OBS` line. [GitHub replay](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48944378859)
+
 ## Success-only PIO control
 
 The 22-byte PIO program spends an instruction pushing a result even on a miss. A second version combines release and retry in one delayed jump and only pushes after a match. The assembled image occupies nine words (18 bytes). In emulation we checked request numbers 1, 4 and 64 with replies at 20, 60 and 100 ns. All nine cases returned the correct winning sample, released 140 ns after the reply and used one FIFO word. Misses released select after 240 ns. Requests remained 840 ns apart. [Program](success_only.pio) · [Reproduction](back_to_back.py) · [Verified run](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394710/job/150517019918)

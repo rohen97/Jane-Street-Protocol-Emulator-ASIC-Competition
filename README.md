@@ -1,117 +1,129 @@
-# Programmable protocol emulator
+# A programmable protocol emulator that remembers a missed reply
 
-Jane Street ASIC competition · IHP CMOS5L · Tiny Tapeout 8×4 · 50 MHz timing target
+Jane Street ASIC competition · IHP CMOS5L · Tiny Tapeout 8×4
 
-[Run the examples](examples/README.md) · [RTL](src/project.v) · [Instruction set and pins](docs/info.md) · [Verification reports](docs/physical-results.md) · [Download the layout](https://github.com/rohen97/protocol-emulator-asic/releases/tag/prototype-8x4-d241c84)
+[Run the demo](#reproduce-the-results) · [RTL](src/project.v) · [Instructions and pins](docs/info.md) · [Assembler](tools/assemble.py) · [Verification](docs/physical-results.md) · [Layout](https://github.com/rohen97/protocol-emulator-asic/releases/tag/prototype-8x4-d241c84)
 
 ## When a sensor finally answers, what did we miss?
 
-Imagine a sensor that answers immediately on one board and only on the fourth try on another. Both boards eventually show a green light. If all we save is “success,” the person debugging the second board loses the most useful clue.
+Two boards pass the same test. On the first, a sensor answers immediately. On the second, it stays silent three times before answering. The log says **success** twice. Which board would you investigate?
 
-We built a chip that can run a small program on its pins, give a peripheral a deadline and try again without asking the host. Then we tried a harder experiment. **Could a host recover both the number of missed requests and the timing of the final reply from one eight-bit timestamp?**
+We built a programmable chip that can tell those boards apart. The host starts a four-byte program once. The chip asks the sensor for a reply, gives it a deadline and tries again if it stays silent. When the reply arrives, the host can recover **how many requests the sensor missed and when it answered** from one eight-bit timestamp.
 
-Yes, within a known observation window. We changed one byte of the program already running on our released layout. The host could distinguish all **64 attempts × 3 reply times** in simulation. We also ran the first case that breaks the method. Attempt 65 looks exactly like attempt one. [Routed simulation](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394710/job/150517019918) · [Decoder](tools/decode_retry.py)
+Here is what the [demo](examples/run.sh) prints for those two boards in simulation.
 
-## What the same layout can do
+```text
+Success, timestamp 17 -> attempt=1 timeouts=0 sample=3
+Success, timestamp 77 -> attempt=4 timeouts=3 sample=3
+```
 
-We tested how far software could take the chip after routing. Each row uses the same gate netlist. The host changes the program bytes and supplies the clock.
+The second sensor answered just as quickly as the first on the request that worked. The extra time went into three unanswered requests. That distinction tells an engineer which part of the exchange to investigate.
 
-| Program | What the test checks | Result |
-|---|---|---|
-| UART transmitter | Start bit, eight data bits and stop bit for every possible payload | 256 of 256 bytes passed |
-| LIN commander header | Break, delimiter, sync byte and identifier with parity at 10 kbit/s | 18 of 60 signal IDs fit in one load. All 60 passed with one timed reload per header |
-| AS5040 presence probe | Accept a reply on the last allowed sample, distinguish silence and retry | Three missed requests followed by a successful fourth, with one host start |
-| Retry diagnostic | Read the attempt number and winning sample at a fixed time | 192 of 192 combinations decoded correctly |
-
-These are digital simulations. The LIN example ends at the header. The AS5040 example checks whether the encoder responds to selection. Reading an angle would require a subsequent clocked transfer. [Testbench](test/program_matrix.v) · [Host-side checks](test/program_matrix.py) · [Peripheral model](bench/as5040/README.md#the-peripheral-exchange)
+**Why give this chip a shuttle slot?** A debugging tool earns its place when it can answer a question its designer did not anticipate. We had already finished the layout when we found a way to distinguish 192 combinations of attempt number and reply time. It took one changed program byte and a short calculation on the host. The same circuit also transmitted every UART byte and generated LIN headers. [Reproduce these results](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48944378859)
 
 ## From wires to instructions
 
-A UART receiver recognizes a start bit because a wire goes low and stays low for a known time. The next eight bits carry data. A high stop bit ends the frame. A transmitter therefore needs two basic operations, **hold low** and **hold high**. Consecutive equal bits can share one instruction.
+A protocol is an agreement about which wire changes, when it changes and what the other device should do next. Start with a UART transmitter. It sends a low start bit, eight data bits and a high stop bit. Two instructions suffice to draw that waveform, `LOW` and `HIGH`, each with a duration.
 
-A sensor adds uncertainty. We can schedule exactly when to select it, but the sensor chooses when to answer. Our third operation, **wait for high**, inspects the synchronized input for a specified number of clocks. On the last allowed sample, a high input still wins. The chip records the decision and its time on the same clock edge. The fourth operation, **halt**, raises the output and stops execution.
+A sensor changes the problem. We choose when to ask, but the sensor chooses when to answer. A fixed waveform cannot react to silence. We added `WAIT_HIGH`, which samples an input for a limited time, and `HALT`, which returns the output high and stops the program.
 
-A host loads up to 16 one-byte instructions. The top two bits select the operation. Six bits encode a duration of one to 64 clocks for a drive or wait. The host also chooses what happens on timeout. A debugger can stop with the pin held at its last level (`0x20`). An unattended probe can release the pin high and restart at address zero (`0x30`). Each wait has a deadline. Persistent silence in retry mode keeps the engine running until reset or deselection. [Programming reference](docs/info.md) · [Assembler](tools/assemble.py)
+The key decision was to make **the deadline part of the instruction**. On the last allowed clock edge, a high sample still wins. The circuit records the time and decides what happens next on that same edge. The host can be busy elsewhere.
+
+The entire program store holds 16 bytes. Each instruction uses two bits for the action and six for a duration of one to 64 clocks. The chip reads the next byte directly from the store. There is no extra fetch cycle between actions.
 
 ## Four bytes, four requests
 
-The AS5040 magnetic encoder normally drives its data output high within 100 ns of selection. Our simulated peer counted the falling edges of chip select. It ignored the first three requests, then answered 20 ns after the fourth. A controller that stopped early could never receive that reply. [AS5040 datasheet, SSI timing](https://www.mouser.com/datasheet/2/588/AS5040_DS000374_4_00-2066720.pdf#page=14)
+Our test models the first exchange with an AS5040 magnetic encoder. Pulling its select wire low asks it to respond. Its data wire should rise within 100 ns. We made the simulated encoder ignore three requests and answer 20 ns after the fourth. [Encoder timing, page 14](https://www.mouser.com/datasheet/2/588/AS5040_DS000374_4_00-2066720.pdf#page=14)
 
 ```text
-HIGH 15       # keep the device deselected between requests
-LOW 1         # select the device
-WAIT_HIGH 5   # accept a synchronized reply through sample five
-HALT          # release the device after a match
+HIGH 15       # leave the sensor deselected between requests
+LOW 1         # ask for a reply
+WAIT_HIGH 5   # observe at most five synchronized samples
+HALT          # release the sensor after a match
 ```
 
-At 25 MHz a clock lasts 40 ns. Both the ASIC and our RP2040 PIO programs selected the device at 0, 840, 1680 and 2520 ns. The reply arrived at 2540 ns. The ASIC recorded a match at 2640 ns. All three programs released the device at 2680 ns.
+In retry mode, silence makes the chip release the wire and start at the first instruction again. In halt mode it stops on the first miss and holds the wire for inspection. At 25 MHz each clock lasts 40 ns. Two input registers bring the external signal into the chip's clock domain, so a new reply can be recognized on sample three, four or five.
 
-| Implementation | Resident instructions | Release after a silent request | What gets recorded |
-|---|---:|---:|---|
-| [ASIC retry](examples/retry.asm) | 4 bytes | 200 ns | Latest verdict and run timestamp |
-| [PIO, success only](bench/as5040/success_only.pio) | 18 bytes | 240 ns | Winning sample |
-| [PIO, report each attempt](bench/as5040/retry.pio) | 22 bytes | 280 ns | One sample number per attempt in the four-word receive queue |
+We compared the same exchange with programmable I/O (PIO) on an emulated RP2040. All three programs issued requests 840 ns apart and released the fourth at 2,680 ns, measured from the first request.
 
-We added the smaller PIO program because storing every attempt costs instructions. Its delayed jump combines release and retry. It also recovered on request 64 without filling the queue. The measured ASIC advantage is a **14-byte reduction against the smaller program** at the same final release time on this exchange. The ASIC implements the wait, capture and retry policy in hardware. The comparison counts resident program bytes and excludes host setup, result storage and the cost of that hardware. [Comparison, traces and limitations](bench/as5040/README.md#routed-halt-or-retry-comparison)
+| Program | Instruction bytes | What the host gets |
+|---|---:|---|
+| [Our engine](examples/retry.asm) | 4 | Latest verdict and a timestamp measured from program start |
+| [PIO, success only](bench/as5040/success_only.pio) | 18 | The winning sample |
+| [PIO, every attempt](bench/as5040/retry.pio) | 22 | A sample number for each attempt in a four-word queue |
+
+PIO is useful when the host needs a separate record of every attempt. Our engine spends hardware on the wait, timestamp and retry decision. For this exchange that saves 14 bytes against the smaller PIO program. The comparison counts resident instructions and excludes hardware area and host setup. [Programs and pin traces](bench/as5040/README.md#routed-halt-or-retry-comparison)
 
 ## Recovering the missing attempts
 
-We first considered adding a hardware counter. Then we noticed that every unanswered request already costs a known amount of time. If we pick the interval carefully, the timestamp can tell us how many times the program ran.
+Our first instinct was to add a retry counter. Then we noticed something about silence. **Every miss takes exactly the same amount of time.** The running clock already counts it.
 
-In the [diagnostic program](examples/diagnostic.asm), change `HIGH 15` to `HIGH 14`. A failed attempt now lasts exactly 20 clocks, including the select and five wait samples. This changes the interval between requests to 800 ns. A reply that starts after selection can reach the decision logic on sample 3, 4 or 5 because it passes through two input registers.
+Change the first instruction to [`HIGH 14`](examples/diagnostic.asm). A missed request now costs 20 clocks, made up of 14 high, one low and five waiting. That explains the two timestamps at the top of the page.
 
 ```text
-timestamp = (14 + 20 × missed requests + winning sample) modulo 256
+First reply     14 + 0 × 20 + 3 = 17
+Fourth reply    14 + 3 × 20 + 3 = 77
 ```
 
-For example, a timestamp of **77** means three misses followed by a match on sample three. The first 14 clocks are the initial high interval. The three misses cost 60 clocks. The remaining three clocks identify the reply.
+An eight-bit clock wraps after 256 ticks. Why can we still recover the answer? Each miss adds a multiple of four, so the last two bits distinguish the three possible reply samples. The remaining bits cycle through 64 distinct positions before repeating. The [decoder](tools/decode_retry.py) reverses that arithmetic in a fixed number of operations.
 
-Why does this still work after the timestamp wraps? Subtract 17 and keep the low eight bits. The remainder on division by four identifies the reply phase because each miss adds a multiple of four. The quotient advances by five for every miss and wraps at 64. Five and 64 have no common factor, so the quotient visits every possible value before repeating. The host can undo that step by multiplying by 13, since 5 × 13 equals 65.
+We tested all **64 attempts × 3 samples** at the first successful halt and again at a fixed deadline. On attempt 65, the timestamps repeat. The host must observe a successful halt within 1,281 execution clocks or declare the window expired. This method assumes a quiet input before selection and the exact diagnostic program. [Worked example and limits](examples/README.md#decode-a-retry)
 
-**The host must enforce the window.** At 25 MHz it can check status 1,281 execution clocks after start (51.24 µs). A halted match can then be read safely. A running engine means the window expired. The decoder rejects late observations. A timestamp alone cannot distinguish attempt 65 from attempt one. This technique assumes a quiet input before each selection and a fixed program. It provides a retry count and the last sample, with no record of earlier signal levels. [Worked example and boundary tests](examples/README.md#decode-a-retry)
+## Where we saved 360 ns
+
+If recovery time matters more than decoding the attempt number, we can spend less time between requests. The encoder calls for at least 500 ns deselected. Our original program allowed 640 ns. The timeout edge already raises the wire, so [`HIGH 12`](examples/fast_retry.asm) gives 13 high clocks, or 520 ns. We also shortened the [PIO delay](bench/as5040/fast_retry.pio) to give it the same 520 ns.
+
+| At 25 MHz, three misses then a reply | Original ASIC | Shorter ASIC program | Shorter PIO program |
+|---|---:|---:|---:|
+| Time between requests | 840 ns | 720 ns | 760 ns |
+| First request to final release | 2,680 ns | **2,320 ns** | 2,440 ns |
+| Reply to final release | 140 ns | 140 ns | 140 ns |
+
+We saved 120 ns in each of three gaps. The fourth exchange finished **13.4% sooner** on our engine. The response to a valid reply took exactly as long as before. These are digital simulations of specific programs. The 20 ns margin above the minimum high time still needs a board measurement. [All 54 measurements](bench/as5040/latency.csv) · [Comparison method](bench/as5040/README.md#shortening-the-idle-interval)
 
 ## A protocol we added after routing
 
-LIN, a serial bus used in vehicles, makes the memory limit visible. Its header begins with 13 low bits, one high delimiter and an alternating sync byte. The protected identifier that follows includes two parity bits. Long runs of identical bits are cheap to encode. Alternating bits use more instructions. [LIN 2.2A, §§2.3.1–2.3.2](https://community.nxp.com/pwmxy87654/attachments/pwmxy87654/16-bit/18786/3/LIN_Specification_Package_2.2A.pdf#page=31)
+We wanted to know whether the same hardware could handle a protocol we had not built into it. We wrote a [generator](tools/frames.py) for LIN, a serial bus used in vehicles. Its header includes a long low pulse, a synchronization byte and an identifier protected by parity. Long identical runs are cheap. Alternating bits consume the 16 instruction slots quickly.
 
-At four clocks per bit, 18 signal identifiers fit directly. For the remaining cases the program finishes the sync field with the line high. The host loads a second program during that idle time and starts the identifier. The longest schedule uses 149 clocks at 40 kHz, or 3.725 ms. The test checks the pin levels, the idle interval while loading and the 4.76 ms header limit at 10 kbit/s. This costs a precisely timed host intervention. The encoder retry example remains autonomous. [Generate a header](examples/README.md#generate-uart-and-lin-programs)
+At four clocks per bit, 18 of 60 signal identifiers fit in one load. We found a natural pause after synchronization, while the wire is high. The host can load the identifier during that pause. All 60 headers passed with a timed reload at 10 kbit/s. The longest took 3.725 ms against a 4.76 ms limit. The cost is one precisely timed host intervention. [Header test](test/program_matrix.v) · [LIN 2.2A, §§2.3.1–2.3.2](https://community.nxp.com/pwmxy87654/attachments/pwmxy87654/16-bit/18786/3/LIN_Specification_Package_2.2A.pdf#page=31)
+
+## How the design evolved
+
+**Version 1 · Make time programmable.** Our [first engine](https://github.com/rohen97/protocol-emulator-asic/commit/ecd9460) could send UART and stop at a deadline. Its first physical layout passed precheck. Then gate simulation failed on the first UART frame. A counter had started with unknown bits.
+
+**Version 2 · Fix the failure we could see.** We [cleared the duration counter while idle](https://github.com/rohen97/protocol-emulator-asic/commit/4d55f9b). A two-state equivalence proof passed. Gate simulation failed again, this time in the program counter. The proof could compare zeros and ones. The simulator could also expose an unknown startup value. We needed both.
+
+**Version 3 · Make startup predictable.** We gave the control registers an [explicit reset](https://github.com/rohen97/protocol-emulator-asic/commit/6e6e6f8) and kept program memory separate. We stopped the clock mid-transmission, asserted reset and replayed the loaded program. This time the output returned high before the next clock edge. [Failure record](docs/physical-results.md#first-routed-prototype)
+
+**Version 4 · Observe without disturbing the device.** Reading an odd timestamp accidentally drove the select wire high. We [dedicated the lower four output bits to status and select](https://github.com/rohen97/protocol-emulator-asic/commit/40dde8f) and read the timestamp in two halves. The test now watches the wire throughout both reads.
+
+**Version 5 · Let the sensor set the challenge.** A test that restarted the engine for every trial concealed a real limitation. When we made the peer count requests, the engine stopped after the first timeout. It could never reach the fourth reply. We [made retry selectable](https://github.com/rohen97/protocol-emulator-asic/commit/cb3bf22) and kept the original halt mode for debugging.
+
+**Version 6 · Learn from the layout.** One clock buffer drove 16 loads against a limit of eight, even though precheck passed. Changing the [buffer spacing](https://github.com/rohen97/protocol-emulator-asic/commit/d241c84) brought the root down to two loads and the busiest buffer to six. We added a [separate check](test/check_timing.py) for every timing corner.
+
+**Version 7 · Measure what the user waits for.** We [named the commands and clarified the retry path](https://github.com/rohen97/protocol-emulator-asic/commit/e951ff3), then [recorded each select and release](https://github.com/rohen97/protocol-emulator-asic/commit/d302f72). A single release time could describe the first timeout even when a later attempt succeeded. Tracking both edges on every attempt made the 360 ns saving independently checkable.
 
 ## What the research changed
 
-- **What belongs on the chip?** The Arnold research chip uses an embedded FPGA for flexible sensor interfaces. Talala and colleagues demonstrated a custom optical sensor interface on RP2350 programmable I/O. Both show the value of moving timing-sensitive work close to the pins. Our narrower experiment asks how much a fixed instruction set can express after fabrication. [Arnold](https://arxiv.org/abs/2006.14256) · [Talala et al., IEEE Sensors Letters, 2025](https://doi.org/10.1109/LSENS.2025.3597731)
-- **Which work does the host still do?** Hubacz and colleagues compared industrial controller functions implemented with PIO and software. That distinction matters here. We report the LIN reload explicitly and compare PIO implementations with different reporting duties. [Hubacz et al., 2026](https://doi.org/10.14313/par_259/29) · [RP2040 datasheet, chapter 3](https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf)
-- **How do we reproduce a failure?** Pico de Gallo's loopback examples suggested an independent peer. The Linux I²C fault injector supplied a precedent for deliberate disruption. The CHESS paper offers a useful analogy from software testing. Controlling event order makes a rare failure easier to replay. Our tests control the time of a reply relative to a real select edge. [Pico de Gallo](https://github.com/OpenDevicePartnership/pico-de-gallo/tree/3a6654a88cc5052c2537b4433741f5a1228f7f0e/crates/pyco-de-gallo/examples) · [Linux fault injector](https://docs.kernel.org/i2c/gpio-fault-injection.html) · [Musuvathi et al., OSDI 2008](https://www.microsoft.com/en-us/research/publication/finding-and-reproducing-heisenbugs-in-concurrent-programs/)
-- **Where does simulation stop?** A real input changing near a clock edge can leave a register temporarily unsettled. The two-stage synchronizer reduces that risk. Our digital tests measure the decision after synchronization. A physical experiment would be needed to measure the probability of an ambiguous sample. [Chaney and Molnar, 1973](https://doi.org/10.1109/T-C.1973.223730)
-
-Tiny Tapeout supplied the Verilog template, shuttle interface and build infrastructure. The design record traces how pico-ice, OpenRPDK28 and other open-source work informed the prototype. [Sources and implementation history](docs/provenance.md)
-
-## How verification changed the design
-
-**Startup.** Two early layouts passed physical checks and failed the first UART frame in gate simulation. Uninitialized counter bits propagated to the output. Explicit control-register reset and a reset-during-transmission regression addressed the fault. [Failure history](docs/physical-results.md)
-
-**Reading a result.** An odd timestamp could accidentally release the selected device during a host read. The revised interface dedicates the lower output bits to status and select. The host reads the timestamp in two halves while the test watches for an unintended edge. [Readback test](test/test.py)
-
-**Deadline boundaries.** An independent sweep checked 1,953 matches and 191 timeouts across all 64 deadline encodings. A rollover test confirmed that cycle 268 reads back as 12. A separate seeded replay included bursts of silence and jitter, producing 55 matches and 73 timeouts across 128 independently started trials. [Deadline sweep](test/deadline_sweep.v) · [Rollover](test/timestamp_wrap.v) · [Seeded results](docs/verification/d241c84/stress.csv)
-
-**Clock fanout.** The old layout passed precheck even though one clock buffer drove 16 loads against a limit of eight. We changed the clock buffer spacing and routed the same RTL again. The root now drives two loads and the busiest buffer drives six. All three timing corners reported zero fanout violations. Layout `d241c84` passed all ten prechecks. At 50 MHz its smallest setup and hold margins were +10.688 ns and +0.147 ns. We now check the electrical limits on every build. [Layout and precheck](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394710) · [Before and after](docs/physical-results.md) · [Gate tests](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394710/job/150517019918)
+[Pico de Gallo](docs/provenance.md#design-references) inspired an independent peer that responds to pin activity. The [Linux I²C fault injector](https://docs.kernel.org/i2c/gpio-fault-injection.html) suggested making failures deliberate and repeatable. The [RP2040 comparison](bench/as5040/README.md) pushed us to write a second, smaller PIO program so the cost of keeping a history was visible. [Research papers, source credits and design decisions](docs/provenance.md#research-behind-the-experiments)
 
 ## Reproduce the results
 
-From the repository root, use Python 3.10 or later, Icarus Verilog and a POSIX shell.
+From the repository root, with Python 3.10+, Icarus Verilog and a POSIX shell, run
 
 ```sh
 sh examples/run.sh
 python3 -B test/program_matrix.py
 ```
 
-The first command checks two UART frames, deadline behavior and the fourth reply. The second compiles new programs and exercises the chip through its pins. The GitHub workflow downloads the released netlist, verifies its checksum and repeats the program tests at gate level. [RTL regression](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394697) · [Gate and PIO workflow](.github/workflows/handshake.yaml)
+The first command reproduces the opening story and latency comparison. The second checks all 256 UART payloads, LIN headers, retry decoding and its first failure case. Separate tests cover [2,144 deadline decisions](test/deadline_sweep.v), [rollover and blocked writes](test/timestamp_wrap.v) and [128 seeded trials](docs/verification/d241c84/stress.csv). The [physical reports](docs/physical-results.md) distinguish functional simulation from extracted 50 MHz timing and Tiny Tapeout precheck.
 
 ## What we would improve next
 
-1. **Make recovery safe for an absent device.** Add a programmable retry limit, an explicit exhausted status and a saturating attempt counter. That would remove the host deadline and distinguish a long outage from a first-try success.
-2. **Give software more control over the pins.** The current engine has one timed output and one sampled input. A second output and a shift register would let us clock out the encoder's angle and check parity. A larger program store could remove the LIN reload. Both changes need fresh area, timing and fanout measurements.
-3. **Measure real timing uncertainty.** Start with repeatable fault schedules and a fixed seed. Then sweep a physical peer across a clock edge and measure the distribution of captured samples. That is where nondeterminism becomes useful. A saved trace should still reproduce the controller's digital decision.
+The chip has one timed output and one sampled input. The encoder example detects presence. Reading an angle needs a clocked transfer. LIN stops at the header. A second timed output and a shift register would let us test complete transfers. A programmable retry limit would let the chip report a permanently missing device on its own.
+
+**The first experiment we want to run on silicon** is to move a real reply across the sampling edge. In simulation a reply at 119 ns succeeds and one at 121 ns misses. How wide is that boundary on a board? We would repeat the probe at each delay and count successes and timeouts. That would tell us when a board that eventually passes is already operating close to failure. [Boundary cases](bench/as5040/results.csv)
 
 ## AI assistance
 
-Codex assisted with source review, design alternatives, RTL, the assembler, tests, debugging, flow execution and writing. The repository includes the comparison programs, failed iterations, raw measurements and open issues so readers can audit the claims. [Verification archive](docs/verification/d241c84)
+Codex assisted with research, RTL, the assembler, test design, debugging, execution and writing. The [implementation history](docs/provenance.md#implementation-record) links the failed experiments and the evidence behind the final choices.
