@@ -1,0 +1,20 @@
+.program as5040_fast_retry
+.side_set 1
+; Same nine words as success_only.pio. Delay the retry jump by 12 cycles
+; to spend 13 cycles (520 ns at 25 MHz) deselected after every miss.
+select_sensor:
+set x, 5            side 0 [2]
+jmp pin hit3        side 0
+jmp pin hit4        side 0
+jmp pin report      side 0
+jmp select_sensor   side 1 [12]
+hit3:
+set x, 3            side 1
+.wrap_target
+report:
+in x, 3             side 1
+done:
+jmp done            side 1
+hit4:
+set x, 4            side 1
+.wrap

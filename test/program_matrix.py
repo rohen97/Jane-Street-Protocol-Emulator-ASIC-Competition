@@ -42,17 +42,30 @@ def check_results(log, expected_frames):
     silent = False
     for line in log.splitlines():
         if line.startswith("FRAME "):
-            frames.add(tuple(map(int, line.split()[1:])))
+            frame = tuple(map(int, line.split()[1:]))
+            assert frame not in frames, line
+            frames.add(frame)
         elif line.startswith("MATCH "):
-            _, attempt, sample, stamp, status = line.split()
-            key = int(attempt), int(sample)
-            matches[key] = int(stamp)
-            if key[0] <= 64:
-                assert decode(int(stamp), int(status), 1281) == key, line
+            attempt, sample, stamp, status, edge = map(int, line.split()[1:])
+            key = attempt, sample
+            assert key not in matches, line
+            matches[key] = stamp
+            assert edge == 14 + 20 * (attempt - 1) + sample + 2, line
+            if attempt <= 64:
+                assert decode(stamp, status, edge) == key, line
+                assert decode(stamp, status, 1281) == key, line
+                try:
+                    decode(stamp, status, edge - 1)
+                except ValueError:
+                    pass
+                else:
+                    raise AssertionError(f"decoder accepted a premature read for {key}")
         elif line == "SILENT 7":
             silent = True
     assert frames == expected_frames and silent
-    assert len(matches) == 65 * 3
+    assert matches.keys() == {(a, s) for a in range(1, 66) for s in (3, 4, 5)}
+    for kind in (3, 4):
+        assert {value for k, value in frames if k == kind} == set(range(60))
     for sample in (3, 4, 5):
         assert matches[1, sample] == matches[65, sample]
     for invalid in [(17, 9, 1282), (17, 7, 1281), (20, 9, 1281), (17, 9, 18)]:
@@ -67,7 +80,8 @@ def check_results(log, expected_frames):
     print("PASS all 256 UART values")
     print(f"PASS {len(identifiers)}/60 LIN headers fit and passed. IDs {identifiers}")
     print("PASS 60/60 LIN headers with one timed reload each")
-    print("PASS 192 retry decodes, three attempt-65 aliases, silence and invalid reads")
+    print("PASS 192 retry decodes at halt and deadline, 192 early rejections, "
+          "three attempt-65 aliases, silence and invalid reads")
 
 
 if __name__ == "__main__":

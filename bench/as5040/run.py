@@ -22,12 +22,27 @@ CASES = {"on_time": 20, "final": 100, "silence": None, "middle": 60,
          "before_cutoff": 119, "after_cutoff": 121}
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Observation:
+    """Times start at first select. release_ns is the first release, if any."""
     matched: bool
     stamp: int
     ready_ns: int
     release_ns: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class PinTrace:
+    """Ordered falling and rising edges of active-low chip select in ns."""
+    selects: tuple[int, ...]
+    releases: tuple[int, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class ProbeResult:
+    observation: Observation
+    requests: int
+    trace: PinTrace
 
 
 def run_pio(program, arrival):
@@ -73,13 +88,26 @@ def compile_verilog(output, sources):
                     "-o", output, *sources, HERE / "probe_tb.v"], check=True)
 
 
-def run_asic(executable, arrival):
+def run_probe(executable: Path, arrival: int | None, reply_on: int = 1,
+              retry_image: Path | None = None) -> ProbeResult:
     reply = -1 if arrival is None else arrival
-    output = subprocess.check_output(["vvp", executable, f"+REPLY_NS={reply}"],
-                                     cwd=HERE, text=True, timeout=30)
-    [line] = [line for line in output.splitlines() if line.startswith("OBS ")]
+    command = ["vvp", executable, f"+REPLY_NS={reply}", f"+REPLY_ON={reply_on}"]
+    if retry_image is not None:
+        command.extend(["+RETRY", f"+RETRY_HEX={retry_image.resolve()}"])
+    result = subprocess.run(command, cwd=HERE, text=True, stdout=subprocess.PIPE, timeout=30)
+    if result.returncode:
+        raise RuntimeError(result.stdout[-1000:])
+    lines = result.stdout.splitlines()
+    [line] = [row for row in lines if row.startswith("OBS ")]
+    [requests] = [int(row.split()[1]) for row in lines if row.startswith("REQUESTS ")]
     match, stamp, ready, release = map(int, line.split()[1:])
-    return Observation(bool(match), stamp, ready, None if release == -1 else release)
+    observation = Observation(bool(match), stamp, ready, None if release == -1 else release)
+    selects, releases = [], []
+    for row in lines:
+        if row.startswith("EDGE "):
+            _, when, level = row.split()
+            (selects if level == "0" else releases).append(int(when))
+    return ProbeResult(observation, requests, PinTrace(tuple(selects), tuple(releases)))
 
 
 def check(obs, arrival):
@@ -118,10 +146,10 @@ def main():
         for case, arrival in cases:
             if args.trace:
                 print(f"Checking trace index {case}, reply_ns={arrival}", file=sys.stderr)
-            ref = run_asic(rtl, arrival)
+            ref = run_probe(rtl, arrival).observation
             observations = [("asic_rtl", len(image), ref)]
             if args.netlist:
-                routed = run_asic(gates, arrival)
+                routed = run_probe(gates, arrival).observation
                 assert routed == ref, (case, routed, ref)
                 observations.append(("asic_gates", len(image), routed))
             observations.append(("rp2040_pio", len(pio.assembled) * 2, run_pio(pio, arrival)))

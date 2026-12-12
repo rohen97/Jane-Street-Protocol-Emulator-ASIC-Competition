@@ -60,7 +60,9 @@ jobs:
           python bench/as5040/run.py --netlist test/gate_level_netlist.v \
             --models "${cells}_udp.v" "${cells}_stdcell.v" > "$RUNNER_TEMP/handshake.csv"
           diff -u bench/as5040/results.csv "$RUNNER_TEMP/handshake.csv"
-          python bench/as5040/back_to_back.py --retry-gates test/gate_level_netlist.v "${cells}_udp.v" "${cells}_stdcell.v"
+          python bench/as5040/back_to_back.py --retry-gates test/gate_level_netlist.v \
+            "${cells}_udp.v" "${cells}_stdcell.v" --csv "$RUNNER_TEMP/latency.csv"
+          diff -u bench/as5040/latency.csv "$RUNNER_TEMP/latency.csv"
 
       - name: Test generated programs and replay seeded replies on this layout
         run: |

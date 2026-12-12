@@ -39,7 +39,9 @@ jobs:
           cat "$RUNNER_TEMP/observed.csv"
       - name: Test recovery without host rearming
         run: |
-          python bench/as5040/back_to_back.py --retry-gates "$RUNNER_TEMP/tt_um_rohen_engine.v" "$RUNNER_TEMP/sg13cmos5l_udp.v" "$RUNNER_TEMP/sg13cmos5l_stdcell.v"
+          python bench/as5040/back_to_back.py --retry-gates "$RUNNER_TEMP/tt_um_rohen_engine.v" \
+            "$RUNNER_TEMP/sg13cmos5l_udp.v" "$RUNNER_TEMP/sg13cmos5l_stdcell.v" --csv "$RUNNER_TEMP/latency.csv"
+          diff -u bench/as5040/latency.csv "$RUNNER_TEMP/latency.csv"
       - name: Replay seeded timing and silence cases
         run: |
           python bench/as5040/stress.py --output "$RUNNER_TEMP/trace.json"
@@ -53,3 +55,4 @@ jobs:
           path: |
             ${{ runner.temp }}/trace.json
             ${{ runner.temp }}/stress.csv
+            ${{ runner.temp }}/latency.csv

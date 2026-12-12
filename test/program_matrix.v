@@ -48,14 +48,25 @@ module program_matrix;
     end
   endtask
 
+  task read_stamp(output reg [7:0] stamp);
+    begin
+      cmd = 128; #1; stamp[3:0] = status[7:4];
+      cmd = 129; #1; stamp[7:4] = status[7:4];
+      cmd = 0; #1;
+      if (status !== 9 || ^stamp === 1'bx) $fatal(1, "unstable read");
+    end
+  endtask
+
   task check_attempt(input integer target, input integer sample);
-    integer attempt, phase;
-    reg [7:0] stamp;
+    integer attempt, phase, halt_edge;
+    reg [7:0] stamp, later_stamp;
+    time start_time;
     begin
       rst_n = 0;
       tick;
       rst_n = 1;
       start_program(8'h30);
+      start_time = $time;
       // target=0 keeps the peer silent. Assert the raw input two clocks
       // before the chosen decision sample. Check each select and release.
       for (attempt = 1; attempt <= (target == 0 ? 64 : target); attempt = attempt+1) begin
@@ -83,15 +94,14 @@ module program_matrix;
         $display("SILENT %0d",status);
       end else begin
         if (status !== 9) $fatal(1, "expected successful halt");
-        // Read every eligible match at the same fixed host deadline.
+        // Count actual execution edges, then read immediately after HALT.
+        halt_edge = ($time - start_time) / (2 * half_period);
+        read_stamp(stamp);
         if (target <= 64)
-          repeat (1281 - (20*(target-1) + 14 + sample + 2)) tick;
-        if (status !== 9) $fatal(1, "result changed after halt");
-        cmd = 128; #1; stamp[3:0] = status[7:4];
-        cmd = 129; #1; stamp[7:4] = status[7:4];
-        cmd = 0; #1;
-        if (status !== 9 || ^stamp === 1'bx) $fatal(1, "unstable read");
-        $display("MATCH %0d %0d %0d %0d",target,sample,stamp,status);
+          repeat (1281 - halt_edge) tick;
+        read_stamp(later_stamp);
+        if (stamp !== later_stamp) $fatal(1, "timestamp changed after halt");
+        $display("MATCH %0d %0d %0d %0d %0d",target,sample,stamp,status,halt_edge);
       end
     end
   endtask

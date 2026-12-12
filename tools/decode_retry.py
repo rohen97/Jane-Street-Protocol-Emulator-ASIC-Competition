@@ -1,8 +1,14 @@
 """Decode the diagnostic.asm program's final match within its 64-attempt window."""
 import argparse
+from typing import NamedTuple
 
 
-def decode(stamp, status, elapsed_edges):
+class Reply(NamedTuple):
+    attempt: int
+    sample: int
+
+
+def decode(stamp: int, status: int, elapsed_edges: int) -> Reply:
     """elapsed_edges counts execution clocks through the host's status observation."""
     if not 1 <= elapsed_edges <= 1281:
         raise ValueError("outside the 64-attempt observation window")
@@ -21,7 +27,7 @@ def decode(stamp, status, elapsed_edges):
     halt_edge = 14 + 20 * misses + sample + 2  # zero-based stamp, then HALT
     if phase == 3 or halt_edge > elapsed_edges:
         raise ValueError("impossible capture for this program and observation time")
-    return misses + 1, sample
+    return Reply(misses + 1, sample)
 
 
 if __name__ == "__main__":

@@ -2,38 +2,52 @@
 import argparse
 from itertools import groupby
 
+if __package__:
+    from .assemble import MAX_CLOCKS, PROGRAM_BYTES
+else:
+    from assemble import MAX_CLOCKS, PROGRAM_BYTES
 
-def uart_bits(value):
-    return [0, *((value >> bit) & 1 for bit in range(8)), 1]
+
+def uart_bits(value: int) -> tuple[int, ...]:
+    return (0, *((value >> bit) & 1 for bit in range(8)), 1)
 
 
-def frame_source(protocol, value, clocks):
+LIN_SYNC = (0,) * 13 + (1,) + uart_bits(0x55)
+
+
+def frame_bits(protocol: str, value: int) -> tuple[int, ...]:
+    if protocol == "uart" and 0 <= value <= 255:
+        return uart_bits(value)
+    if protocol not in ("lin", "lin-sync", "lin-pid"):
+        raise ValueError("expected uart and a byte or lin and a signal identifier")
+    if not 0 <= value <= 59:
+        raise ValueError("use a signal-carrying LIN identifier from 0 to 59")
+    if protocol == "lin-sync":
+        return LIN_SYNC
+
+    bits = [(value >> bit) & 1 for bit in range(6)]
+    p0 = bits[0] ^ bits[1] ^ bits[2] ^ bits[4]
+    p1 = 1 ^ bits[1] ^ bits[3] ^ bits[4] ^ bits[5]
+    pid = uart_bits(value | (p0 << 6) | (p1 << 7))
+    return pid if protocol == "lin-pid" else LIN_SYNC + pid
+
+
+def frame_source(protocol: str, value: int, clocks: int) -> str:
     if clocks < 1:
         raise ValueError("clocks per bit must be positive")
-    if protocol in ("lin", "lin-sync", "lin-pid"):
-        if not 0 <= value <= 59:
-            raise ValueError("use a signal-carrying LIN identifier from 0 to 59")
-        bits = [(value >> bit) & 1 for bit in range(6)]
-        p0 = bits[0] ^ bits[1] ^ bits[2] ^ bits[4]
-        p1 = 1 ^ bits[1] ^ bits[3] ^ bits[4] ^ bits[5]
-        pid = value | (p0 << 6) | (p1 << 7)
-        sync = [0] * 13 + [1] + uart_bits(0x55)
-        waveform = {"lin": sync + uart_bits(pid), "lin-sync": sync,
-                    "lin-pid": uart_bits(pid)}[protocol]
-    elif protocol == "uart" and 0 <= value <= 255:
-        waveform = uart_bits(value)
-    else:
-        raise ValueError("expected uart and a byte or lin and a signal identifier")
-
-    # The final HIGH can be supplied by HALT. The host must hold idle through
-    # the rest of the frame, including the stop bit, before starting again.
-    runs = [(level, len(list(group)) * clocks) for level, group in groupby(waveform)]
+    waveform = frame_bits(protocol, value)
+    # HALT supplies the last high run. The host must keep the line idle
+    # through all trailing high bits, including the stop bit.
+    end = len(waveform)
+    while end and waveform[end - 1]:
+        end -= 1
     lines = []
-    for level, duration in runs[:-1]:
+    for level, group in groupby(waveform[:end]):
+        duration = sum(1 for _ in group) * clocks
         op = "HIGH" if level else "LOW"
         while duration:
-            count = min(duration, 64)
-            if len(lines) == 15:
+            count = min(duration, MAX_CLOCKS)
+            if len(lines) == PROGRAM_BYTES - 1:
                 raise ValueError("waveform exceeds the 16-byte store including HALT")
             lines.append(f"{op} {count}")
             duration -= count
