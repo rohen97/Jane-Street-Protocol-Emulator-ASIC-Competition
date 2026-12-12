@@ -28,6 +28,9 @@ jobs:
           curl -fsSL --retry 3 -O "$base/sg13cmos5l_stdcell.v"
           echo '5491a3edf7468792b5222e7abe057e0583a407c01b2086d4fd44a55b6cf88055  sg13cmos5l_udp.v' | sha256sum -c -
           echo '485945f1b167daa68354548f46c95bdbff7d931516fc5b4edd47f2e2cd555735  sg13cmos5l_stdcell.v' | sha256sum -c -
+      - name: Check generated programs and retry decoding on released cells
+        run: |
+          python -B test/program_matrix.py "$RUNNER_TEMP/sg13cmos5l_udp.v" "$RUNNER_TEMP/sg13cmos5l_stdcell.v" "$RUNNER_TEMP/tt_um_rohen_engine.v"
       - name: Compare the three implementations and verify recorded results
         run: |
           python bench/as5040/run.py --netlist "$RUNNER_TEMP/tt_um_rohen_engine.v" \

@@ -16,6 +16,9 @@ jobs:
       - name: Assemble and execute the UART and retry examples
         run: sh examples/run.sh
 
+      - name: Check UART, LIN headers and retry diagnostics
+        run: python3 -B test/program_matrix.py
+
       - name: Sweep bounded wait deadlines
         run: |
           iverilog -g2012 -s deadline_sweep -o "$RUNNER_TEMP/deadlines" src/project.v test/deadline_sweep.v

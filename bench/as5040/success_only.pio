@@ -1,0 +1,19 @@
+.program as5040_success_only
+.side_set 1
+; Report only the winning sample. One delayed jump releases and retries.
+select_sensor:
+set x, 5            side 0 [2]
+jmp pin hit3        side 0
+jmp pin hit4        side 0
+jmp pin report      side 0
+jmp select_sensor   side 1 [14]
+hit3:
+set x, 3            side 1
+.wrap_target
+report:
+in x, 3             side 1
+done:
+jmp done            side 1
+hit4:
+set x, 4            side 1
+.wrap
