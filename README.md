@@ -115,6 +115,18 @@ After three misses, the ASIC asks again at 2,160 ns and PIO at 2,280 ns. In each
 
 [Checked simulation results](bench/as5040/latency.csv) · [Pin timing checks](bench/as5040/back_to_back.py) · [Diagram source](tools/plot_optimized_retry.py)
 
+### How the lead grows across 64 attempts
+
+What if the sensor stays silent for longer? We ran 64 separate simulations per implementation. In each run, the sensor ignored all requests before the chosen attempt, then answered 20 ns after selection. The host started each program once.
+
+![Completion time for each possible first reply from attempt 1 to 64. The blue ASIC line reaches 45.52 microseconds and the dashed purple PIO line reaches 48.04. The orange lead grows to 2.52 microseconds.](docs/figures/retry64.png)
+
+Both programs finish in 160 ns when the first request succeeds. Each miss adds 720 ns on the ASIC and 760 ns on the emulated RP2040 PIO. The orange line shows the difference, **40 ns for every unanswered request**. At attempt 64, the sensor has missed 63 requests. The ASIC finishes **2.52 µs earlier**, saving 5.25% of the PIO completion time.
+
+The routed gates and RTL agreed at all 64 positions. The testbench counts requests independently because this faster program uses a different interval from the diagnostic decoder.
+
+[All 192 observations](bench/as5040/retry64.csv) · [GitHub simulation run](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48954471584) · [Plot source](tools/plot_retry64.py)
+
 ## A protocol we added after routing
 
 We wanted to know whether the same hardware could handle a protocol we had not built into it. We wrote a [generator](tools/frames.py) for LIN, a serial bus used in vehicles. Its header includes a long low pulse, a synchronization byte and an identifier protected by parity. Long identical runs are cheap. Alternating bits consume the 16 instruction slots quickly.
