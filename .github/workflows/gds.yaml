@@ -25,6 +25,18 @@ jobs:
       - name: Run Tiny Tapeout Precheck
         uses: TinyTapeout/tt-gds-action/precheck@ttihp27a
 
+  check_timing:
+    needs: gds
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+          path: layout
+      - name: Check fanout and timing across extracted corners
+        run: python3 test/check_timing.py layout/tt_submission/stats/metrics.csv
+
   gl_test:
     needs: gds
     runs-on: ubuntu-26.04
@@ -49,6 +61,15 @@ jobs:
             --models "${cells}_udp.v" "${cells}_stdcell.v" > "$RUNNER_TEMP/handshake.csv"
           diff -u bench/as5040/results.csv "$RUNNER_TEMP/handshake.csv"
           python bench/as5040/back_to_back.py --retry-gates test/gate_level_netlist.v "${cells}_udp.v" "${cells}_stdcell.v"
+
+      - name: Test generated programs and replay seeded replies on this layout
+        run: |
+          cells="$PDK_ROOT/$PDK/libs.ref/${PDK#ihp-}_stdcell/verilog/${PDK#ihp-}"
+          python -B test/program_matrix.py "${cells}_udp.v" "${cells}_stdcell.v" test/gate_level_netlist.v
+          python bench/as5040/stress.py --output "$RUNNER_TEMP/trace.json"
+          python bench/as5040/run.py --trace "$RUNNER_TEMP/trace.json" --netlist test/gate_level_netlist.v \
+            --models "${cells}_udp.v" "${cells}_stdcell.v" > "$RUNNER_TEMP/stress.csv"
+          diff -u docs/verification/cb3bf22/stress.csv "$RUNNER_TEMP/stress.csv"
 
   viewer:
     if: ${{ !github.event.repository.private || vars.ENABLE_LAYOUT_VIEWER == 'true' }}
