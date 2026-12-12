@@ -60,6 +60,16 @@ We compared the same exchange with programmable I/O (PIO) on an emulated RP2040.
 
 PIO is useful when the host needs a separate record of every attempt. Our engine spends hardware on the wait, timestamp and retry decision. For this exchange that saves 14 bytes against the smaller PIO program. The comparison counts resident instructions and excludes hardware area and host setup. [Programs and pin traces](bench/as5040/README.md#routed-halt-or-retry-comparison)
 
+### What happens on the fourth request?
+
+![Timing diagram at 25 MHz. ASIC and RP2040 PIO both select four times. The sensor answers only on the fourth request and both release at 2,680 ns.](docs/figures/fourth-reply.png)
+
+Read from left to right. Each downward step on the blue or purple line starts a request. The green line stays low for three requests. Our ASIC releases each silent request after 200 ns. The emulated RP2040 PIO takes 280 ns because its [22-byte program](bench/as5040/retry.pio) also queues a result for each attempt.
+
+Both programs keep the same 840 ns schedule, so the earlier release gives the ASIC more idle time. On request four, the sensor answers at 2,540 ns. The ASIC records the match at 2,640 ns. Both release the sensor at 2,680 ns, **140 ns after the reply**. Neither needs the host to restart it.
+
+[ASIC pin trace](docs/verification/e951ff3/replay.txt) · [PIO emulator trace](docs/verification/d241c84/replay.txt) · [Diagram source](tools/plot_handshake.py)
+
 ## Recovering the missing attempts
 
 Our first instinct was to add a retry counter. Then we noticed something about silence. **Every miss takes exactly the same amount of time.** The running clock already counts it.
