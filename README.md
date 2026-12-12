@@ -31,6 +31,12 @@ The key decision was to make **the deadline part of the instruction**. On the la
 
 The entire program store holds 16 bytes. Each instruction uses two bits for the action and six for a duration of one to 64 clocks. The chip reads the next byte directly from the store. There is no extra fetch cycle between actions.
 
+![Host instructions and a synchronized sensor reply feed the sequencer. It drives the output pin, records status and time, and can restart on timeout.](docs/figures/architecture.png)
+
+Follow one request through the [circuit](src/project.v). The host loads the program **in blue** and starts it. The sequencer pulls the **green** select wire low. The sensor answers on the **orange** input, which passes through two clocked registers before the sequencer uses it. The host reads the **purple** status and timestamp outputs without moving the select wire.
+
+The host and sensor use the same input pin at different times. After loading, the host hands the pin to the sensor and allows two idle clocks before starting. [Pin assignments and loading sequence](docs/info.md)
+
 ## Four bytes, four requests
 
 Our test models the first exchange with an AS5040 magnetic encoder. Pulling its select wire low asks it to respond. Its data wire should rise within 100 ns. We made the simulated encoder ignore three requests and answer 20 ns after the fourth. [Encoder timing, page 14](https://www.mouser.com/datasheet/2/588/AS5040_DS000374_4_00-2066720.pdf#page=14)
