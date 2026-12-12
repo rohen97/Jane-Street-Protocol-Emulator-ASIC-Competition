@@ -110,15 +110,15 @@ def check_short_guard(executables, work: Path):
     print("PASS rejected a deliberately too-short 480 ns idle interval")
 
 
-def compare(schedule: Schedule, executables, work: Path):
+def compare(schedule: Schedule, executables, work: Path, attempts=ATTEMPTS, replies=REPLIES):
     image = assemble((ROOT / "examples" / schedule.assembly).read_text())
     assert len(image) == 4
     image_path = work / schedule.assembly
     image_path.write_text(image.hex("\n") + "\n", encoding="ascii")
     pio = Program((HERE / schedule.pio).read_text())
     assert len(pio.assembled) == 9
-    for attempt in ATTEMPTS:
-        for arrival, sample in REPLIES:
+    for attempt in attempts:
+        for arrival, sample in replies:
             for name, exe in executables.items():
                 result = run_probe(exe, arrival, attempt, image_path)
                 trace = result.trace
@@ -134,7 +134,7 @@ def compare(schedule: Schedule, executables, work: Path):
             check_edges(trace, attempt, sample, schedule.pio_period_ns, 240)
             assert reports == [("match", sample)], reports
             yield row(schedule.name, "pio", trace, arrival, sample, None)
-    print(f"PASS {schedule.name} on requests 1/4/64, samples 3/4/5")
+    print(f"PASS {schedule.name} on {len(attempts)} request positions and {len(replies)} reply phases")
 
 
 def row(schedule, engine, trace, arrival, sample, capture):
@@ -151,6 +151,7 @@ def main():
     parser.add_argument("--retry-gates", action="store_true",
                         help="include retry tests on a netlist supporting command 0x30")
     parser.add_argument("--csv", type=Path, help="write checked pin measurements")
+    parser.add_argument("--sweep", action="store_true", help="optimized programs, requests 1 through 64, 20 ns reply")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
@@ -161,7 +162,11 @@ def main():
         if not args.retry_gates:
             del executables["gates"]
         check_short_guard(executables, work)
-        rows = [result for schedule in SCHEDULES for result in compare(schedule, executables, work)]
+        if args.sweep:
+            optimized = next(s for s in SCHEDULES if s.name == "short_gap")
+            rows = list(compare(optimized, executables, work, range(1, 65), ((20, 3),)))
+        else:
+            rows = [result for schedule in SCHEDULES for result in compare(schedule, executables, work)]
     if args.csv:
         with args.csv.open("w", encoding="ascii", newline="") as output:
             writer = csv.writer(output, lineterminator="\n")
