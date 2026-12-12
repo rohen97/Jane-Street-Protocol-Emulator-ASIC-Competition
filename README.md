@@ -103,6 +103,18 @@ If recovery time matters more than decoding the attempt number, we can spend les
 
 We saved 120 ns in each of three gaps. The fourth exchange finished **13.4% sooner** on our engine. The response to a valid reply took exactly as long as before. These are digital simulations of specific programs. The 20 ns margin above the minimum high time still needs a board measurement. [All 54 measurements](bench/as5040/latency.csv) · [Comparison method](bench/as5040/README.md#shortening-the-idle-interval)
 
+### Where the ASIC gains 120 ns over optimized PIO
+
+The 360 ns saving above compares two versions of our own program. Now compare the [optimized ASIC program](examples/fast_retry.asm) with the [optimized RP2040 PIO program](bench/as5040/fast_retry.pio). Both leave the sensor idle for exactly 520 ns after each miss.
+
+![Blue ASIC and purple PIO timing traces. Each orange segment marks one extra 40 ns clock on a silent PIO request. The ASIC starts request four 120 ns earlier.](docs/figures/optimized-retry.png)
+
+Follow the orange segments. Our chip releases the sensor on the same clock edge that decides the timeout, 200 ns after selection. This PIO program checks the final sample, then releases the wire on its next jump at 240 ns. That makes each failed attempt **720 ns on the ASIC and 760 ns on PIO**, including the identical idle interval.
+
+After three misses, the ASIC asks again at 2,160 ns and PIO at 2,280 ns. In each simulation the sensor replies 20 ns after that fourth request. Both take another 140 ns to release it. The ASIC finishes at **2,320 ns**, 120 ns ahead of PIO at **2,440 ns**. The entire lead comes from the missed requests.
+
+[Checked simulation results](bench/as5040/latency.csv) · [Pin timing checks](bench/as5040/back_to_back.py) · [Diagram source](tools/plot_optimized_retry.py)
+
 ## A protocol we added after routing
 
 We wanted to know whether the same hardware could handle a protocol we had not built into it. We wrote a [generator](tools/frames.py) for LIN, a serial bus used in vehicles. Its header includes a long low pulse, a synchronization byte and an identifier protected by parity. Long identical runs are cheap. Alternating bits consume the 16 instruction slots quickly.
