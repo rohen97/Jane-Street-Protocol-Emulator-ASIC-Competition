@@ -12,6 +12,8 @@ Output bits 0 through 3 always carry TX/chip select, running, timeout and match,
 
 A digital host supplies the clock, command and program bytes.
 
+The program bus shares bit zero with the reply pin. While loading, isolate any external driver that could contend with the host. Before starting, switch to the peer with command zero for two idle clocks. Otherwise a program beginning with WAIT_HIGH could see the low bit of the last write. WAIT_HIGH samples a level, so a signal already high at the start of a wait can also trigger it.
+
 ## Autonomous timeout recovery
 
 Start command 0x20 keeps the original halt policy. Start command 0x30 releases TX high on a missed deadline and restarts at address zero. Program a high guard interval at entry to space attempts. Persistent silence repeats until reset or deselection. The timestamp is the latest verdict in clocks since start, modulo 256.

@@ -1,5 +1,16 @@
 # Physical verification of the protocol emulator
 
+## Post-route programming experiments
+
+The programs at `0ecddc8` were tested against the released `cb3bf22` gate netlist and the same cell models. The workflow verifies the SHA-256 of each input archive or model. No new routing was needed for these software changes. [RTL run](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48933496351) · [Gate and PIO run](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48933496390)
+
+| Test | Observed result |
+|---|---|
+| UART 8N1 | All 256 byte values passed at four clocks per bit |
+| LIN header output | 18 of 60 signal IDs fit in one image. All 60 passed with a timed reload at 10 kbit/s |
+| Retry diagnostic | 64 attempts × three decision phases decoded correctly. The next attempt repeated the first three timestamps. Silence left the engine running |
+| PIO success-only control | 18 bytes, one queued result per successful run. All nine combinations of attempt 1, 4 or 64 and sample 3, 4 or 5 passed in emulation |
+
 ## Routed programmable timeout recovery
 
 The 8×4 CMOS5L layout at `cb3bf22` measures 1,724.160 × 710.640 µm. Standard cells occupy 20,874.7 µm² (1.728% utilization). Detailed routing, LVS and antenna checks each reported zero errors. [Tiny Tapeout build](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48329202111) · [Extracted metrics](verification/cb3bf22/metrics.csv)
