@@ -1,4 +1,4 @@
-"""Generate or decode the fixed-tick, five-data-nibble SENT demonstration."""
+"""Generate or decode a five-data-nibble SENT fast-channel demonstration."""
 import argparse
 from typing import NamedTuple, Sequence
 
@@ -34,17 +34,40 @@ def transmit(payload: int, status: int = 0) -> str:
     return "".join(f"LOW 5\nHIGH {period - 5}\n" for period in periods)
 
 
-def receive() -> str:
+def receive(*, calibrated: bool = False) -> str:
     """Inverted wire in, two-clock active-low read strobe out."""
-    # Skip the rest of each five-tick pulse. Re-arm before tick 12.
-    return "WAIT_HIGH 64\nLOW 2\nHIGH 2\nHIGH 2\n" * 4
+    # At 640 ns/clock, a five-tick low lasts at most 37.5 clocks and
+    # successive edges are at least 60 clocks apart. Skip 40 clocks.
+    delay = 19 if calibrated else 2
+    return f"WAIT_HIGH 64\nLOW 2\nHIGH {delay}\nHIGH {delay}\n" * 4
 
 
-def decode(stamps: Sequence[int]) -> Frame:
+def calibrated_periods(gaps: Sequence[int]) -> list[int]:
+    """Recover tick counts for an aligned frame at 3.2 to 4.8 us per tick."""
+    # At 640 ns/clock sync spans 280..420 clocks, every other gap 60..203.
+    # Only the sync interval needs an extra 256 after modular subtraction.
+    sync = gaps[0] + 256
+    if not 280 <= sync <= 420:
+        raise ValueError("sync outside calibration range")
+    periods = [56]
+    for gap in gaps[1:]:
+        clocks = gap * 56
+        ticks = (clocks + sync // 2) // sync
+        # Sampling can shift each measured interval by less than a clock.
+        # For n ideal ticks, abs(56 * measured_gap - n * sync) < 56 + n.
+        if not 12 <= ticks <= 27 or abs(clocks - ticks * sync) >= 56 + ticks:
+            raise ValueError("invalid calibrated interval")
+        periods.append(ticks)
+    return periods
+
+
+def decode(stamps: Sequence[int], *, calibrated: bool = False) -> Frame:
     """Read one aligned frame, from sync start to the next sync start inclusive."""
     if len(stamps) != 9 or any(not 0 <= s < 256 for s in stamps):
         raise ValueError("expected nine byte timestamps")
     periods = [(b - a) % 256 for a, b in zip(stamps, stamps[1:])]
+    if calibrated:
+        periods = calibrated_periods(periods)
     if periods[0] != 56:
         raise ValueError("invalid sync interval")
     if any(not 12 <= p <= 27 for p in periods[1:]):
@@ -68,15 +91,19 @@ if __name__ == "__main__":
     tx = commands.add_parser("tx", help="emit a repeating sensor program")
     tx.add_argument("payload", type=number)
     tx.add_argument("--status", type=number, default=0)
-    commands.add_parser("rx", help="emit the edge recorder program")
+    recorder = commands.add_parser("rx", help="emit the edge recorder program")
     rx = commands.add_parser("decode", help="check one aligned frame")
     rx.add_argument("stamps", nargs=9, type=number)
+    for command in (recorder, rx):
+        command.add_argument("--calibrated", action="store_true",
+                             help="640 ns receiver clock, use retry mode 0x30")
     args = parser.parse_args()
     try:
         if args.mode == "decode":
-            result = decode(args.stamps)
+            result = decode(args.stamps, calibrated=args.calibrated)
             print(f"status={result.status:X} payload=0x{result.payload:05X} crc={result.crc:X}")
         else:
-            print(receive() if args.mode == "rx" else transmit(args.payload, args.status), end="")
+            print(receive(calibrated=args.calibrated) if args.mode == "rx"
+                  else transmit(args.payload, args.status), end="")
     except ValueError as error:
         parser.error(str(error))

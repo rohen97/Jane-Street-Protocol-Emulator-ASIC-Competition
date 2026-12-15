@@ -3,13 +3,11 @@ import argparse
 import csv
 from itertools import accumulate
 from pathlib import Path
-import subprocess
-import sys
 import tempfile
 from typing import NamedTuple
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools"))
+from pin_sim import simulate
+
 from assemble import assemble
 import sent
 
@@ -118,11 +116,5 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
         write_trials(work / "sent.txt")
-        sources = args.sources or [ROOT / "src/project.v"]
-        subprocess.run(["iverilog", "-g2012", "-DFUNCTIONAL", "-DSIM", "-s", "sent_replay",
-                        "-o", work / "sim", *sources, ROOT / "test/sent_replay.v"], check=True)
-        result = subprocess.run(["vvp", "sim"], cwd=work, text=True, stdout=subprocess.PIPE,
-                                timeout=120)
-        if result.returncode:
-            sys.exit(result.stdout[-1000:])
-        check_log(result.stdout, args.csv)
+        log = simulate("sent_replay", work, args.sources)
+        check_log(log, args.csv)

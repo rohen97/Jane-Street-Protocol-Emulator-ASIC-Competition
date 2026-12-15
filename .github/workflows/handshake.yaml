@@ -33,8 +33,10 @@ jobs:
           cells=("$RUNNER_TEMP/sg13cmos5l_udp.v" "$RUNNER_TEMP/sg13cmos5l_stdcell.v" "$RUNNER_TEMP/tt_um_rohen_engine.v")
           python -B test/program_matrix.py "${cells[@]}" --csv "$RUNNER_TEMP/late_probe.csv"
           python -B test/sent_replay.py "${cells[@]}" --csv "$RUNNER_TEMP/sent.csv"
+          python -B test/sent_clock.py "${cells[@]}" --csv "$RUNNER_TEMP/sent_clock.csv"
           diff -u docs/verification/e951ff3/late_probe.csv "$RUNNER_TEMP/late_probe.csv"
           diff -u docs/verification/e951ff3/sent.csv "$RUNNER_TEMP/sent.csv"
+          diff -u docs/verification/e951ff3/sent_clock.csv "$RUNNER_TEMP/sent_clock.csv"
       - name: Compare the three implementations and verify recorded results
         run: |
           python bench/as5040/run.py --netlist "$RUNNER_TEMP/tt_um_rohen_engine.v" \

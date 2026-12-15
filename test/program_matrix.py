@@ -2,12 +2,10 @@
 import argparse
 import csv
 from pathlib import Path
-import subprocess
-import sys
 import tempfile
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools"))
+from pin_sim import ROOT, simulate
+
 from assemble import assemble
 from decode_retry import decode
 from frames import frame_source
@@ -142,11 +140,5 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
         expected = write_images(work / "images.txt")
-        sources = args.sources or [ROOT / "src/project.v"]
-        subprocess.run(["iverilog", "-g2012", "-DFUNCTIONAL", "-DSIM", "-s", "program_matrix",
-                        "-o", work / "sim", *sources, ROOT / "test/program_matrix.v"], check=True)
-        result = subprocess.run(["vvp", "sim"], cwd=work, text=True, stdout=subprocess.PIPE,
-                                timeout=240)
-        if result.returncode:
-            sys.exit(result.stdout[-1000:])
-        check_results(result.stdout, expected, args.csv)
+        log = simulate("program_matrix", work, args.sources)
+        check_results(log, expected, args.csv)

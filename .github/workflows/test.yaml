@@ -13,14 +13,8 @@ jobs:
         shell: bash
         run: sudo apt-get update && sudo apt-get install -y iverilog
 
-      - name: Assemble and execute the UART and retry examples
-        run: sh examples/run.sh
-
-      - name: Check UART, LIN headers and retry diagnostics
-        run: python3 -B test/program_matrix.py
-
-      - name: Reprogram one engine as a SENT transmitter and receiver
-        run: python3 -B test/sent_replay.py
+      - name: Run the complete README demonstration
+        run: sh examples/review.sh
 
       - name: Sweep bounded wait deadlines
         run: |

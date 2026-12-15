@@ -69,6 +69,7 @@ jobs:
           cells="$PDK_ROOT/$PDK/libs.ref/${PDK#ihp-}_stdcell/verilog/${PDK#ihp-}"
           python -B test/program_matrix.py "${cells}_udp.v" "${cells}_stdcell.v" test/gate_level_netlist.v
           python -B test/sent_replay.py "${cells}_udp.v" "${cells}_stdcell.v" test/gate_level_netlist.v
+          python -B test/sent_clock.py "${cells}_udp.v" "${cells}_stdcell.v" test/gate_level_netlist.v
           python bench/as5040/stress.py --output "$RUNNER_TEMP/trace.json"
           python bench/as5040/run.py --trace "$RUNNER_TEMP/trace.json" --netlist test/gate_level_netlist.v \
             --models "${cells}_udp.v" "${cells}_stdcell.v" > "$RUNNER_TEMP/stress.csv"
