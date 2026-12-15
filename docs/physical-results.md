@@ -1,5 +1,36 @@
 # Physical verification of the protocol emulator
 
+## V2 first route · 16 December 2026
+
+I held back [b55303e](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49585105050) because a successful GDS build still left electrical violations. The 8×4 layout used **32.0399%** of the core, with 387,097 µm² of standard cells. It met 50 MHz setup and hold timing in all three corners. My independent [electrical check](../test/check_timing.py) rejected it.
+
+| Extracted corner | Setup slack | Hold slack | Fanout violations | Slew violations |
+|---|---:|---:|---:|---:|
+| [Fast](verification/b55303e/fast-corner-checks.rpt) | +8.512 ns | +0.119 ns | 4 | 0 |
+| [Typical](verification/b55303e/typ-corner-checks.rpt) | +6.627 ns | +0.314 ns | 4 | 0 |
+| [Slow](verification/b55303e/slow-corner-checks.rpt) | +3.417 ns | +0.646 ns | 4 | 3 |
+
+All [ten Tiny Tapeout prechecks](verification/b55303e/precheck.md) and the [original gate regression](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49585105050/job/152769114995) passed. The [five V2 gate simulations](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49608058799) passed on that first netlist. They covered 68 paired cases, the live SPI sequence, the I²C cases, the seeded stress and rollover cases and a 12-frame SENT subset. A functional model can give the right answer even when a physical wire has too many loads.
+
+### Why the first route failed
+
+I had seen a fanout error in V1. That time one clock buffer drove too many registers. I checked that explanation first. This time the [536 clock buffers](verification/b55303e/clock-loads.csv) drove 3,253 register clock pins through nine stages. No individual clock buffer drove more than eight loads.
+
+I traced each flagged output to its connections in the final Verilog. All four were ordinary signals. Each already drove eight loads when the router added protection diodes. These diodes help prevent damage during fabrication. They also count as electrical loads. One net gained four. The final extracted check counted 12 against a limit of eight.
+
+| Driver | Total routed length | Signal loads | Diodes | Total |
+|---|---:|---:|---:|---:|
+| `fanout328` | 1,069.64 µm | 8 | 1 | 9 |
+| `fanout829` | 709.44 µm | 8 | 1 | 9 |
+| `fanout877` | 689.765 µm | 8 | 1 | 9 |
+| `fanout919` | 820.01 µm | 8 | 4 | 12 |
+
+The three slow-transition reports were three pins on **one more signal**, `_06231_`. A driver and its two receivers shared a 799.33 µm route. At the slow corner the worst transition was 2.640347 ns against a 2.507400 ns limit. [Affected nets and diode instances](verification/b55303e/affected-nets.csv) · [Raw metrics](verification/b55303e/metrics.csv)
+
+I changed [the physical configuration](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/commit/174e84d) to ask the tools to break long paths into shorter sections at placement and again after global routing. I chose a 150 µm wire-length target for the repair tool and added slew margin. This targets individual connections. The sum of all branches of a net can still exceed 150 µm. I retained the original 20 ns clock, fanout and electrical limits, antenna checks, interface and program logic. [LibreLane repair settings](https://librelane.readthedocs.io/en/latest/reference/step_config_vars.html) · [OpenROAD repair design](https://openroad.readthedocs.io/en/latest/main/src/rsz/README.html#repair-design)
+
+For a negative control, `python3 test/check_timing.py docs/verification/b55303e/metrics.csv` must return a failure. The earlier V1 results below belong to the byte engine alone.
+
 ## New programs on the released layout · 15 December 2026
 
 I tested [revision 60e6fa0](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/commit/60e6fa0) on the [released e951ff3 netlist](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-e951ff3). The sequencer, configuration and tile allocation are unchanged. The tests use the project pins. I used the existing routed design and its static timing reports for this experiment.

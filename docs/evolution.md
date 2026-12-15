@@ -75,6 +75,12 @@ The same notification solved a separate constraint. An I²C register read needs 
 
 My [seeded test](../test/v2_stress.py) predicts results from elapsed times and sends bytes through the public interface. It checks 91,803 clock observations, including the transition from timestamp 65,535 to zero. I use the seed so I can replay a failure. The silicon still applies the same deterministic rules on each clock.
 
+## 8. The same warning had a different cause
+
+I had fixed a clock buffer that drove too many registers in V1. When I saw another fanout warning in V2, I counted the loads on all 536 clock buffers. Every clock buffer was within the limit. The four failing wires carried ordinary signals.
+
+I compared the connections before and after routing. A driver with eight loads had gained four protection diodes. That made twelve loads on a driver allowed eight. A separate long wire was also changing too slowly. I asked the layout tools to break long signal paths into shorter sections. The programs, 50 MHz target and final electrical limits stayed the same. [Measured lengths and failing pins](physical-results.md#why-the-first-route-failed)
+
 ## Where I would spend the next gates
 
 I would first test a host that pauses during two continuous SENT frames. Those require 17 edges, one more than a log holds. A second bank would allow capture to continue while the first is read. I would plot dropped frames against host delay, then compare the improvement with the extra area and clock load.

@@ -1,0 +1,6 @@
+driver,net,length_um,signal_loads,antenna_loads,total_loads,antenna_instances
+fanout328,net328,1069.64,8,1,9,ANTENNA_33
+fanout829,net829,709.44,8,1,9,ANTENNA_34
+fanout877,net877,689.765,8,1,9,ANTENNA_35
+fanout919,net919,820.01,8,4,12,ANTENNA_36 ANTENNA_37 ANTENNA_38 ANTENNA_39
+_14054_,_06231_,799.33,2,0,2,

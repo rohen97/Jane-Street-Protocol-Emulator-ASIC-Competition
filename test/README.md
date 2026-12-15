@@ -28,7 +28,7 @@ python3 test/check_timing.py docs/verification/e951ff3/metrics.csv
 
 For a separate count of physical clock loads, run `python3 -B test/clock_loads.py tt_submission /tmp/clock-loads.csv` on the unpacked directory. This follows the clock tree in the routed Verilog and counts register pins, other buffers and dummy loads. The extracted reports determine the electrical verdict.
 
-For a negative control, run it on the previous layout. This command should return a nonzero exit status and identify one fanout violation at each of the fast, typical and slow corners.
+For a negative control, run it on the earlier V1 layout. This command should return a nonzero exit status and identify one fanout violation at each of the fast, typical and slow corners.
 
 ```sh
 python3 test/check_timing.py docs/verification/cb3bf22/metrics.csv
