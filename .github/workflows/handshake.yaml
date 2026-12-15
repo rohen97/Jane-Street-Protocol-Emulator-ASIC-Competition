@@ -1,12 +1,27 @@
 name: AS5040 handshake benchmark
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      layout_run:
+        description: Optional V2 GDS run ID. Leave empty to replay V1.
+        type: string
+        default: ''
 permissions:
+  actions: read
   contents: read
 jobs:
+  verify_v2:
+    if: inputs.layout_run != ''
+    uses: ./.github/workflows/v2-gates.yaml
+    with:
+      layout_run: ${{ inputs.layout_run }}
   compare:
+    if: inputs.layout_run == ''
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: 260b87858bb814a7fa3de318f49f8a0bf5209811
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'

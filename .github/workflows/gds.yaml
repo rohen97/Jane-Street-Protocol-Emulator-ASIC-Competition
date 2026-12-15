@@ -75,6 +75,15 @@ jobs:
             --models "${cells}_udp.v" "${cells}_stdcell.v" > "$RUNNER_TEMP/stress.csv"
           diff -u docs/verification/cb3bf22/stress.csv "$RUNNER_TEMP/stress.csv"
 
+  v2_pin_tests:
+    needs: gds
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/v2-gates.yaml
+    with:
+      layout_run: ${{ format('{0}', github.run_id) }}
+
   viewer:
     if: ${{ !github.event.repository.private || vars.ENABLE_LAYOUT_VIEWER == 'true' }}
     needs: gds

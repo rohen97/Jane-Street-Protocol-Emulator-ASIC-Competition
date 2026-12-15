@@ -1,0 +1,71 @@
+name: Pin tests on the V2 layout
+on:
+  workflow_call:
+    inputs:
+      layout_run:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      layout_run:
+        description: GDS workflow run number (numeric Actions run ID)
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: read
+jobs:
+  replay:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [paired, reactive, buffered, i2c, stress]
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Require the same RTL, flow configuration and pinout
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.layout_run }}
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID")
+          test "$(jq -r .path <<< "$run")" = '.github/workflows/gds.yaml'
+          revision=$(jq -r .head_sha <<< "$run")
+          echo "Layout source $revision"
+          git diff --exit-code "$revision" HEAD -- src info.yaml
+      - uses: actions/download-artifact@v8
+        with:
+          run-id: ${{ inputs.layout_run }}
+          github-token: ${{ github.token }}
+          name: tt_submission
+          path: ${{ runner.temp }}/layout
+      - name: Install the simulator and matching IHP cell models
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 -o iverilog.deb https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          echo '888bca6b06289ea8b55368d43db38dc88932938319ab40d45a763ce5114e8505  iverilog.deb' | sha256sum -c -
+          sudo apt-get install -y "$RUNNER_TEMP/iverilog.deb"
+          base=https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog
+          curl -fsSL --retry 3 -o udp.v "$base/sg13cmos5l_udp.v"
+          curl -fsSL --retry 3 -o stdcell.v "$base/sg13cmos5l_stdcell.v"
+          echo '5491a3edf7468792b5222e7abe057e0583a407c01b2086d4fd44a55b6cf88055  udp.v' | sha256sum -c -
+          echo '485945f1b167daa68354548f46c95bdbff7d931516fc5b4edd47f2e2cd555735  stdcell.v' | sha256sum -c -
+      - name: Check routed pins against independent expectations
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          netlist="$RUNNER_TEMP/layout/tt_submission/tt_um_rohen_engine.v"
+          sha256sum "$netlist"
+          args=()
+          case "$SUITE" in
+            paired) args=(--jobs 2) ;;
+            i2c) args=(--csv "$RUNNER_TEMP/observed.csv") ;;
+            buffered) args=(--subset) ;;
+          esac
+          python3 -B "test/v2_$SUITE.py" "${args[@]}" "$RUNNER_TEMP/udp.v" "$RUNNER_TEMP/stdcell.v" "$netlist"
+          if [[ "$SUITE" == i2c ]]; then
+            diff -u docs/verification/v2/i2c.csv "$RUNNER_TEMP/observed.csv"
+          fi
