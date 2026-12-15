@@ -12,7 +12,7 @@ module v2_i2c;
     tt_um_rohen_engine chip(.clk(clk),.rst_n(reset_n),.ena(1'b1),
         .ui_in(command),.uo_out(status),.uio_in(pins),.uio_out(out),.uio_oe(oe));
 
-    integer file_id, id, kind, rate, nack, stretch, a, b, cycle;
+    integer file_id, id, kind, rate, nack, stretch, stretch_after, late_setup, a, b, cycle;
     integer low_ticks, high_ticks, i, bank, event_id;
     reg [7:0] addr_byte, payload, flags;
     reg [39:0] entry;
@@ -52,10 +52,10 @@ module v2_i2c;
     endtask
 
     // Behavioral target reacts to observed edges alone. It decodes the
-    // actual address and R/W bit, waits 360 ns after each falling edge to
-    // change its data, and can refuse an ACK or hold SCL low.
+    // actual address and R/W bit. The normal data delay is 360 ns.
+    // One selected bit can arrive just before stretched SCL goes high.
     task peer_target;
-        integer edges, age;
+        integer edges, age, data_delay;
         reg [1:0] last;
         reg [7:0] observed;
         reg selected;
@@ -77,14 +77,15 @@ module v2_i2c;
                 last=bus;
                 if (!bus[1]) begin
                     age=age+1;
-                    if (age==18) begin
+                    data_delay = edges==stretch_after && late_setup ? stretch-late_setup : 18;
+                    if (age==data_delay) begin
                         sink[0]=0;
                         if (selected && edges==8) sink[0]=nack!=1;
                         if (selected && edges>=9 && edges<17 && observed[0])
                             sink[0]=!payload[16-edges];
                         if (selected && edges==17 && !observed[0]) sink[0]=nack!=2;
                     end
-                    if (edges==8 && selected) sink[1]=age<stretch;
+                    if (edges==stretch_after && selected) sink[1]=age<stretch;
                 end
             end
         end
@@ -133,8 +134,8 @@ module v2_i2c;
         file_id=$fopen("i2c.txt","r");
         if (!file_id) $fatal(1,"missing I2C programs");
         tick; reset_n=1; send(8'h4e);
-        while ($fscanf(file_id,"%d %d %d %h %h %d %d %d %d",
-            id,kind,rate,addr_byte,payload,nack,stretch,a,b)==9) begin
+        while ($fscanf(file_id,"%d %d %d %h %h %d %d %d %d %d %d",
+            id,kind,rate,addr_byte,payload,nack,stretch,stretch_after,late_setup,a,b)==11) begin
             $display("CASE %0d",id);
             low_ticks=rate==100 ? 250 : 70;
             high_ticks=rate==100 ? 250 : 55;

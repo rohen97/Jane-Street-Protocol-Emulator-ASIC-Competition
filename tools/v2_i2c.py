@@ -14,6 +14,7 @@ HALT = 0
 ACK_TAG, READ_TAG, TARGET_TAG = 0x21, 0x22, 0x23
 HOLD = 18  # 360 ns between dropping SCL and changing controller data
 HANDOFF_LIMIT = 20000  # 400 us
+PHASE_GUARD = 1  # SCL can be released between engine clocks on any bit
 
 
 def _address(value: int) -> int:
@@ -24,7 +25,8 @@ def _address(value: int) -> int:
 
 def _timing(khz: int) -> tuple[int, int]:
     # NXP UM10204 Table 11. At 400 kHz, a symmetric half-period would
-    # violate the 1.3 us low minimum. Use 1.4 us low and 1.1 us high.
+    # violate the 1.3 us low minimum. Use 1.4 us low and a 1.1 us high
+    # budget, then add a guard tick for asynchronous clock stretching.
     if khz == 100:
         return 250, 250
     if khz == 400:
@@ -51,13 +53,12 @@ def _start(khz: int, triggered: bool = False) -> list[int]:
 def _send_byte(low: int, high: int, loop: int, *, read: bool = False) -> list[int]:
     # SCL takes three clocks to return through the synchronizer. Subtract
     # those, the release instruction and NEXT from the nominal high time.
-    # ACK can be stretched by a peer that releases SCL between engine
-    # clocks. Leave one extra cycle for that phase uncertainty. An address
+    # Add a guard on both data and ACK clocks. An address
     # NACK on a read also bypasses the one-cycle receive counter setup.
-    ack_capture = high - 7 + 1 + int(read)
+    ack_capture = high - 7 + PHASE_GUARD + int(read)
     return [
         _scl(0, HOLD), _action(5, BOTH, 0, low - HOLD, pin=0),
-        _scl(SCL, 1), _wait(SCL, SCL), _scl(SCL, high - 5), 0x800000 | loop,
+        _scl(SCL, 1), _wait(SCL, SCL), _scl(SCL, high - 5 + PHASE_GUARD), 0x800000 | loop,
         # Let the peer decide SDA on the ninth clock. Save the ACK bit.
         _scl(0, HOLD), _drive(BOTH, SDA, low - HOLD),
         _drive(BOTH, BOTH), _wait(SCL, SCL),
@@ -106,7 +107,7 @@ def controller_read(address: int, khz: int = 400, *, triggered: bool = False) ->
     loop = len(code) + 2
     code += [_jump(1, 1, loop + 6), 0x700009,
              _drive(BOTH, SDA, low), _drive(BOTH, BOTH), _wait(SCL, SCL),
-             _action(6, BOTH, BOTH, high - 5, pin=0), 0x800000 | loop,
+             _action(6, BOTH, BOTH, high - 5 + PHASE_GUARD, pin=0), 0x800000 | loop,
              0x900000 | READ_TAG]
     return code + _stop(low, high)
 

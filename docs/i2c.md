@@ -40,16 +40,21 @@ The target compares the seven address bits before it acknowledges. A mismatch le
 
 At 50 MHz, each chip clock lasts 20 ns. For a nominal 400 kHz bus I get 125 clocks per bit. A half-and-half split would give only 1.25 µs low. The [Fast-mode minimum is 1.3 µs](https://www.nxp.com/docs/en/user-guide/UM10204.pdf#page=44), so I gave more time to the low phase.
 
-| Nominal rate | Shortest low in simulation | Shortest high in simulation |
-| --- | ---: | ---: |
-| 100 kHz | 250 clocks or 5.00 µs | 250 clocks or 5.00 µs |
-| 400 kHz | 70 clocks or 1.40 µs | 55 clocks or 1.10 µs |
+A slow target may hold SCL low after I release it. I wait until I see SCL high before counting the rest of the high phase. In an early test, an independent target released SCL between chip edges. I measured just 499 clocks between rising edges at 100 kHz. My first fix added a guard clock during ACK. Then I moved the delay to the middle of a data byte and found the same gap. At 400 kHz I saw 124 clocks instead of 125.
 
-A slow target may hold SCL low after I release it. I wait until I see SCL high before counting the rest of the high phase. In an early test, an independent target released SCL between chip edges. I measured just 499 clocks between rising edges at 100 kHz. I reserved an extra clock on ACK and another on read address ACK because the NACK path skips a counter setup instruction. Data bits keep their nominal rate. ACK, branching and stretching can lengthen a transfer.
+I changed both the transmit and receive programs to include one extra clock on every data bit. I also allow for the counter setup instruction that a rejected read skips. The table shows my controller's **unstretched data clock** after the change. Dividing 50 MHz by the period gives the sustained bit rate. START, ACK, STOP and any waiting reduce useful throughput further.
 
-I checked [30 RTL cases](verification/v2/i2c.csv), half at each speed. I paired both engines, then tested each against a [separate Verilog peer](../test/v2_i2c.v). My decoder reconstructs messages from the wires and checks the event logs separately. It also checks data setup, clock widths, START and STOP timing, and that neither lane drives a high.
+| Nominal rate | Low + high in chip clocks | Period | Sustained rate | Reduction |
+| --- | ---: | ---: | ---: | ---: |
+| 100 kHz | 250 + 251 | 501 clocks | 99.8004 kHz | 0.20% |
+| 400 kHz | 70 + 56 | 126 clocks | 396.8254 kHz | 0.79% |
+
+The independent controller still drives my target at exactly 100 and 400 kHz. After a peer releases SCL between chip clocks, the sampled high phase may be one tick shorter. The guard keeps successive rising edges at least 500 or 125 clocks apart in the tests.
+
+I checked [34 RTL cases](verification/v2/i2c.csv), half at each speed. I paired both engines, then tested each against a [separate Verilog peer](../test/v2_i2c.v). My decoder reconstructs messages from the wires and checks the event logs separately. It also checks data setup, clock widths, START and STOP timing, and that neither lane drives a high.
 
 - With a 350-clock low interval on address ACK, the external target still returned `BC` correctly at both rates.
+- I moved that stretch to the low phase after clock 15 for a read and a write. On the read, the target changed SDA just 13 clocks (260 ns) before raising SCL at 100 kHz, or five clocks (100 ns) at 400 kHz. Those are the smallest whole-clock setup times allowed at 50 MHz. Both directions transferred `93` correctly.
 - With a 5,000-clock hold, the controller exhausted its 4,096-clock wait (81.92 µs), recorded tag `FE` and released both wires. It cannot force a STOP while another device holds SCL low.
 - A wrong address drew no ACK from my target. A rejected address or data byte ended the controller's transfer with STOP. The rejected register number produced no read request.
 
@@ -73,7 +78,9 @@ python3 -B tools/v2_i2c.py target 0x52 0x8d --stretch 320 > target.hex
 
 Each line of a hex file is one 24-bit word for the [host loader](info.md). For the register read, load A and B and start them together. Connect `uio[0]` and `uio[4]` to SDA, and `uio[1]` and `uio[5]` to SCL. Both lanes must use open drain. The register read needs an external target. For a separate single-byte test, pair `write 0x52 0x37` or `read 0x52` in A with `target.hex` in B.
 
-Tag `21` records an ACK sample in bit zero. Tag `22` records the received byte in bits 8 through 1, with the final NACK in bit zero. Tag `23` records target completion with the address byte for a read, or the address byte followed by data for a write. In the CSV, `nack_at` is zero for no injected rejection, one for address and two for data. `max_low_ticks` counts completed low intervals only. A status of 65 means one log entry plus the fault flag.
+Tag `21` records an ACK sample in bit zero. Tag `22` records the received byte in bits 8 through 1, with the final NACK in bit zero. Tag `23` records target completion with the address byte for a read, or the address byte followed by data for a write.
+
+In the CSV, `kHz` selects the nominal mode. `nack_at` is zero for no injected rejection, one for address and two for data. `stretch_after_edge` counts rising edges before the extended low phase. `late_data_setup_ticks` is zero unless the peer deliberately delays SDA. `max_low_ticks` counts completed low intervals only. A status of 65 means one log entry plus the fault flag.
 
 ## Limits
 

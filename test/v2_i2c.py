@@ -27,6 +27,8 @@ class Trial:
     payload: int
     nack: int = 0
     stretch: int = 0
+    stretch_after: int = 8
+    late_setup: int = 0
 
     @property
     def address_byte(self):
@@ -58,6 +60,11 @@ def cases(subset):
         yield Trial(speed, PEER_CONTROLLER, "write", 0xA7)
         yield Trial(speed, PEER_CONTROLLER, "write", 0xFF, nack=1)
         yield Trial(speed, PEER_TARGET, "read", 0xBC, stretch=350)
+        # With 0x93 the next bit changes from a zero to a one. Release
+        # SDA at the minimum legal setup interval before releasing SCL.
+        yield Trial(speed, PEER_TARGET, "read", 0x93, stretch=350,
+                    stretch_after=15, late_setup=13 if speed == 100 else 5)
+        yield Trial(speed, PEER_TARGET, "write", 0x93, stretch=350, stretch_after=15)
         yield Trial(speed, PEER_TARGET, "write", 0x00)
         yield Trial(speed, PEER_TARGET, "read", 0x00, nack=1)
         yield Trial(speed, PEER_TARGET, "write", 0xFF, nack=1)
@@ -77,7 +84,8 @@ def write_cases(path, trials):
             left, right = trial.programs()
             assert 1 <= len(left) <= 32 and len(right) <= 32
             print(i, trial.fixture, trial.speed, f"{trial.address_byte:02x}",
-                  f"{trial.payload:02x}", trial.nack, trial.stretch, len(left), len(right),
+                  f"{trial.payload:02x}", trial.nack, trial.stretch, trial.stretch_after,
+                  trial.late_setup, len(left), len(right),
                   *(f"{w:06x}" for w in left + right), file=f)
 
 
@@ -128,6 +136,8 @@ def decode_bus(trial, pins):
             if level & 2:
                 assert t - falling >= low
                 assert t - change >= setup
+                if trial.late_setup and len(samples) == trial.stretch_after:
+                    assert t - change == trial.late_setup
                 pulses.append(t - falling)
                 min_low = min(min_low, t - falling)
                 if rising is not None:
@@ -138,6 +148,12 @@ def decode_bus(trial, pins):
                 assert start is not None
                 if samples:
                     assert t - rising >= high
+                    # The external controller runs at the exact nominal
+                    # rate. Our own unstretched data clocks have a guard.
+                    stretched = trial.stretch and len(samples) == trial.stretch_after + 1
+                    if trial.fixture != PEER_CONTROLLER and len(samples) % 9 and not stretched:
+                        expected = 501 if trial.speed == 100 else 126
+                        assert t - falling == expected
                     min_high = min(min_high, t - rising)
                 else:
                     assert t - start >= hold
@@ -156,7 +172,7 @@ def decode_bus(trial, pins):
         assert stops == 1 and last == 3 and start is None
         assert messages == expected_messages(trial), messages
         if trial.stretch:
-            assert pulses[8] >= trial.stretch
+            assert pulses[trial.stretch_after] >= trial.stretch
     return min_low, min_high, max(pulses)
 
 
@@ -217,7 +233,8 @@ def check_results(log, trials):
         except AssertionError as exc:
             raise AssertionError((trial, flags, logs, pins[-8:])) from exc
         observed.append([trial.speed, ("paired", "external_target", "external_controller")[trial.fixture],
-                         trial.op, f"{trial.payload:02x}", trial.nack, trial.stretch, *timing,
+                         trial.op, f"{trial.payload:02x}", trial.nack, trial.stretch,
+                         trial.stretch_after if trial.stretch else 0, trial.late_setup, *timing,
                          flags[0], flags[1]])
     return observed
 
@@ -237,6 +254,7 @@ if __name__ == "__main__":
         with args.csv.open("w", encoding="ascii", newline="") as f:
             writer = csv.writer(f, lineterminator="\n")
             writer.writerow(["kHz", "fixture", "operation", "byte", "nack_at", "stretch_request",
+                             "stretch_after_edge", "late_data_setup_ticks",
                              "min_low_ticks", "min_high_ticks", "max_low_ticks", "flags_A", "flags_B"])
             writer.writerows(results)
     print(f"PASS {len(results)} I2C cases at 100 and 400 kHz, address filtering, ACK/NACK, "
