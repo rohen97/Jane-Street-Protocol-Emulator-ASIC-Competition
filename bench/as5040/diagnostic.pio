@@ -1,0 +1,27 @@
+.program as5040_diagnostic
+.side_set 1
+; Match late_probe.asm's request spacing and recover the same information.
+; Shift left, autopush at 8 bits. X starts at -1, Y holds sample minus three.
+mov x, ~null        side 1
+select_sensor:
+set y, 3            side 0 [2]
+jmp pin hit3        side 0
+jmp pin hit4        side 0
+jmp pin hit5        side 0
+jmp pin report      side 0
+jmp x-- select_sensor side 1 [12]
+hit3:
+set y, 0            side 1
+jmp report          side 1
+hit4:
+set y, 1            side 1
+jmp report          side 1
+hit5:
+set y, 2            side 1
+report:
+in x, 6             side 1
+in y, 2             side 1
+.wrap_target
+done:
+jmp done            side 1
+.wrap

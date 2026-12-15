@@ -37,7 +37,7 @@ ATTEMPTS = (1, 4, 64)
 MIN_HIGH_NS = 500
 
 
-def pio_attempts(program: Program, reply_on: int, arrival: int = 20):
+def pio_attempts(program: Program, reply_on: int, arrival: int = 20, *, push_bits: int = 3):
     selects, releases, reports = [], [], []
 
     def gpio(cycle: int) -> int:
@@ -53,7 +53,7 @@ def pio_attempts(program: Program, reply_on: int, arrival: int = 20):
         list(program.assembled), initial_state=State(pin_values=1, pin_directions=1),
         input_source=gpio, jmp_pin=1, side_set_count=1, side_set_base=0,
         wrap_target=program.pio_kwargs["wrap_target"], wrap_top=program.pio_kwargs["wrap"],
-        shift_isr_right=False, auto_push=True, push_threshold=3,
+        shift_isr_right=False, auto_push=True, push_threshold=push_bits,
         stop_when=lambda _, state: state.clock >= max(101, reply_on * 21 + 10),
     ):
         now = before.clock * PERIOD_NS
@@ -65,16 +65,52 @@ def pio_attempts(program: Program, reply_on: int, arrival: int = 20):
         if len(after.receive_fifo) > len(before.receive_fifo):
             reports.append(("match" if after.pin_values & 1 else "timeout",
                             after.receive_fifo[-1]))
-    return PinTrace(tuple(selects), tuple(releases)), reports
+    # Exclude setup before the first falling edge, as in the ASIC trace.
+    origin = selects[0]
+    return PinTrace(tuple(t - origin for t in selects), tuple(t - origin for t in releases)), reports
 
 
-def check_edges(trace: PinTrace, attempt: int, sample: int, period: int, miss_ns: int):
+def check_edges(trace: PinTrace, attempt: int, sample: int, period: int, miss_ns: int,
+                *, release_on_last_test: bool = False):
     expected = tuple(i * period for i in range(attempt))
     assert trace.selects == expected, trace
     assert trace.releases[:-1] == tuple(t + miss_ns for t in expected[:-1]), trace
-    assert trace.releases[-1] == expected[-1] + (sample + 1) * PERIOD_NS, trace
+    hold = 0 if release_on_last_test and sample == 5 else 1
+    assert trace.releases[-1] == expected[-1] + (sample + hold) * PERIOD_NS, trace
     for release, select in zip(trace.releases, trace.selects[1:]):
         assert select - release >= MIN_HIGH_NS, trace
+
+
+def check_pio_diagnostic():
+    """Match the late probe's information, including the fourth (late) phase."""
+    pio = Program((HERE / "diagnostic.pio").read_text())
+    assert len(pio.assembled) == 15
+    seen = set()
+    for attempt in range(1, 65):
+        for arrival, sample in (*REPLIES, (140, 6)):
+            trace, reports = pio_attempts(pio, attempt, arrival, push_bits=8)
+            check_edges(trace, attempt, sample, 800, 280)
+            assert len(reports) == 1 and reports[0][0] == "match", reports
+            word = reports[0][1]
+            assert (64 - (word >> 2), 3 + (word & 3)) == (attempt, sample), reports
+            seen.add(word)
+    assert seen == set(range(256))
+    print("PASS PIO diagnostic, 30 bytes, 256 distinct reports at 800 ns per miss")
+
+
+def check_early_release():
+    """Can PIO close the gap if release on the final test is acceptable?"""
+    pio = Program((HERE / "early_release.pio").read_text())
+    assert len(pio.assembled) == 9
+    for attempt in range(1, 65):
+        for arrival, sample in REPLIES:
+            trace, reports = pio_attempts(pio, attempt, arrival)
+            check_edges(trace, attempt, sample, 720, 200, release_on_last_test=True)
+            assert reports == [("match", sample)], reports
+            if attempt in (4, 64):
+                print(f"PIO early release, attempt {attempt}, reply {arrival} ns, "
+                      f"finish {trace.releases[-1]} ns")
+    print("PASS PIO release on final test across 64 positions and three phases")
 
 
 def check_controls(executables):
@@ -163,6 +199,8 @@ def main():
             del executables["gates"]
         check_short_guard(executables, work)
         if args.sweep:
+            check_pio_diagnostic()
+            check_early_release()
             optimized = next(s for s in SCHEDULES if s.name == "short_gap")
             rows = list(compare(optimized, executables, work, range(1, 65), ((20, 3),)))
         else:
