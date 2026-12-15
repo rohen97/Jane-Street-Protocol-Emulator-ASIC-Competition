@@ -1,0 +1,2 @@
+# Keep shell examples runnable in WSL after a Windows checkout.
+*.sh text eol=lf

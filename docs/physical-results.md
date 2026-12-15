@@ -1,14 +1,27 @@
 # Physical verification of the protocol emulator
 
+## New programs on the released layout · 15 December 2026
+
+I tested [revision 60e6fa0](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/commit/60e6fa0) on the [released e951ff3 netlist](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-e951ff3). The sequencer, configuration and tile allocation are unchanged. The tests use the project pins. I used the existing routed design and its static timing reports for this experiment.
+
+| Pin experiment | Observation |
+|---|---|
+| [Four-phase probe](verification/e951ff3/late_probe.csv) | Attempts 1 through 64 gave every possible byte once. All four samples on attempt 65 repeated attempt 1. My host decoder rejected all 448 premature observations across both programs. |
+| [Recorded SENT signal](verification/e951ff3/sent.csv) | 21 two-frame replays including four deliberate changes. The host decoded the second frame after each change. |
+| [Independent sender clock](verification/e951ff3/sent_clock.csv) | 1,088 frames and 9,792 captured stamps. The RTL and gate CSVs were identical. |
+| [PIO controls](../bench/as5040/README.md#give-pio-the-same-diagnostic-job) | The 30-byte PIO diagnostic also returned 256 distinct reports. A separate 18-byte PIO program matched the shortest ASIC request interval by releasing on its last pin test. |
+
+The [RTL workflow](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49575524789) ran the review demo and regression. The [released-gate workflow](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49575510630) verified the archive and cell models by SHA-256, reproduced the CSVs, ran the PIO controls and checked the seeded regression. Locally I also checked the extracted Verilog netlist SHA-256, `18a942975f4a8ff5fb23e268ceb52205df83ce800e8489fa3124ba251f4ab531`. These are functional simulations without pad delays. [Receiver assumptions](sent.md#what-a-physical-setup-still-needs)
+
 ## Sequencer cleanup and recovery latency · 12 December 2026
 
-The [new layout](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48942886195) uses the [RTL at e951ff3](https://github.com/rohen97/protocol-emulator-asic/commit/e951ff396796958f014c2f7a3ca92918fca00a03). The refactor named the host commands and made the timeout decision explicit. The lower latency comes from the [program change](https://github.com/rohen97/protocol-emulator-asic/commit/d302f72), which also worked on the earlier layout. The two changes answer different questions.
+The [released layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/48942886195) uses the [RTL at e951ff3](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/commit/e951ff396796958f014c2f7a3ca92918fca00a03). The refactor named the host commands and made the timeout decision explicit. The lower latency comes from the [program change](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/commit/d302f72), which also worked on the earlier layout. The two changes answer different questions.
 
 ### Did reorganizing the RTL change its behavior?
 
-[Yosys 0.52](../test/prove_refactor.sh) compared the current sequencer with the source of `d241c84`. With matching state and common inputs, all 176 comparison points passed. As a control, we tested a temporary version that ignored a reply until the deadline. That version left 14 points unproven and failed the check. The proof covers two-state clocked behavior. The [three cocotb tests](verification/e951ff3/gate-level-tests.xml) also exercised startup, stopped-clock reset and readback on the actual gates.
+[Yosys 0.52](../test/prove_refactor.sh) compared the current sequencer with the source of `d241c84`. With matching state and common inputs, all 176 comparison points passed. As a control, I tested a temporary version that ignored a reply until the deadline. That version left 14 points unproven and failed the check. The proof covers two-state clocked behavior. The [three cocotb tests](verification/e951ff3/gate-level-tests.xml) also exercised startup, stopped-clock reset and readback on the actual gates.
 
-The [gate-level job](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48942886195/job/150545894930) passed all 2,144 deadline cases, counter rollover, loader lockout, 256 UART payloads, both LIN schedules and the 128-case seeded replay. The [later tests](https://github.com/rohen97/protocol-emulator-asic/commit/d302f72) then ran on the same downloaded netlist with Icarus 13 and the matching IHP models. They checked the first possible successful status observation and the fixed deadline for each of 192 outcomes. All 192 observations one clock too early were rejected. [Replay log and pin edges](verification/e951ff3/replay.txt)
+The [gate-level job](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/48942886195/job/150545894930) passed all 2,144 deadline cases, counter rollover, loader lockout, 256 UART payloads, both LIN schedules and the 128-case seeded replay. The [later tests](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/commit/d302f72) then ran on the same downloaded netlist with Icarus 13 and the matching IHP models. They checked the first possible successful status observation and the fixed deadline for each of 192 outcomes. All 192 observations one clock too early were rejected. [Replay log and pin edges](verification/e951ff3/replay.txt)
 
 ### How much of the improvement came from software?
 
@@ -20,7 +33,7 @@ All three rows use the same hardware and one start at 25 MHz. The peer misses th
 | [Diagnostic](../examples/diagnostic.asm) | 2,400 ns | 2,520 ns | 2,560 ns | 77 |
 | [Shorter gap](../examples/fast_retry.asm) | 2,160 ns | 2,280 ns | 2,320 ns | 69 |
 
-The 360 ns saving is three shorter intervals between requests. The successful response still takes 140 ns from reply to release. Only the diagnostic image supports the 64-attempt decoder. In the log, `EDGE` reports a time and the resulting pin level. The last `EDGE` gives final release. The last field of `OBS` is the **first** release. [PIO controls and limitations](../bench/as5040/README.md#shortening-the-idle-interval) · [All 54 comparison rows](../bench/as5040/latency.csv)
+The 360 ns saving is three shorter intervals between requests. The successful response still takes 140 ns from reply to release. Of these three images, only the diagnostic supports the original 64-attempt decoder. In the log, `EDGE` reports a time and the resulting pin level. The last `EDGE` gives final release. The last field of `OBS` is the **first** release. [PIO controls and limitations](../bench/as5040/README.md#shortening-the-idle-interval) · [All 54 comparison rows](../bench/as5040/latency.csv)
 
 ### Physical results at 50 MHz
 
@@ -34,18 +47,18 @@ Compared with `d241c84`, the smallest setup margin increased by 0.187 ns and the
 
 Setup and hold violations, total negative slack, final routing DRC, LVS, antenna and power-grid violations were zero. [All ten Tiny Tapeout prechecks](verification/e951ff3/precheck.md) passed. Verilator still reports the existing mixed use of `rst_n` for asynchronous control reset and synchronous write inhibition. These are simulation and extracted timing results. Pin timing on fabricated silicon remains unmeasured.
 
-The [downloadable package](https://github.com/rohen97/protocol-emulator-asic/releases/tag/prototype-8x4-e951ff3) preserves the main-branch artifact from LibreLane 3.1.0rc1 on IHP SG13CMOS5L PDK `e73adb4045731ddec21634146d536380057f6a26`.
+The [downloadable package](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-e951ff3) preserves the main-branch artifact from LibreLane 3.1.0rc1 on IHP SG13CMOS5L PDK `e73adb4045731ddec21634146d536380057f6a26`.
 
 - Archive SHA-256 `321f666111abf6120a8523abb5ec683cffea8ff3cc5f8187e70691fa306e1f47`
 - GDS SHA-256 `89272251fc6646f81d9e3b8a8066ad406d99d4674b08393f7d6d5de72e4411f5`
 
 ## Clock fanout fixed · 12 December 2026
 
-The previous layout passed timing and all ten Tiny Tapeout prechecks, yet one clock buffer drove twice its permitted load. In revision [`d241c84`](https://github.com/rohen97/protocol-emulator-asic/commit/d241c844093398f813483114b919e2b435b98076), the clock root drives **two branches**. Even the busiest clock buffer drives only **six loads**. The [full 8×4 Tiny Tapeout build](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394710) passed, including [all ten prechecks](verification/d241c84/precheck.md), [extracted timing](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394710/job/150517019952) and [gate-level diagnostics](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394710/job/150517019918).
+The previous layout passed timing and all ten Tiny Tapeout prechecks, yet one clock buffer drove twice its permitted load. In revision [`d241c84`](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/commit/d241c844093398f813483114b919e2b435b98076), the clock root drives **two branches**. Even the busiest clock buffer drives only **six loads**. The [full 8×4 Tiny Tapeout build](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/48935394710) passed, including [all ten prechecks](verification/d241c84/precheck.md), [extracted timing](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/48935394710/job/150517019952) and [gate-level diagnostics](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/48935394710/job/150517019918).
 
 ### Why the change worked
 
-The clock has to reach 161 registers. Each input attached directly to a buffer adds a load. In the [old report](verification/cb3bf22/fast-corner-checks.rpt), `clkbuf_0_clk/X` fed 16 other buffers against a reported limit of eight. We set [`CTS_DISTANCE_BETWEEN_BUFFERS`](../src/config.json) to 40 µm to have OpenROAD place repeaters along the clock tree. The new tree splits the load across more stages. We kept the RTL, 20 ns period, cell library and fanout constraints unchanged. [OpenROAD clock tree synthesis](https://github.com/The-OpenROAD-Project/OpenROAD/blob/master/src/cts/README.md) · [LibreLane CTS script](https://github.com/librelane/librelane/blob/3.1.0rc1/librelane/scripts/openroad/cts.tcl)
+The clock has to reach 161 registers. Each input attached directly to a buffer adds a load. In the [old report](verification/cb3bf22/fast-corner-checks.rpt), `clkbuf_0_clk/X` fed 16 other buffers against a reported limit of eight. I set [`CTS_DISTANCE_BETWEEN_BUFFERS`](../src/config.json) to 40 µm to have OpenROAD place repeaters along the clock tree. The new tree splits the load across more stages. I kept the RTL, 20 ns period, cell library and fanout constraints unchanged. [OpenROAD clock tree synthesis](https://github.com/The-OpenROAD-Project/OpenROAD/blob/master/src/cts/README.md) · [LibreLane CTS script](https://github.com/librelane/librelane/blob/3.1.0rc1/librelane/scripts/openroad/cts.tcl)
 
 | Direct count from routed Verilog | Previous `cb3bf22` | Revised `d241c84` |
 |---|---:|---:|
@@ -71,7 +84,7 @@ One existing Verilator warning remains. `SYNCASYNCNET` flags `rst_n` because it 
 
 ### Did protocol behavior change?
 
-The [RTL suite](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394697) and [routed simulations](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48935394710/job/150517019918) reproduced the expected results. Gate simulation used functional IHP cell models. The timing margins above come from extracted static timing analysis.
+The [RTL suite](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/48935394697) and [routed simulations](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/48935394710/job/150517019918) reproduced the expected results. Gate simulation used functional IHP cell models. The timing margins above come from extracted static timing analysis.
 
 | Diagnostic | Result on the revised layout |
 |---|---|
@@ -86,14 +99,14 @@ The [GDS workflow](../.github/workflows/gds.yaml) now fails on missing or invali
 
 ### Verified download
 
-The [release package](https://github.com/rohen97/protocol-emulator-asic/releases/tag/prototype-8x4-d241c84) preserves the original `tt_submission.zip` from the main-branch build. LibreLane 3.1.0rc1 used IHP SG13CMOS5L PDK revision `e73adb4045731ddec21634146d536380057f6a26`.
+The [release package](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-d241c84) preserves the original `tt_submission.zip` from the main-branch build. LibreLane 3.1.0rc1 used IHP SG13CMOS5L PDK revision `e73adb4045731ddec21634146d536380057f6a26`.
 
 - Archive SHA-256 `46e4ed5e884c482c62030f8e5e369d4f7620a1a382ee97e0d49e9a98a229b97b`
 - GDS SHA-256 `f720ca5963caf34d8a92b250f0e36d1498f04b105b9ebd8a758a93e535479413`
 
 ## Post-route programming experiments
 
-The programs at `0ecddc8` were tested against the released `cb3bf22` gate netlist and the same cell models. The workflow verifies the SHA-256 of each input archive or model. No new routing was needed for these software changes. [RTL run](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48933496351) · [Gate and PIO run](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48933496390)
+The programs at `0ecddc8` were tested against the released `cb3bf22` gate netlist and the same cell models. The workflow verifies the SHA-256 of each input archive or model. No new routing was needed for these software changes. [RTL run](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/48933496351) · [Gate and PIO run](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/48933496390)
 
 | Test | Observed result |
 |---|---|
@@ -104,7 +117,7 @@ The programs at `0ecddc8` were tested against the released `cb3bf22` gate netlis
 
 ## Routed programmable timeout recovery
 
-The 8×4 CMOS5L layout at `cb3bf22` measures 1,724.160 × 710.640 µm. Standard cells occupy 20,874.7 µm² (1.728% utilization). Detailed routing, LVS and antenna checks each reported zero errors. [Tiny Tapeout build](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48329202111) · [Extracted metrics](verification/cb3bf22/metrics.csv)
+The 8×4 CMOS5L layout at `cb3bf22` measures 1,724.160 × 710.640 µm. Standard cells occupy 20,874.7 µm² (1.728% utilization). Detailed routing, LVS and antenna checks each reported zero errors. [Tiny Tapeout build](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/48329202111) · [Extracted metrics](verification/cb3bf22/metrics.csv)
 
 | Extracted timing at 50 MHz | Worst setup slack (ns) | Worst hold slack (ns) |
 |---|---:|---:|
@@ -114,23 +127,23 @@ The 8×4 CMOS5L layout at `cb3bf22` measures 1,724.160 × 710.640 µm. Standard 
 
 Setup and hold violations were zero across all three corners. One maximum fanout violation was present at each corner. The fast-corner report identifies clock buffer `clkbuf_0_clk/X` driving 16 loads against a limit of 8. Maximum slew and capacitance checks passed. [Fast-corner report](verification/cb3bf22/fast-corner-checks.rpt)
 
-At 25 MHz the routed gate netlist recovered from three consecutive timeouts without a second host start. The peripheral replied at 2540 ns, the ASIC recorded the match at 2640 ns, and both the ASIC and emulated RP2040 PIO released chip select at 2680 ns. With halt selected, both engines stopped after one request. [Experiment and pin trace](../bench/as5040/README.md#routed-halt-or-retry-comparison) · [Gate regression](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48329202111/job/148428991487)
+At 25 MHz the routed gate netlist recovered from three consecutive timeouts without a second host start. The peripheral replied at 2540 ns, the ASIC recorded the match at 2640 ns, and both the ASIC and emulated RP2040 PIO released chip select at 2680 ns. With halt selected, both engines stopped after one request. [Experiment and pin trace](../bench/as5040/README.md#routed-halt-or-retry-comparison) · [Gate regression](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/48329202111/job/148428991487)
 
-All ten Tiny Tapeout precheck items passed. The independently rearmed 128-case jitter and silence replay also passed, with 55 matches and 73 timeouts on the routed model. [Precheck](verification/cb3bf22/precheck.md) · [Seeded replay results](verification/cb3bf22/stress.csv) · [Verified layout download](https://github.com/rohen97/protocol-emulator-asic/releases/tag/prototype-8x4-cb3bf22)
+All ten Tiny Tapeout precheck items passed. The independently rearmed 128-case jitter and silence replay also passed, with 55 matches and 73 timeouts on the routed model. [Precheck](verification/cb3bf22/precheck.md) · [Seeded replay results](verification/cb3bf22/stress.csv) · [Verified layout download](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-cb3bf22)
 
 ## Routed timestamp readback fix · 9 December 2026
 
-Revision `40dde8f` keeps TX/chip select on `uo[0]` throughout host reads. The dedicated low output nibble carries live status. Hosts read the captured timestamp through the high output nibble with two commands. [Host interface](info.md) · [Physical build](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48268508339)
+Revision `40dde8f` keeps TX/chip select on `uo[0]` throughout host reads. The dedicated low output nibble carries live status. Hosts read the captured timestamp through the high output nibble with two commands. [Host interface](info.md) · [Physical build](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/48268508339)
 
 The routed 8×4 design uses 20,310.4 µm² of standard cells (1.681% utilization). At 50 MHz, the smallest setup margin was +10.902 ns and the smallest hold margin was +0.127 ns. Setup, hold, detailed-route DRC and LVS error counts were zero. The clock root drove 16 loads against its limit of 8. [Metrics](verification/40dde8f/metrics.csv) · [Clock fanout report](verification/40dde8f/fast-corner-checks.rpt)
 
-An odd timeout timestamp released chip select in the previous implementation. The same regression failed on the old RTL and passed on the revised RTL and routed gates. The gate-level tests also read `0x85` repeatedly with chip select held low. All ten encoder scenarios reproduced the recorded verdict, timestamp and response timing with monitoring through the host read. [Gate-level diagnostics](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48268508339/job/148216780725) · [Cocotb results](verification/40dde8f/gate-level-tests.xml)
+An odd timeout timestamp released chip select in the previous implementation. The same regression failed on the old RTL and passed on the revised RTL and routed gates. The gate-level tests also read `0x85` repeatedly with chip select held low. All ten encoder scenarios reproduced the recorded verdict, timestamp and response timing with monitoring through the host read. [Gate-level diagnostics](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/48268508339/job/148216780725) · [Cocotb results](verification/40dde8f/gate-level-tests.xml)
 
-All ten Tiny Tapeout precheck items passed. The release archive SHA-256 is `e01bab1dd4a1c98883c9a77904b0c7f0b20d6832537732c6dc132f48db5b6927`. [Precheck results](verification/40dde8f/precheck.md) · [Verified layout download](https://github.com/rohen97/protocol-emulator-asic/releases/tag/prototype-8x4-40dde8f)
+All ten Tiny Tapeout precheck items passed. The release archive SHA-256 is `e01bab1dd4a1c98883c9a77904b0c7f0b20d6832537732c6dc132f48db5b6927`. [Precheck results](verification/40dde8f/precheck.md) · [Verified layout download](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-40dde8f)
 
 ## Previous verified build · 9 December 2026
 
-Revision `6e6e6f8` fits the 8×4 allocation, meets the 50 MHz timing constraint and passes all 10 Tiny Tapeout precheck items. The UART and bounded wait–capture–response programs passed on the routed netlist. LibreLane 3.1.0rc1 used IHP SG13CMOS5L PDK revision `e73adb4045731ddec21634146d536380057f6a26`. [Successful build](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48241314828) · [Verified layout download](https://github.com/rohen97/protocol-emulator-asic/releases/tag/prototype-8x4-6e6e6f8)
+Revision `6e6e6f8` fits the 8×4 allocation, meets the 50 MHz timing constraint and passes all 10 Tiny Tapeout precheck items. The UART and bounded wait–capture–response programs passed on the routed netlist. LibreLane 3.1.0rc1 used IHP SG13CMOS5L PDK revision `e73adb4045731ddec21634146d536380057f6a26`. [Successful build](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/48241314828) · [Verified layout download](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-6e6e6f8)
 
 | Physical measurement | Final result |
 |---|---:|
@@ -150,13 +163,13 @@ Revision `6e6e6f8` fits the 8×4 allocation, meets the 50 MHz timing constraint 
 
 **Clock fanout in this revision.** The clock-tree root `clkbuf_0_clk/X` drove 16 loads against a fanout limit of 8. Revision `d241c84` resolved this issue. The Pages viewer was skipped for the private repository. The GDS is included in the downloadable package. [Raw metrics](verification/6e6e6f8/metrics.csv) · [Fast-corner report](verification/6e6e6f8/fast-corner-checks.rpt) · [Precheck results](verification/6e6e6f8/precheck.md)
 
-**Routed functional diagnostics.** Both cocotb tests passed at a 20 ns clock. They verify UART output at two bit periods, match and timeout behavior, timestamp readback, assertion of reset with the clock stopped, and replay after reset. The standalone gate tests also passed all 1,953 match and 191 timeout cases across the 64 deadline encodings. A full 16-word image captured cycle 268 as timestamp 12, rejected a write while busy and halted at address 15. These tests use functional cell models. Timing margins above come from extracted static timing analysis. [Gate-level job and sweep output](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48241314828/job/148109794134) · [Cocotb results](verification/6e6e6f8/gate-level-tests.xml)
+**Routed functional diagnostics.** Both cocotb tests passed at a 20 ns clock. They verify UART output at two bit periods, match and timeout behavior, timestamp readback, assertion of reset with the clock stopped, and replay after reset. The standalone gate tests also passed all 1,953 match and 191 timeout cases across the 64 deadline encodings. A full 16-word image captured cycle 268 as timestamp 12, rejected a write while busy and halted at address 15. These tests use functional cell models. Timing margins above come from extracted static timing analysis. [Gate-level job and sweep output](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/48241314828/job/148109794134) · [Cocotb results](verification/6e6e6f8/gate-level-tests.xml)
 
 The release preserves the original `tt_submission.zip` from this run. Its SHA-256 is `e66d7e9637fba215c1e000fc936e67b767e370d970e4de7afef8be7757104161`. The enclosed GDS SHA-256 is `0d8fbb65073f5127333f16fe79881ed4e658fc9cd5dba4b36e7a8eed35b85c0f`.
 
 ## First routed prototype
 
-Tiny Tapeout routed the 16-byte program engine on IHP SG13CMOS5L with LibreLane 3.1.0rc1. At revision `dd60524`, the 8×4 layout passed physical precheck and static timing at 50 MHz. Gate-level simulation exposed a startup failure. [Build, reports and failing waveform](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48220818493)
+Tiny Tapeout routed the 16-byte program engine on IHP SG13CMOS5L with LibreLane 3.1.0rc1. At revision `dd60524`, the 8×4 layout passed physical precheck and static timing at 50 MHz. Gate-level simulation exposed a startup failure. [Build, reports and failing waveform](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/48220818493)
 
 | Measurement | Result |
 |---|---:|
@@ -181,20 +194,20 @@ Setup and hold violation counts and total negative slack were zero. The maximum 
 
 The RTL regression passed. On the routed netlist, the duration counter read `0xx0x0` after reset in the first UART test. Unknown bits propagated to the program counter and then to TX at 185 ns. A local replay using the submitted netlist, the PDK revision recorded in `tt_submission/pdk.json` and Tiny Tapeout's Icarus 13.0 reproduced the failure. Eight reset clocks also reproduced it. Both original gate-level tests failed. The separate viewer job received a GitHub Pages 404 while deploying the viewer.
 
-Revision `4d55f9b` clears the duration counter on idle clocks, including the start edge, and increments it only while an instruction continues. The reset still acts on the rising clock edge. The cocotb test clock now matches the 20 ns physical constraint. [Change](https://github.com/rohen97/protocol-emulator-asic/commit/4d55f9b8f8e23f3a8d5fab54d71fc72c3e6b3223) · [New physical build](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48235697388)
+Revision `4d55f9b` clears the duration counter on idle clocks, including the start edge, and increments it only while an instruction continues. The reset still acts on the rising clock edge. The cocotb test clock now matches the 20 ns physical constraint. [Change](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/commit/4d55f9b8f8e23f3a8d5fab54d71fc72c3e6b3223) · [New physical build](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/48235697388)
 
 ### RTL diagnostics
 
-The tests exercise two UART bytes at different bit periods, early and last-sample matches, timeout, timestamp readback and reset during a 64-cycle drive followed by replay. A separate sweep covers every 6-bit deadline encoding and each trigger position through one cycle past the deadline. Its independent cycle-count calculation includes the two synchronizer stages. All 1,953 match and 191 timeout cases passed on the revised RTL. [Diagnostic source](../test/deadline_sweep.v) · [RTL test run](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48235697359)
+The tests exercise two UART bytes at different bit periods, early and last-sample matches, timeout, timestamp readback and reset during a 64-cycle drive followed by replay. A separate sweep covers every 6-bit deadline encoding and each trigger position through one cycle past the deadline. Its independent cycle-count calculation includes the two synchronizer stages. All 1,953 match and 191 timeout cases passed on the revised RTL. [Diagnostic source](../test/deadline_sweep.v) · [RTL test run](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/48235697359)
 
-A second image reaches all 16 addresses. It attempts to overwrite its final HALT during execution, crosses the 8-bit counter rollover, and matches on the final allowed sample at cycle 268. It returned timestamp 12 and halted at address 15. [Test source](../test/timestamp_wrap.v) · [RTL test run](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48236190216)
+A second image reaches all 16 addresses. It attempts to overwrite its final HALT during execution, crosses the 8-bit counter rollover, and matches on the final allowed sample at cycle 268. It returned timestamp 12 and halted at address 15. [Test source](../test/timestamp_wrap.v) · [RTL test run](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/48236190216)
 
 A two-state Yosys proof compared the RTL before and after the counter change. Starting with identical arbitrary program memory, one reset edge establishes equal observable state. An induction step proves every subsequent common input preserves that equality. Both checks passed with Yosys 0.52. The model allows the private counter to differ while idle. Four-state startup in the physical netlist is checked separately by gate-level simulation. Reproduce the proof from a checkout with history using `python test/prove_counter_change.py`. [Proof](../test/prove_counter_change.py)
 
 ## Second routed prototype
 
-At revision `4d55f9b`, the duration counter cleared to `000000` on reset, but the four-bit program counter read `00x0` and TX became unknown on the first drive instruction. Both official gate-level tests failed. A local Icarus 13.0 replay of the submitted gate netlist reproduced the UART failure. The two-state equivalence proof above and the four-state gate test answer different questions. [Second build](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48235697388)
+At revision `4d55f9b`, the duration counter cleared to `000000` on reset, but the four-bit program counter read `00x0` and TX became unknown on the first drive instruction. Both official gate-level tests failed. A local Icarus 13.0 replay of the submitted gate netlist reproduced the UART failure. The two-state equivalence proof above and the four-state gate test answer different questions. [Second build](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/48235697388)
 
 This layout fit the same footprint, used 21,023.5 µm² of standard cells and reported 1.740% utilization. At 50 MHz its minimum setup slack was +10.920 ns and minimum hold slack was +0.147 ns. Detailed routing and LVS reported zero errors, and all 10 precheck items passed. The clock root still drove 16 loads against the fanout limit of 8.
 
-Revision `6e6e6f8` gives all control registers a dedicated asynchronous reset and keeps the program store clocked and writable only while halted. Its reset regression checks that TX returns high before another clock edge and then replays the loaded image. The local technology-mapped smoke test, deadline sweep and rollover diagnostic passed before routing. [Reset change](https://github.com/rohen97/protocol-emulator-asic/commit/6e6e6f8684b0ed6e4826fdde2a66bd7724bb7d06) · [RTL run](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48241314925) · [Physical build](https://github.com/rohen97/protocol-emulator-asic/actions/runs/48241314828)
+Revision `6e6e6f8` gives all control registers a dedicated asynchronous reset and keeps the program store clocked and writable only while halted. Its reset regression checks that TX returns high before another clock edge and then replays the loaded image. The local technology-mapped smoke test, deadline sweep and rollover diagnostic passed before routing. [Reset change](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/commit/6e6e6f8684b0ed6e4826fdde2a66bd7724bb7d06) · [RTL run](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/48241314925) · [Physical build](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/48241314828)

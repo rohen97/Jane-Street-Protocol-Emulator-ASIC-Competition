@@ -28,6 +28,8 @@ build=$(mktemp -d)
 python3 -m pip install -r test/requirements.txt -r bench/as5040/requirements.txt
 sh examples/run.sh
 python3 -B test/program_matrix.py
+python3 -B test/sent_replay.py
+python3 -B test/sent_clock.py
 python3 bench/as5040/run.py
 for name in deadline_sweep timestamp_wrap
 do
@@ -56,6 +58,19 @@ python3 ../bench/as5040/back_to_back.py --retry-gates gate_level_netlist.v "${ce
 ```
 
 Add `--csv /tmp/latency.csv` to the last command to compare the emitted rows with [the recorded measurements](../bench/as5040/latency.csv). These simulations check digital behavior. Use the extracted timing reports to assess setup, hold and electrical limits.
+
+## Replay the programs on the released gates
+
+From the test directory with the cell prefix and netlist above, run
+
+```sh
+for name in program_matrix sent_replay sent_clock
+do
+    python3 -B "$name.py" "${cells}_udp.v" "${cells}_stdcell.v" gate_level_netlist.v
+done
+```
+
+The [release workflow](../.github/workflows/handshake.yaml) checks SHA-256 digests before simulation. It also passes `--csv` to each script and compares the results with [the pinned observations](../docs/verification/e951ff3). For this cell library I use the Tiny Tapeout Icarus 13 package in that workflow. A simulator that cannot drive the cell models' delayed signals can fail at the first UART bit. These are functional simulations without extracted delays.
 
 ## Check the RTL cleanup
 

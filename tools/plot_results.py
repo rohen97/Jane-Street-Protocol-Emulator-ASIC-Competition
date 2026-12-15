@@ -55,7 +55,7 @@ def timeline():
 
 
 def capacity():
-    fig, ax = chart("Why one clock changes what we can diagnose",
+    fig, ax = chart("Which retry intervals hide a missed request?",
                     "Calculated from the program bytes. Each attempt adds three possible reply samples.", 5.7)
     for (name, label, color, marker), style in zip(SERIES, ["--", "-", ":"]):
         source = (ROOT / "examples" / (name + ".asm")).read_text()

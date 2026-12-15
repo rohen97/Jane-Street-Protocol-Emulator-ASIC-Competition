@@ -27,10 +27,10 @@ def x(t):
     return 200 + .373*t
 
 
-text(34, 40, "One clock saved per miss adds up to 120 ns", size=22, bold=True)
-text(34, 82, "Optimized programs at 25 MHz   /   Time from first selection in ns   /   Low means selected")
+text(34, 40, "A one-clock hold costs 120 ns over three misses", size=22, bold=True)
+text(34, 82, "25 MHz   /   PIO holds select through its final test   /   Time from first selection in ns")
 periods, finishes = [], []
-for engine, label, y, color in [("gates", "Our ASIC", 165, blue), ("pio", "RP2040 PIO", 302, purple)]:
+for engine, label, y, color in [("gates", "ASIC", 165, blue), ("pio", "RP2040 PIO", 302, purple)]:
     row = runs[engine]
     # The benchmark checks equal spacing and every edge before emitting a row.
     period, remainder = divmod(int(row["last_select_ns"]), 3)

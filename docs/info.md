@@ -1,6 +1,10 @@
 ## How it works
 
-Each of 16 writable bytes encodes a pin action in bits 7:6 and a duration in bits 5:0. Opcodes 0 and 1 drive TX low or high for duration plus one clocks. Opcode 2 waits up to duration plus one samples for synchronized trigger high. Match continues execution. On timeout the start command determines whether to halt or restart. Both capture the 8-bit run cycle, modulo 256. Opcode 3 halts and restores idle high. Halt-on-timeout retains the previous TX level. Retry-on-timeout sets TX high.
+I designed this sequencer to reproduce timed exchanges and diagnose a missed reply. The host loads a program while stopped. A four-bit program counter selects one byte at a time and wraps from address 15 to 0. Each drive or wait can start on the clock immediately following the previous instruction. I pass the input through two registers before testing its level.
+
+Each of 16 writable bytes encodes a pin action in bits 7:6 and a duration in bits 5:0. Opcodes 0 and 1 drive TX low or high for 1 to 64 clocks (encoded count plus one). Opcode 2 waits up to duration plus one samples for synchronized trigger high. Match continues execution. On timeout the start command determines whether to halt or restart. Both capture the 8-bit run cycle, modulo 256. Opcode 3 halts and restores idle high. Halt-on-timeout retains the previous TX level. Retry-on-timeout sets TX high.
+
+A reply on the last wait sample wins. The first execution clock after start has timestamp zero. Every completed wait replaces the previous timestamp. A drive or HALT leaves the latest verdict unchanged. Reading both halves before the next capture is the host's responsibility.
 
 ## How to test
 
@@ -19,3 +23,9 @@ The program bus shares bit zero with the reply pin. While loading, isolate any e
 Start command 0x20 keeps the original halt policy. Start command 0x30 releases TX high on a missed deadline and restarts at address zero. Program a high guard interval at entry to space attempts. Persistent silence repeats until reset or deselection. The timestamp is the latest verdict in clocks since start, modulo 256.
 
 At 25 MHz the same simulated encoder ignored three selects and replied 20 ns after select four. Starting once, the four-byte engine program (4e 00 84 c0) recovered in RTL and routed gate simulation. The engine recorded the match 2640 ns after the first select, 120 ns after select four. The RP2040 PIO retry program also recovered, reporting three timeouts and a match on sample three. In halt mode both engines stopped after the first timeout. This demonstrates host-independent recovery on both architectures. PIO queued individual reports while the ASIC exposed the latest verdict. These are simulation results.
+
+## Other programs for the same pins
+
+I also tested a four-byte diagnostic with HIGH 13, LOW 1, WAIT_HIGH 6 and HALT. Start it with 0x30 at 25 MHz. A host that observes a successful halt within 1281 execution clocks can recover the attempt number and sample. I require a quiet input before selection. An expired window must be discarded because timestamps repeat.
+
+For SENT reception I use an external input inverter and treat TX low as a two-clock read strobe. In the calibrated demonstration the host supplies a 640 ns clock and starts in retry mode. The host supplies frame alignment, reads both halves on each strobe, decodes the intervals and checks the CRC. Physical operation would require a suitable external interface and timely host reads. The repository includes the program generator, pin simulations and host decoder.

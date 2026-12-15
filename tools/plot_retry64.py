@@ -25,8 +25,8 @@ blue, purple, orange, ink = "#1957C7", "#773CBC", "#B34700", "#142942"
 fig, (top, bottom) = plt.subplots(2, 1, figsize=(11, 7), sharex=True,
                                   gridspec_kw={"height_ratios": [1.5, 1]})
 fig.subplots_adjust(left=.11, right=.79, top=.79, bottom=.13, hspace=.27)
-fig.text(.04, .925, "How a 40 ns advantage grows across 64 attempts", fontsize=20, weight="bold", color=ink)
-fig.text(.04, .862, "25 MHz simulation    /    First selection to final release    /    Sensor replies after 20 ns", fontsize=13, color=ink)
+fig.text(.04, .925, "What one extra clock costs across 64 attempts", fontsize=20, weight="bold", color=ink)
+fig.text(.04, .862, "25 MHz   /   PIO holds through the last test   /   A 20 ns reply   /   First select to final release", fontsize=12, color=ink)
 for ax, ticks, title in [(top, [0, 10, 20, 30, 40, 50], "Total time (µs)"),
                           (bottom, [0, .8, 1.6, 2.4], "Time saved (µs)")]:
     ax.spines[:].set_visible(False)
