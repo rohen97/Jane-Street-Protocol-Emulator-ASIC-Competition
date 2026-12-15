@@ -19,6 +19,12 @@ The repository descends from Tiny Tapeout's Apache-2.0 IHP Verilog template. I r
 | [Foxglove](https://boardrepo.com/greatfet-hardware/foxglove), [Tiny Tapeout Audio Pmod](https://boardrepo.com/michaelbell/tt-audio-pmod), [official Pmod library](https://github.com/TinyTapeout/kicad-tinytapeout-pmod-lib/tree/9ee6345a6153ca20004fca47eec910166af836d7) and [demo-board firmware](https://github.com/TinyTapeout/tt-micropython-firmware/tree/15ba5ced7aae7746ea2f9004cb412109c9fe9c83) | Board-level references for voltage translation, connector layout and eventual bring-up. |
 | [OpenRPDK28 snapshot](https://github.com/RIOSLaboratory/OpenRPDK28/tree/9e5c095030b96bbafb24ae83ae09a92e6b8578af) | Educational reference for interpreting process-specific models and layout layers. My fabrication target is IHP CMOS5L. |
 
+## What changed in the dual design
+
+I used the [AS5040 timing and data format](https://www.mouser.com/datasheet/2/588/AS5040_DS000374_4_00-2066720.pdf#page=18) to model an encoder word, including status and parity. I made up the separate SPI command set for injecting a fault on demand. I used [NXP UM10204](https://www.nxp.com/docs/en/user-guide/UM10204.pdf) for I²C START and STOP, acknowledgement, open-drain behaviour, clock stretching and the timing minima. [My I²C programs and limits](i2c.md) cover a defined subset.
+
+The board examples and research informed my tests and division of work. The two-lane Verilog, instruction encoding, program generators, schedule search, test fixtures and trace decoders are implemented here. I did not incorporate a board layout, copy an RP2040 hardware block or use the 28 nm process files to manufacture this design. I use the IHP digital cell models for functional gate tests and Tiny Tapeout's flow for layout.
+
 ## Research behind the experiments
 
 - **Can I decode a sensor using only timestamps?** I used [Microchip DS70005145B, pp. 8–10](https://ww1.microchip.com/downloads/aemDocuments/documents/OTH/ProductDocuments/ReferenceManuals/70005145b.pdf#page=8) for falling-edge timing, the CRC rule and the numerical reference table in the test. My host tool uses polynomial division. My design choices were the output read strobe, timed suppression of repeated level matches and the alignment and interval bounds for the [calibrated capture](sent.md).
@@ -45,5 +51,9 @@ The repository descends from Tiny Tapeout's Apache-2.0 IHP Verilog template. I r
 | [Independent receiver timing](sent.md) | I used a 640 ns clock, automatic retry and the sync interval to decode a range of sender speeds. | [Independent stimulus](../test/sent_clock.v) and [observed stamps](verification/e951ff3/sent_clock.csv) |
 
 The [competition write-up](../README.md) connects the measurements to the design decisions. The review of Arnold, RP2350 sensor interfacing and PIO controller blocks followed the physical build. It informed the software experiments and comparison criteria. [Research review](../README.md#what-the-research-changed)
+
+## V2 implementation record
+
+I added [two independent engines](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/commit/b55303e) and [their programs, pin tests and formal checks](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/commit/6b5324d). My [design journal](evolution.md) explains the observations behind each change. I retained the earlier releases so the evidence for one layout cannot be mistaken for a result on another.
 
 I used Codex for research, design exploration, RTL, host code, tests, debugging, running the tools, figures and writing.

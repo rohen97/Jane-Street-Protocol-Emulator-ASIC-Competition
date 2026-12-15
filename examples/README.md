@@ -1,5 +1,20 @@
 # Assemble and run the examples
 
+## Start with a live V2 sensor
+
+With Python 3.10+, Icarus Verilog and a POSIX shell, run from the repository root.
+
+```sh
+python3 -B test/v2_reactive.py
+python3 -B tools/assemble_v2.py --host examples/v2/responder.asm examples/v2/trigger.asm
+```
+
+The first command simulates an external SPI controller sending seven requests after one start. The second prints all 191 UI bytes needed to load those programs and start both engines, including a final idle byte. [Responder source](v2/responder.asm) · [Trigger source](v2/trigger.asm) · [Other instruction examples](v2/probe.asm) · [Loader and instructions](../docs/isa-v2.md)
+
+To try changing roles, run `python3 -B test/v2_paired.py`. To see a register read across two engines, use `python3 -B test/v2_i2c.py`. The [encoder](../docs/paired.md) and [I²C](../docs/i2c.md) walkthroughs explain the wiring and what is still needed on a board.
+
+## Revisit the byte engine
+
 For the full [competition demonstration](../README.md#reproduce-the-results), run `sh examples/review.sh`. For the shorter introduction below, start at the repository root with Python 3.10+, Icarus Verilog and a POSIX shell (Linux or WSL). The script assembles each source, clocks the bytes into the RTL through the host pins and checks the resulting waveform or verdict.
 
 ```sh

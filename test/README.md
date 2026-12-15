@@ -2,9 +2,25 @@
 
 Start at the repository root. The [latest physical results](../docs/physical-results.md) link the routed layout, all three extracted timing reports and the gate simulation log.
 
+## Check V2 at the pins
+
+I run `sh examples/review.sh` with Python 3.10+ and Icarus Verilog from the repository root. For faster debugging run individual commands below. These tests use the chip interface. My reference schedules and bus decoders do not read internal RTL state.
+
+| Run with `python3 -B` | What it checks |
+|---|---|
+| [test/v2_assembler.py](v2_assembler.py) | Byte stream, labels, encoding, invalid operands and agreement with the sensor generator |
+| [test/v2_paired.py](v2_paired.py) | 68 scenarios compared with the [archived pin changes](../docs/verification/v2/paired.txt), including roles, direction, skew and simultaneous protocols |
+| [test/v2_reactive.py](v2_reactive.py) | Seven live requests, signal races, deadlines, branches, program loading and bounded retry |
+| [test/v2_buffered.py](v2_buffered.py) | Nine records for each of 1,088 complete SENT frames without intermediate host commands |
+| [test/v2_i2c.py](v2_i2c.py) | Independent clock and data checks, refusal, timeout and register reads. Add `--csv /tmp/i2c.csv` to compare against [this table](../docs/verification/v2/i2c.csv). |
+| [test/v2_stress.py](v2_stress.py) | 128 seeded trials and 16-bit rollover. Change the trials with `--seed 1 --cases 1000`. |
+| [test/prove_v2.py](prove_v2.py) | Yosys safety and transition proofs, plus a deliberately broken final-sample control. [Assumptions](../docs/v2-proof.md) |
+
+For the five V2 pin tests, append the IHP UDP model, standard-cell model and routed Verilog netlist in that order. Use the Tiny Tapeout Icarus 13 package. The [V2 replay workflow](../.github/workflows/v2-gates.yaml) checks the physical source against the tested commit before running the simulations. For the routed SENT replay I select `--subset`, covering three sensor periods and all four phases. The full 1,088-frame RTL test runs separately.
+
 ## Check electrical limits without rebuilding
 
-The timing check needs only Python 3 and the archived metrics. Run it on the current layout first.
+The timing check needs only Python 3 and the archived metrics. This first example uses the original V1 layout.
 
 ```sh
 python3 test/check_timing.py docs/verification/e951ff3/metrics.csv
@@ -45,7 +61,7 @@ The [sweep](deadline_sweep.v) checks 2,144 decisions against independently calcu
 
 ## Repeat on the actual gate netlist
 
-The [handshake workflow](../.github/workflows/handshake.yaml) downloads the pinned release, checks its SHA-256 and the IHP model hashes, then compares RTL, routed gates and emulated PIO. It also checks the generated programs and the 128-case seeded replay. The saved [trace](../docs/verification/e951ff3/replay.txt) includes an independent recording of chip-select edges for the fourth reply.
+With no V2 run ID supplied, the [handshake workflow](../.github/workflows/handshake.yaml) downloads the pinned release, checks its SHA-256 and the IHP model hashes, then compares RTL, routed gates and emulated PIO. It also checks the generated programs and the 128-case seeded replay. The saved [trace](../docs/verification/e951ff3/replay.txt) includes an independent recording of chip-select edges for the fourth reply.
 
 For local gate tests, set `PDK_ROOT` to the directory containing the matching `ihp-sg13cmos5l` installation. Copy `tt_submission/tt_um_rohen_engine.v` from the archive to `test/gate_level_netlist.v`. From `test/`, run the following commands with Icarus 13.
 
@@ -74,6 +90,6 @@ The [release workflow](../.github/workflows/handshake.yaml) checks SHA-256 diges
 
 ## Check the RTL cleanup
 
-From the repository root, run `sh test/prove_refactor.sh` with Git history and Yosys. It compares the working RTL against the source for `d241c84`. The proof maps both program memories to registers, models asynchronous resets at clock edges, and checks that matching state and shared inputs preserve equivalence. Yosys 0.52 proved all 176 comparison points for `e951ff3`. This two-state proof assumes matching initial state. The gate tests separately exercise unknown startup values and reset with the clock stopped.
+From the repository root, run `sh test/prove_refactor.sh` with Git history and Yosys. It compares the original byte engine in the working RTL against `d241c84` under identical inputs. I omit the two constant-zero UIO outputs now owned by the wrapper. Yosys proved all 175 remaining comparison points. This check excludes the dual-mode selector and both new pin engines. The proof maps both program memories to registers, models asynchronous resets at clock edges, and checks that matching state and shared inputs preserve equivalence. Yosys 0.52 proved all 176 comparison points for `e951ff3`. This two-state proof assumes matching initial state. The gate tests separately exercise unknown startup values and reset with the clock stopped.
 
 The separate `python3 test/prove_counter_change.py` command requires Yosys and a checkout with Git history. It checks the historical duration-counter edit between `dd60524` and `4d55f9b`. It does not establish equivalence of a routed netlist.
