@@ -89,4 +89,4 @@ python3 -B tools/plot_v2.py
 
 The [paired checker](../test/v2_paired.py) verifies the expected behavior and compares every recorded line with the archive. To inspect a fresh run separately, add `--trace /tmp/paired.txt`. For functional gate simulation, append the cell model files and netlist to either test command. Adding `--subset` to the [SENT checker](../test/v2_buffered.py) selects 12 frames at three tick lengths and all four phases.
 
-I repeated the 68 cases and the 12-frame subset on the synthesized cell model. The pin traces and event records matched, and all 108 SENT timestamps passed. This check uses functional gates without annotated routing delay.
+I repeated the 68 cases and the 12-frame subset on the synthesized cell model. The pin traces and event records matched, and all 108 SENT timestamps passed. This check uses functional gates without annotated routing delay. I subsequently replayed [all 68 paired cases](verification/174e84d/pin-tests.txt) and [all 1,088 frames](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49626883113) on the revised routed gate model. The full replay checked 9,792 timestamps.

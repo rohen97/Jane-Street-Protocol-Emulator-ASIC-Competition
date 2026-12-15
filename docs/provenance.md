@@ -56,4 +56,6 @@ The [competition write-up](../README.md) connects the measurements to the design
 
 I added [two independent engines](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/commit/b55303e) and [their programs, pin tests and formal checks](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/commit/6b5324d). My [design journal](evolution.md) explains the observations behind each change. I retained the earlier releases so the evidence for one layout cannot be mistaken for a result on another.
 
+The first V2 layout exposed a different fanout problem from V1. I changed [the physical configuration](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/commit/174e84d) and kept the RTL fixed. The [route comparison](physical-results.md#what-the-extra-area-bought) uses measured lengths from both flow archives. The [gate tests](verification/174e84d/pin-tests.txt) identify the netlist by its SHA-256 digest.
+
 I used Codex for research, design exploration, RTL, host code, tests, debugging, running the tools, figures and writing.

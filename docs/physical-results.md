@@ -4,6 +4,8 @@
 
 [Layout source](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/commit/174e84d) · [Physical workflow](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49608744961) · [Raw metrics](verification/174e84d/metrics.csv) · [Clock tree](verification/174e84d/clock-loads.csv)
 
+**The revised layout passed [all ten Tiny Tapeout prechecks](verification/174e84d/precheck.md), [the electrical checks](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49608744961/job/152836699540), [the original gate regression](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49608744961/job/152836699367) and the V2 pin tests.** The optional public viewer stayed off. I archived the original [Tiny Tapeout ZIP](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-174e84d) and [its SHA-256](verification/174e84d/SHA256SUMS). The archive identifies [174e84d](verification/174e84d/commit_id.json) as its layout source. Later changes add documentation, evidence and a longer gate replay. The RTL, physical settings and pinout are identical.
+
 I routed the **same V2 logic** again with shorter signal paths. It fits the 8×4 IHP CMOS5L floorplan at a 20 ns clock period (50 MHz). Standard cells occupy 420,407 µm² of the 1,208,170 µm² core, or **34.797%**. This is the final routed figure. The earlier 22.1% estimate came from local synthesis, before the physical flow added and resized cells.
 
 | Extracted corner | Setup slack | Hold slack | Fanout, slew and capacitance violations |
@@ -14,7 +16,19 @@ I routed the **same V2 logic** again with shorter signal paths. It fits the 8×4
 
 Setup slack tells me how much earlier the data arrived than required. Hold slack tells me how long the old data remained valid beyond its required minimum. Both need to stay positive. I checked all three sets of operating conditions. The smallest hold margin fell from +0.119 ns to +0.089 ns. I would keep watching it after any further change to placement or clock distribution.
 
-The routed metrics also report zero setup and hold violations, zero routing design-rule errors, zero layout-versus-schematic errors and zero nets violating the antenna rules. All 3,253 register clock inputs are nine buffer stages from the clock. The 536 clock buffers have at most eight loads each. The reports list 24 unannotated outputs. These are unconnected outputs on the dummy clock loads, with no signal wire to annotate.
+The [gate regression XML](verification/174e84d/gate-level-tests.xml) covers the three cocotb checks for the original engine. The workflow log also includes the deadline sweep, retry experiments, generated programs and seeded tests. The routed metrics report zero setup and hold violations, zero routing design-rule errors, zero layout-versus-schematic errors and zero nets violating the antenna rules. All 3,253 register clock inputs are nine buffer stages from the clock. The 536 clock buffers have at most eight loads each. The reports list 24 unannotated outputs. These are unconnected outputs on the dummy clock loads, with no signal wire to annotate.
+
+### Did the programs still work on the routed design?
+
+I checked the SHA-256 of the Verilog netlist in all six [pin-test logs](verification/174e84d/pin-tests.txt). Each used the same layout. I used functional simulation to check clock-by-clock behaviour and the extracted reports above to assess physical margins. No delay file was applied to the simulated pins.
+
+| Experiment | What I checked at the pins |
+|---|---|
+| [Live SPI commands](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49608744961/job/152836699806) | Seven commands after one start, three aligned fault pulses, branches, retry limits, loader faults and safe mode changes |
+| [Paired devices](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49608744961/job/152836699908) | 68 cases including both fourth replies, all four SPI modes, simultaneous UART and SPI, and pin handover |
+| [I²C](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49608744961/job/152836700002) | 34 cases. I compared the bus timing and flags with the [RTL measurements](verification/v2/i2c.csv). The additional 40 stretch positions ran on RTL only. |
+| [Seeded trials](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49608744961/job/152836699836) | 128 trials, 91,803 checked clocks including counter wrap, 31 last-sample replies and 25 last-sample triggers |
+| [Short SENT replay](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49608744961/job/152836699966) and [full replay](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49626883113) | The first 12-frame check covered the period endpoints and midpoint. I then checked all 1,088 frames and 9,792 timestamps without host commands during any frame. The short cases are included in the total. |
 
 ### What the extra area bought
 

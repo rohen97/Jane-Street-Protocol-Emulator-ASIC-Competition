@@ -4,7 +4,7 @@
 
 Jane Street ASIC Competition · IHP CMOS5L · Tiny Tapeout 8×4 · V2
 
-[Run the demo](#reproduce-the-results) · [RTL](src/project.v) · [Instructions and pins](docs/isa-v2.md) · [Assembler](tools/assemble_v2.py) · [Verification](test/README.md) · [Review guide](docs/submission.md)
+[Run the demo](#reproduce-the-results) · [RTL](src/project.v) · [Instructions and pins](docs/isa-v2.md) · [Assembler](tools/assemble_v2.py) · [Verification](test/README.md) · [Review guide](docs/submission.md) · [Verified layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-174e84d)
 
 I asked a simulated angle sensor for a reading. It ignored three requests. On the fourth, it signalled that it was ready after 80 ns. I finished recording its answer 32.72 µs after that fourth request. The angle was 341.
 
@@ -64,7 +64,7 @@ I wanted to find out which decisions were general enough to reuse. I changed the
 
 **What if the other device controls the clock?** On an I²C bus either end can keep a wire low. I made a high output release the wire and waited until I actually observed it rise. One program selected a sensor register. Only after the sensor accepted it did the other program take over and read the value. When the sensor refused, the read never began. [34 I²C cases, including a one-clock change from success to timeout](docs/i2c.md)
 
-**What if I cannot service the chip in time?** My first SENT sensor receiver needed two host reads in 1.28 µs. A frame contains eight time intervals, which need nine edges to measure. That ruled out an eight-entry log. With 16 entries I captured all nine edges before the host read anything. I replayed the same **1,088 frames** at 17 sender speeds and four starting phases. All **9,792 timestamps** matched the independent schedule. [One frame worked through by hand](docs/paired.md#why-i-needed-room-for-nine-timestamps)
+**What if I cannot service the chip in time?** My first SENT sensor receiver needed two host reads in 1.28 µs. A frame contains eight time intervals, which need nine edges to measure. That ruled out an eight-entry log. With 16 entries I captured all nine edges before the host read anything. I replayed the same **1,088 frames** at 17 sender speeds and four starting phases. All **9,792 timestamps** matched the independent schedule on both RTL and [the routed gate model](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49626883113). [One frame worked through by hand](docs/paired.md#why-i-needed-room-for-nine-timestamps)
 
 **What if both ends share the same mistake?** Connecting my two engines together was useful, but they share a clock and a design. I added independent simulated devices. I shifted the SPI clock relative to mine, checked which end drove each wire and tried all four SPI modes. An independent I²C peer exposed a clock period one cycle too short. I allowed an extra clock on the acknowledgement and data paths and ran both speeds again. [Paired and independent tests](docs/paired.md#how-i-challenged-the-model)
 
@@ -82,7 +82,7 @@ Programmable I/O, timestamps and fault injection all have precedents. **My contr
 
 ## Did it fit?
 
-Yes. The two engines and the original byte engine together occupy **34.80% of the 8×4 core** after routing. I kept the 50 MHz target.
+Yes. The two engines and the original byte engine together occupy **34.80% of the 8×4 core** after routing. I kept the 50 MHz target. The [revised layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-174e84d) passed [all ten Tiny Tapeout prechecks](docs/verification/174e84d/precheck.md), [timing at three corners](docs/physical-results.md) and [the gate-level tests](docs/verification/174e84d/pin-tests.txt).
 
 My first V2 layout passed Tiny Tapeout precheck. I still rejected it. Four drivers had too many loads after the router added protection diodes. I split long signal paths into shorter sections. All four failures disappeared, along with three slow transitions. [What I changed, what it cost and the timing margins](docs/physical-results.md)
 

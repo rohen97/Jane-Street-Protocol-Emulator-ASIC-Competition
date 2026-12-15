@@ -18,6 +18,29 @@ I run `sh examples/review.sh` with Python 3.10+ and Icarus Verilog from the repo
 
 For the five V2 pin tests, append the IHP UDP model, standard-cell model and routed Verilog netlist in that order. Use the Tiny Tapeout Icarus 13 package. The [V2 replay workflow](../.github/workflows/v2-gates.yaml) checks the physical source against the tested commit before running the simulations. For the routed SENT replay I select `--subset`, covering three sensor periods and all four phases. The full 1,088-frame RTL test runs separately. To compare every frame on routed gates, run the handshake workflow with a V2 layout run ID and the full SENT checkbox selected. This runs the buffered test without the subset argument.
 
+## Replay the dual programs from the archived layout
+
+Use the ZIP from the [V2 release](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-174e84d). Keep it in a temporary directory. I use the Tiny Tapeout Icarus 13 build and the IHP models pinned in the [replay workflow](../.github/workflows/v2-gates.yaml). From the repository root with those models installed and `PDK_ROOT` set, the following commands check the archive before simulation. Set `archive` to your downloaded file.
+
+```sh
+set -eu
+archive=/tmp/tt_submission.zip
+printf '%s  %s\n' 05197945f1bd31e905ac4831b2cf565f1eb15c8a188867b79cd37eead52b270d "$archive" | sha256sum -c -
+out=$(mktemp -d)
+unzip -q "$archive" -d "$out"
+layout="$out/tt_submission"
+cells="$PDK_ROOT/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l"
+python3 -B test/check_timing.py "$layout/stats/metrics.csv"
+python3 -B test/clock_loads.py "$layout" "$out/clock-loads.csv"
+diff -u docs/verification/174e84d/clock-loads.csv "$out/clock-loads.csv"
+for suite in paired reactive stress i2c buffered
+do
+    python3 -B "test/v2_$suite.py" "${cells}_udp.v" "${cells}_stdcell.v" "$layout/tt_um_rohen_engine.v"
+done
+```
+
+The last command in the loop runs all 1,088 frames. I use the shorter subset for a quick check. The exact release is tied to layout commit `174e84d`. The [archived outputs](../docs/verification/174e84d/pin-tests.txt) show the netlist hash, job links and results.
+
 ## Check electrical limits without rebuilding
 
 The timing check needs only Python 3 and the archived metrics. I start with the revised V2 layout.

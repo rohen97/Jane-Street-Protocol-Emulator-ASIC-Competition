@@ -1,0 +1,44 @@
+Routed V2 functional simulation
+Netlist SHA-256 589ba4eba29366bd479eaaa47dc9c4b9c9a037758a67aed228ded46409263d39
+
+v2_pin_tests / replay (reactive)
+https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49608744961/job/152836699806
+PASS seven live SPI commands after one start, three aligned trigger pulses
+PASS 14 branch checks covering six comparison modes and inversion
+PASS signal consumption, simultaneous replacement, coalescing, timeout and reset
+PASS 1, 4, 16, 17 and 64 attempts, final sample hit and log saturation
+PASS incomplete, full, oversized and recovered program loads
+PASS active exit, busy rejection, clean re-entry and byte-program retention
+
+v2_pin_tests / replay (stress)
+https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49608744961/job/152836699836
+PASS seed 20270118, 128 trials, 91803 checked clocks including rollover
+71 replies (31 final sample), 57 peer triggers (25 final sample)
+
+v2_pin_tests / replay (paired)
+https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49608744961/job/152836699908
+  reply 4   0x5560   angle=341   valid
+  reply 4   0x5561   angle=341   parity error
+  reply 4   0x5563   angle=341   valid
+  reply 4   0x5565   angle=341   valid
+  reply 4   0x5566   angle=341   field out of range
+  reply 4   0x5541   angle=341   startup incomplete
+  reply 4   0x5571   angle=341   CORDIC overflow
+  reply 4   0x5569   angle=341   linearity warning
+PASS 16 SSI transfers, 32 paired SPI exchanges and 12 independent SPI peer runs
+PASS four simultaneous SPI + UART transmit cases, pin handover, open-drain release,
+     wait boundary, log overflow, abort, deselect and reset
+
+v2_pin_tests / replay (buffered)
+https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49608744961/job/152836699966
+PASS 12 complete SENT frames, 108 timestamps, no in-frame host commands
+First frame, 16-bit timestamps 3 283 343 408 478 553 633 718 833
+
+v2_pin_tests / replay (i2c)
+https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49608744961/job/152836700002
+PASS 34 I2C cases at nominal 100 and 400 kHz, address filtering, ACK/NACK, stretch, timeout and two-lane repeated START
+
+verify_v2 / replay (buffered_all)
+https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49626883113/job/152837038742
+PASS 1088 complete SENT frames, 9792 timestamps, no in-frame host commands
+First frame, 16-bit timestamps 3 283 343 408 478 553 633 718 833
