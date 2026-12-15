@@ -30,7 +30,7 @@ def audit(path: Path, dest: Path):
                 sinks[net]["register"] += 1
             elif name.startswith("clkbuf_") and pin == "A":
                 sinks[net]["buffer"] += 1
-            elif name.startswith("clkload") and pin == "A" and "_inv_" in cell:
+            elif name.startswith("clkload") and pin == "A" and ("_inv_" in cell or "_buf_" in cell):
                 sinks[net]["dummy"] += 1
             else:
                 raise ValueError(f"Unexpected load {name}.{pin} on {net}")

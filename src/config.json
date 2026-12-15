@@ -22,6 +22,13 @@
   "//": "Space clock repeaters in microns to split the 16-way root fanout.",
   "CTS_DISTANCE_BETWEEN_BUFFERS": 40,
 
+  "//": "Break long signal routes before antenna repair adds loads to full buffers.",
+  "DESIGN_REPAIR_MAX_WIRE_LENGTH": 150,
+  "DESIGN_REPAIR_MAX_SLEW_PCT": 35,
+  "RUN_POST_GRT_DESIGN_REPAIR": true,
+  "GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH": 150,
+  "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 30,
+
   "//": "Hold slack margin - Increase them in case you are getting hold violations.",
   "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
   "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.05,
