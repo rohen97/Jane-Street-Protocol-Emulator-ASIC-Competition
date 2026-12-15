@@ -2,11 +2,17 @@ name: Pin tests on the V2 layout
 on:
   workflow_call:
     inputs:
+      full_sent:
+        type: boolean
+        default: false
       layout_run:
         required: true
         type: string
   workflow_dispatch:
     inputs:
+      full_sent:
+        type: boolean
+        default: false
       layout_run:
         description: GDS workflow run number (numeric Actions run ID)
         required: true
@@ -19,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [paired, reactive, buffered, i2c, stress]
+        suite: ${{ fromJSON(inputs.full_sent && '["buffered_all"]' || '["paired", "reactive", "buffered", "i2c", "stress"]') }}
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
@@ -64,6 +70,7 @@ jobs:
             paired) args=(--jobs 2) ;;
             i2c) args=(--csv "$RUNNER_TEMP/observed.csv") ;;
             buffered) args=(--subset) ;;
+            buffered_all) SUITE=buffered ;;
           esac
           python3 -B "test/v2_$SUITE.py" "${args[@]}" "$RUNNER_TEMP/udp.v" "$RUNNER_TEMP/stdcell.v" "$netlist"
           if [[ "$SUITE" == i2c ]]; then

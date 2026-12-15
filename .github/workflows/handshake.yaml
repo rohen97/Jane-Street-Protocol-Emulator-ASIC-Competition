@@ -6,6 +6,10 @@ on:
         description: Optional V2 GDS run ID. Leave empty to replay V1.
         type: string
         default: ''
+      full_sent:
+        description: With a V2 run ID, run only the extended 1088-frame SENT replay.
+        type: boolean
+        default: false
 permissions:
   actions: read
   contents: read
@@ -15,6 +19,7 @@ jobs:
     uses: ./.github/workflows/v2-gates.yaml
     with:
       layout_run: ${{ inputs.layout_run }}
+      full_sent: ${{ inputs.full_sent }}
   compare:
     if: inputs.layout_run == ''
     runs-on: ubuntu-26.04

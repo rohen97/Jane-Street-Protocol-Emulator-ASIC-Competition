@@ -16,7 +16,7 @@ I run `sh examples/review.sh` with Python 3.10+ and Icarus Verilog from the repo
 | [test/v2_stress.py](v2_stress.py) | 128 seeded trials and 16-bit rollover. Change the trials with `--seed 1 --cases 1000`. |
 | [test/prove_v2.py](prove_v2.py) | Yosys safety and transition proofs, plus a deliberately broken final-sample control. [Assumptions](../docs/v2-proof.md) |
 
-For the five V2 pin tests, append the IHP UDP model, standard-cell model and routed Verilog netlist in that order. Use the Tiny Tapeout Icarus 13 package. The [V2 replay workflow](../.github/workflows/v2-gates.yaml) checks the physical source against the tested commit before running the simulations. For the routed SENT replay I select `--subset`, covering three sensor periods and all four phases. The full 1,088-frame RTL test runs separately.
+For the five V2 pin tests, append the IHP UDP model, standard-cell model and routed Verilog netlist in that order. Use the Tiny Tapeout Icarus 13 package. The [V2 replay workflow](../.github/workflows/v2-gates.yaml) checks the physical source against the tested commit before running the simulations. For the routed SENT replay I select `--subset`, covering three sensor periods and all four phases. The full 1,088-frame RTL test runs separately. To compare every frame on routed gates, run the handshake workflow with a V2 layout run ID and the full SENT checkbox selected. This runs the buffered test without the subset argument.
 
 ## Check electrical limits without rebuilding
 
