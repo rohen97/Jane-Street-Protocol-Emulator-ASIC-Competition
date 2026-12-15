@@ -65,12 +65,15 @@ I checked [34 RTL cases](verification/v2/i2c.csv), half at each speed. I paired 
 | 100 kHz | 4,344 clocks | 4,345 clocks |
 | 400 kHz | 4,164 clocks | 4,165 clocks |
 
+I also ran 40 separate RTL cases, moving a 350-clock stretch along the message. I tested each position after edges 9 through 18, at both speeds, in both directions. Alternating the data bits in `0xAA` forces successive changes. On reads I left 13 or five chip clocks of setup time before the data or final NACK was sampled. The last stretch delays STOP. This follows the same test fixture through different parts of the message.
+
 ## Reproduce the experiment
 
 From the repository root with Python 3.10+ and Icarus Verilog, run
 
 ```sh
 python3 -B test/v2_i2c.py --csv i2c.csv
+python3 -B test/v2_i2c.py --stretch-sweep
 python3 -B tools/v2_i2c.py pointer 0x52 0x37 --khz 400 > lane-a.hex
 python3 -B tools/v2_i2c.py triggered-read 0x52 --khz 400 > lane-b.hex
 python3 -B tools/v2_i2c.py target 0x52 0x8d --stretch 320 > target.hex

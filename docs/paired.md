@@ -4,7 +4,7 @@
 
 My first chip could tell me whether a sensor answered. A broken sensor can pass that test. I wanted to reproduce two exchanges with identical response times, change just one bit and see whether I could tell them apart.
 
-I loaded one program to request an angle and another to imitate an encoder. I connected their pins in the simulator, started both together and left the host idle. In each run the encoder ignored three requests. On the fourth it answered after **80 ns**. The controller read the 16-bit word and the host inspected it after both programs stopped.
+I loaded one program to request an angle and another to imitate an encoder. I connected their pins in the simulator, started both together and left the host idle. In each run the encoder ignored three requests. On the fourth it signalled presence after **80 ns**. The controller logged the 16-bit word **32.72 µs** after selection and the host inspected it after both programs stopped.
 
 ![Three unanswered selections, then two fourth-reply waveforms. The only changed bit is parity.](figures/v2-fourth.png)
 

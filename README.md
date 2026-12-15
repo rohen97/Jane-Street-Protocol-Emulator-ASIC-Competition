@@ -6,11 +6,13 @@ Jane Street ASIC Competition · IHP CMOS5L · Tiny Tapeout 8×4 · V2
 
 [Run the demo](#reproduce-the-results) · [RTL](src/project.v) · [Instructions and pins](docs/isa-v2.md) · [Assembler](tools/assemble_v2.py) · [Verification](test/README.md) · [Review guide](docs/submission.md)
 
-I asked a simulated angle sensor for a reading. It ignored three requests, answered the fourth in 80 ns and reported 341. I ran the test again. Three misses, 80 ns, 341.
+I asked a simulated angle sensor for a reading. It ignored three requests. On the fourth, it signalled that it was ready after 80 ns. I finished recording its answer 32.72 µs after that fourth request. The angle was 341.
+
+I ran the test again. Same three misses. Same timing. Same angle.
 
 **I accepted the first reading and rejected the second.**
 
-The difference was the last bit on the wire. It checks whether the word contains an even number of ones. I had deliberately flipped that bit. A test that checked only the response time or the angle would have accepted both readings.
+The difference was the last bit on the wire. My host software checks that the complete word contains an even number of ones. I had deliberately flipped that bit. A test that checked only the response time or the angle would have accepted both readings.
 
 I built a chip that can play either side of that conversation. I can make a sensor misbehave on cue, see how a controller reacts and recover the sequence of events afterwards. To try another protocol I load another program.
 
@@ -88,7 +90,7 @@ sh examples/review.sh
 
 This runs all nine demonstrations on RTL without a board. To start with just the seven-command experiment, run `python3 -B test/v2_reactive.py`. The [example guide](examples/README.md) shows how to assemble the programs.
 
-[Passing RTL and formal checks](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49588184549) · [V2 physical build](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49585105050) · [Results and scope](docs/physical-results.md)
+[Passing RTL and formal checks](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/undefined) · [V2 physical build](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49585105050) · [Results and scope](docs/physical-results.md)
 
 ## What I would improve next
 

@@ -22,6 +22,9 @@ jobs:
       - name: Run the complete README demonstration
         run: sh examples/review.sh
 
+      - name: Stretch each data and acknowledgement clock
+        run: python3 -B test/v2_i2c.py --stretch-sweep
+
       - name: Sweep bounded wait deadlines
         run: |
           iverilog -g2012 -s deadline_sweep -o "$RUNNER_TEMP/deadlines" src/project.v test/deadline_sweep.v

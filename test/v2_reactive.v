@@ -245,6 +245,39 @@ module v2_reactive;
         end
     endtask
 
+    task check_modes;
+        begin
+            peer=0;
+            send(64); word(24'h11100f);
+            send(65); word(24'h11100f);
+            start; tick;
+            if (oe!==8'h11 || (data & oe)!==8'h11) $fatal(1,"missing dual output");
+            send(8'h4f);
+            if (oe!==0 || status!==1) $fatal(1,"leave must release both lanes");
+
+            // Run two LOW cycles followed by HALT on the legacy byte engine.
+            peer=1; send(8'h10);
+            peer=8'hc0; send(8'h11);
+            peer=0; send(8'h20);
+            repeat(2) begin
+                send(8'h4e);
+                if (oe!==0 || status!==2) $fatal(1,"mode switch during byte program");
+            end
+            send(8'h4e);
+            if (status!==1) $fatal(1,"mode changed on HALT edge");
+            send(8'h4e);
+            if (status!==8'ha0) $fatal(1,"idle entry refused");
+            start; tick;
+            if (oe!==0 || status!==8'ha0) $fatal(1,"stale dual banks after re-entry");
+            check_bank(0,0); check_bank(1,0);
+            send(8'h4f); send(8'h20); send(0);
+            if (status!==2) $fatal(1,"lost original byte program");
+            repeat(2) tick;
+            if (status!==1) $fatal(1,"byte replay did not halt");
+            $display("PASS modes");
+        end
+    endtask
+
     integer file_id, bank_id, size, i;
     reg [23:0] instruction;
     initial begin
@@ -276,6 +309,7 @@ module v2_reactive;
         check_branches;
         check_budgets;
         check_loader;
+        check_modes;
         $finish;
     end
 endmodule

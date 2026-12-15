@@ -78,6 +78,17 @@ def cases(subset):
             yield Trial(speed, PEER_TARGET, "read", 0xAB, stretch=last + 1)
 
 
+def stretch_sweep():
+    # 0xAA alternates bits and releases its last zero for a NACK. Exercise
+    # the low period before each data bit, the ACK/NACK and the STOP.
+    for speed in (100, 400):
+        setup = 13 if speed == 100 else 5
+        for op in ("read", "write"):
+            for edge in range(9, 19):
+                yield Trial(speed, PEER_TARGET, op, 0xAA, stretch=350, stretch_after=edge,
+                            late_setup=setup if op == "read" and edge < 18 else 0)
+
+
 def write_cases(path, trials):
     with path.open("w", encoding="ascii") as f:
         for i, trial in enumerate(trials):
@@ -242,10 +253,12 @@ def check_results(log, trials):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sources", type=Path, nargs="*", help="optional cell models and netlist")
-    parser.add_argument("--subset", action="store_true", help="shorter gate run")
+    suite = parser.add_mutually_exclusive_group()
+    suite.add_argument("--stretch-sweep", action="store_true", help="40 data-phase stretch cases")
+    suite.add_argument("--subset", action="store_true", help="shorter gate run")
     parser.add_argument("--csv", type=Path, help="write timing and final lane statuses")
     args = parser.parse_args()
-    trials = list(cases(args.subset))
+    trials = list(stretch_sweep() if args.stretch_sweep else cases(args.subset))
     with TemporaryDirectory() as directory:
         work = Path(directory)
         write_cases(work / "i2c.txt", trials)
@@ -257,5 +270,8 @@ if __name__ == "__main__":
                              "stretch_after_edge", "late_data_setup_ticks",
                              "min_low_ticks", "min_high_ticks", "max_low_ticks", "flags_A", "flags_B"])
             writer.writerows(results)
-    print(f"PASS {len(results)} I2C cases at 100 and 400 kHz, address filtering, ACK/NACK, "
-          "stretch, timeout and two-lane repeated START")
+    if args.stretch_sweep:
+        print(f"PASS {len(results)} clock stretches after edges 9 through 18 in both directions")
+    else:
+        print(f"PASS {len(results)} I2C cases at nominal 100 and 400 kHz, address filtering, ACK/NACK, "
+              "stretch, timeout and two-lane repeated START")
