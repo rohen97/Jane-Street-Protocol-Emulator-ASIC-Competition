@@ -1,11 +1,327 @@
-// A 16-word sequencer. Each instruction drives a pin, waits for a level or halts.
-// Host commands and the timestamp read protocol are documented in docs/info.md.
+// V2. See docs/info.md for the complete pin protocol.
+// The existing bytecode engine is selected on reset. In dual mode the host
+// loads on UI alone, leaving all eight UIO wires available to the programs.
 module tt_um_rohen_engine (
     input  [7:0] ui_in,
     input  [7:0] uio_in,
     output [7:0] uo_out,
     output [7:0] uio_out,
     output [7:0] uio_oe,
+    input ena, clk, rst_n
+);
+    reg dual;
+    wire [7:0] legacy_status;
+    rohen_byte_engine original(
+        .clk(clk), .rst_n(rst_n), .ena(ena && !dual),
+        .ui_in(ui_in), .uio_in(uio_in), .uo_out(legacy_status)
+    );
+
+    wire [1:0] busy, full, signal_peer;
+    wire idle = ~|busy;
+    wire active = dual && ena;
+    wire leave = ui_in == 8'h4f;
+    wire abort_run = ui_in == 8'h4b || leave;
+    reg [15:0] ticks;
+    reg [2:0] digit;
+    reg [19:0] prefix;
+    reg bank, loading;
+    reg [1:0] invalid;
+    reg [5:0] selection;
+    wire [39:0] entry [0:1];
+    wire [7:0] flags [0:1];
+
+    wire [1:0] partial = digit == 0 ? 2'b00 : (bank ? 2'b10 : 2'b01);
+    wire [1:0] blocked = invalid | partial;
+    wire start = active && idle && ui_in == 8'h4a && blocked == 0;
+    wire select_bank = idle && ui_in[7:1] == 7'h20;
+    wire nibble = idle && ui_in[7:4] == 5;
+    wire commit_word = active && nibble && loading && digit == 5;
+    wire [23:0] word = {prefix,ui_in[3:0]};
+
+    // A truncated or oversized image cannot be executed. Selecting a bank
+    // again invalidates its old contents and clears its loader error.
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            dual <= 0;
+            ticks <= 0;
+            digit <= 0;
+            bank <= 0;
+            loading <= 0;
+            invalid <= 0;
+            selection <= 0;
+            prefix <= 0;
+        end else if (!ena || leave) begin
+            dual <= 0;
+            digit <= 0;
+            loading <= 0;
+            invalid <= 0;
+        end else if (!dual) begin
+            if (ui_in == 8'h4e && !legacy_status[1])
+                dual <= 1;
+        end else begin
+            if (start) begin
+                ticks <= 0;
+                loading <= 0;
+            end else if (!idle) begin
+                ticks <= ticks + 1'b1;
+            end
+            if (select_bank) begin
+                invalid <= blocked & (ui_in[0] ? 2'b01 : 2'b10);
+                bank <= ui_in[0];
+                digit <= 0;
+                loading <= 1;
+            end else if (nibble) begin
+                if (!loading || full[bank]) begin
+                    invalid[bank] <= 1;
+                end else begin
+                    prefix <= {prefix[15:0],ui_in[3:0]};
+                    digit <= digit == 5 ? 0 : digit + 1'b1;
+                end
+            end
+            if (ui_in[7:6] == 2'b10)
+                selection <= ui_in[5:0];
+        end
+    end
+
+    genvar lane;
+    generate for (lane = 0; lane < 2; lane = lane + 1) begin: ports
+        rohen_pin_engine machine(
+            .clk(clk), .rst_n(rst_n), .active(active), .abort_run(abort_run),
+            .load_reset(select_bank && ui_in[0] == lane),
+            .write(commit_word && bank == lane), .full(full[lane]),
+            .word(word), .ticks(ticks), .start(start), .busy(busy[lane]),
+            .notify_peer(signal_peer[lane]), .from_peer(signal_peer[1-lane]),
+            .pads(uio_in[lane*4+:4]), .drive(uio_out[lane*4+:4]),
+            .oe(uio_oe[lane*4+:4]), .index(selection[4:0]),
+            .entry(entry[lane]), .flags(flags[lane]));
+    end endgenerate
+
+    wire [39:0] selected = selection[5] ? entry[1] : entry[0];
+    reg [7:0] readback;
+    always @* begin
+        case (ui_in)
+            8'hc0: readback = selected[7:0];
+            8'hc1: readback = selected[15:8];
+            8'hc2: readback = selected[23:16];
+            8'hc3: readback = selected[31:24];
+            8'hc4: readback = selected[39:32];
+            8'hc5: readback = selection[5] ? flags[1] : flags[0];
+            8'hc6: readback = {6'b0,blocked};
+            default: readback = {6'b101000,busy};
+        endcase
+    end
+    assign uo_out = dual ? readback : legacy_status;
+endmodule
+
+// One program bank, one four-pin group and one append-only event log.
+// The two lanes have independent write ports but use the same timebase.
+module rohen_pin_engine (
+    input clk, rst_n, active, abort_run, start,
+    input load_reset, write, from_peer,
+    input [23:0] word,
+    input [15:0] ticks,
+    input [3:0] pads,
+    input [4:0] index,
+    output full, notify_peer,
+    output reg busy,
+    output reg [3:0] drive,
+    output [3:0] oe,
+    output [39:0] entry,
+    output [7:0] flags
+);
+    localparam [3:0] STOP=0, DRIVE=1, WAIT_STOP=2, WAIT_RETRY=3, LOAD=4,
+                     OUT_BIT=5, IN_BIT=6, COUNT=7, NEXT=8, MARK=9, CAPTURE=10,
+                     BRANCH=11, SIGNAL=12, WAIT_EVENT=13, CONFIGURE=14, UPDATE=15;
+    reg [23:0] ram [0:31];
+    reg [39:0] events [0:15];
+    reg [5:0] length, pc;
+    reg [4:0] used;
+    reg [3:0] meta, sample, enables, open_drain;
+    reg [11:0] elapsed;
+    reg [7:0] event_hi, repeats;
+    reg [5:0] retry_limit, misses;
+    reg [15:0] tx, rx;
+    reg overflow, fault, pending;
+
+    wire [23:0] ins = pc < length ? ram[pc[4:0]] : 24'h0;
+    wire [3:0] op = ins[23:20];
+    wire [3:0] mask = ins[19:16];
+    wire [3:0] levels = ins[15:12];
+    wire [1:0] pin = ins[11:10];
+    wire transfer = op == IN_BIT || op == OUT_BIT;
+    wire [11:0] final_tick = transfer ? {2'b00,ins[9:0]} :
+                             op == UPDATE ? {4'b0,ins[7:0]} : ins[11:0];
+    wire last = elapsed == final_tick && (op != WAIT_EVENT || event_hi == ins[19:12]);
+    wire waiting = op == WAIT_STOP || op == WAIT_RETRY || op == WAIT_EVENT;
+    wire hit = op == WAIT_EVENT ? pending : ((sample ^ levels) & mask) == 0;
+    wire timeout_now = waiting && !hit && last;
+    wire restart = op == WAIT_RETRY && misses < retry_limit;
+    wire log_event = active && busy && !abort_run && (timeout_now || op == MARK);
+    wire [7:0] tag = !timeout_now ? ins[7:0] : restart ? 8'hff : 8'hfe;
+
+    // A trigger is a sticky flag. Multiple signals coalesce until consumed.
+    assign notify_peer = busy && op == SIGNAL;
+    assign full = length[5];
+    assign entry = index < used ? events[index[3:0]] : 40'h0;
+    assign flags = {overflow,fault,1'b0,used};
+    assign oe = active && busy ? enables : 4'b0;
+
+    // Branch on a byte, the least significant bit, a seven-bit address,
+    // the most significant bit, a constant, or the last two input bits.
+    wire [7:0] difference = rx[7:0] ^ ins[12:5];
+    reg equal;
+    always @* begin
+        case (ins[18:16])
+            0: equal = difference == 0;
+            1: equal = !difference[0];
+            2: equal = difference[7:1] == 0;
+            3: equal = !difference[7];
+            4: equal = 1;
+            5: equal = difference[1:0] == 0;
+            default: equal = 0;
+        endcase
+    end
+
+    // Register both the output values and directions. In open-drain mode
+    // a requested high releases the wire. UPDATE preserves selected pins.
+    wire [3:0] keep = op == UPDATE ? ins[11:8] : 4'b0;
+    reg [3:0] requested;
+    always @* begin
+        requested = levels;
+        if (op == OUT_BIT) requested[pin] = tx[15];
+    end
+    wire [3:0] next_enable = mask & ~(open_drain & requested);
+    wire [3:0] next_drive = requested & ~open_drain;
+
+    // Only counters and control need reset. Unwritten entries are invisible.
+    always @(posedge clk) begin
+        if (write && !full) ram[length[4:0]] <= word;
+        if (log_event && !used[4]) events[used[3:0]] <= {ticks,tag,rx};
+    end
+
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            meta <= 0;
+            sample <= 0;
+            length <= 0;
+            used <= 0;
+            fault <= 0;
+            overflow <= 0;
+            busy <= 0;
+            enables <= 0;
+            drive <= 0;
+            pc <= 0;
+            elapsed <= 0;
+            event_hi <= 0;
+            repeats <= 0;
+            tx <= 0;
+            rx <= 0;
+            pending <= 0;
+            open_drain <= 0;
+            misses <= 0;
+            retry_limit <= 63;
+        end else if (!active) begin
+            length <= 0;
+            used <= 0;
+            busy <= 0;
+            enables <= 0;
+            meta <= 0;
+            sample <= 0;
+            overflow <= 0;
+            fault <= 0;
+            pending <= 0;
+        end else begin
+            meta <= pads;
+            sample <= meta;
+            if (load_reset) length <= 0;
+            else if (write && !full) length <= length + 1'b1;
+            if (abort_run) begin
+                busy <= 0;
+                enables <= 0;
+                pending <= 0;
+            end else if (start) begin
+                used <= 0;
+                fault <= 0;
+                overflow <= 0;
+                busy <= length != 0;
+                enables <= 0;
+                drive <= 0;
+                pc <= 0;
+                elapsed <= 0;
+                event_hi <= 0;
+                repeats <= 0;
+                tx <= 0;
+                rx <= 0;
+                pending <= 0;
+                open_drain <= 0;
+                misses <= 0;
+                retry_limit <= 63;
+            end else if (busy) begin
+                if (log_event) begin
+                    if (!used[4]) used <= used + 1'b1;
+                    else overflow <= 1;
+                end
+                // A new signal takes priority over consuming a previous one.
+                pending <= from_peer || (pending && op != WAIT_EVENT);
+                elapsed <= 0;
+                event_hi <= 0;
+                pc <= pc + 1'b1;
+                case (op)
+                    STOP: busy <= 0;
+                    DRIVE, IN_BIT, OUT_BIT, UPDATE: begin
+                        enables <= (enables & keep) | (next_enable & ~keep);
+                        drive <= (drive & keep) | (next_drive & ~keep);
+                        if (!last) begin
+                            elapsed <= elapsed + 1'b1;
+                            pc <= pc;
+                        end else if (op == IN_BIT) rx <= {rx[14:0],sample[pin]};
+                        else if (op == OUT_BIT) tx <= {tx[14:0],1'b0};
+                    end
+                    WAIT_STOP, WAIT_RETRY, WAIT_EVENT: begin
+                        if (!hit && !last) begin
+                            elapsed <= elapsed + 1'b1;
+                            event_hi <= event_hi + {7'b0,&elapsed};
+                            pc <= pc;
+                        end else if (timeout_now) begin
+                            if (restart) begin
+                                pc <= 0;
+                                misses <= misses + 1'b1;
+                            end else begin
+                                busy <= 0;
+                                fault <= 1;
+                            end
+                        end
+                    end
+                    LOAD: tx <= ins[15:0];
+                    COUNT: repeats <= ins[7:0];
+                    NEXT: if (repeats > 1) begin
+                        pc <= {1'b0,ins[4:0]};
+                        repeats <= repeats - 1'b1;
+                    end
+                    MARK, SIGNAL: begin end
+                    CAPTURE: rx <= {rx[14:0],sample[pin]};
+                    BRANCH: if (equal ^ ins[19]) pc <= {1'b0,ins[4:0]};
+                    CONFIGURE: begin
+                        if (ins[19]) retry_limit <= ins[5:0];
+                        else begin
+                            open_drain <= ins[3:0];
+                            enables <= 0;
+                            drive <= 0;
+                        end
+                    end
+                    default: busy <= 0;
+                endcase
+            end
+        end
+    end
+endmodule
+
+// A 16-word sequencer. Each instruction drives a pin, waits for a level or halts.
+// Host commands and the timestamp read protocol are documented in docs/info.md.
+module rohen_byte_engine (
+    input  [7:0] ui_in,
+    input  [7:0] uio_in,
+    output [7:0] uo_out,
     input        ena,
     input        clk,
     input        rst_n
@@ -35,8 +351,6 @@ module tt_um_rohen_engine (
     // Timestamp reads must never move chip select or obscure live status.
     wire [3:0] read_data = ui_in[7] ? (ui_in[0] ? stamp[7:4] : stamp[3:0]) : 4'h0;
     assign uo_out  = {read_data, matched, timeout_flag, running, tx};
-    assign uio_out = 8'h00;
-    assign uio_oe  = 8'h00;
 
     // Reset inhibits writes and preserves the loaded program.
     always @(posedge clk) begin

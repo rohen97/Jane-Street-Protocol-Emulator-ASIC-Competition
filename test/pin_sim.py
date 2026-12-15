@@ -14,7 +14,8 @@ def simulate(top: str, work: Path, sources: list[Path]) -> str:
     subprocess.run(["iverilog", "-g2012", "-DFUNCTIONAL", "-DSIM", "-s", top,
                     "-o", work / "sim", *sources, ROOT / f"test/{top}.v"], check=True)
     result = subprocess.run(["vvp", "sim"], cwd=work, text=True, stdout=subprocess.PIPE,
-                            timeout=480)
+                            # A routed 3,253-register model can take many minutes.
+                            timeout=7200)
     if result.returncode:
         raise RuntimeError(result.stdout[-1200:])
     return result.stdout

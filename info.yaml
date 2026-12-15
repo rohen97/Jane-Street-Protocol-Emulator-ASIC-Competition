@@ -3,7 +3,7 @@ project:
   title:        "Programmable protocol emulator"      # Project title
   author:       "rohen97"      # Your name
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  "Timed digital output and bounded input capture"      # One line description of what your project does
+  description:  "Dual programmable I/O engines with timed capture and cross-triggering"      # One line description of what your project does
   language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
   clock_hz:     50000000       # Clock frequency in Hz (or 0 if not applicable)
 
@@ -23,34 +23,34 @@ project:
 # This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
 pinout:
   # Inputs
-  ui[0]: "Address 0 / timestamp nibble select"
-  ui[1]: "Address 1"
-  ui[2]: "Address 2"
-  ui[3]: "Address 3"
-  ui[4]: "Command 0"
-  ui[5]: "Command 1"
-  ui[6]: "Command 2"
-  ui[7]: "Command 3 / timestamp select"
+  ui[0]: "Address or read select / UI0"
+  ui[1]: "Address 1 / host control 1"
+  ui[2]: "Address 2 / host control 2"
+  ui[3]: "Address 3 / host control 3"
+  ui[4]: "Command 0 / host control 4"
+  ui[5]: "Command 1 / host control 5"
+  ui[6]: "Command 2 / host control 6"
+  ui[7]: "Command or read / UI7"
 
   # Outputs
-  uo[0]: "TX / chip select"
-  uo[1]: "Running"
-  uo[2]: "Timeout"
-  uo[3]: "Matched"
-  uo[4]: "Timestamp bit 0 or 4"
-  uo[5]: "Timestamp bit 1 or 5"
-  uo[6]: "Timestamp bit 2 or 6"
-  uo[7]: "Timestamp bit 3 or 7"
+  uo[0]: "TX / chip select / readback 0"
+  uo[1]: "Running / readback 1"
+  uo[2]: "Timeout / readback 2"
+  uo[3]: "Matched / readback 3"
+  uo[4]: "Timestamp bit 0 or 4 / readback 4"
+  uo[5]: "Timestamp bit 1 or 5 / readback 5"
+  uo[6]: "Timestamp bit 2 or 6 / readback 6"
+  uo[7]: "Timestamp bit 3 or 7 / readback 7"
 
   # Bidirectional pins
-  uio[0]: "Load data 0 / trigger"
-  uio[1]: "Load data 1"
-  uio[2]: "Load data 2"
-  uio[3]: "Load data 3"
-  uio[4]: "Load data 4"
-  uio[5]: "Load data 5"
-  uio[6]: "Load data 6"
-  uio[7]: "Load data 7"
+  uio[0]: "Lane A pin 0 / load 0 / trigger"
+  uio[1]: "Lane A pin 1 / load 1"
+  uio[2]: "Lane A pin 2 / load 2"
+  uio[3]: "Lane A pin 3 / load 3"
+  uio[4]: "Lane B pin 0 / load 4"
+  uio[5]: "Lane B pin 1 / load 5"
+  uio[6]: "Lane B pin 2 / load 6"
+  uio[7]: "Lane B pin 3 / load 7"
 
 # Do not change!
 yaml_version: 6
