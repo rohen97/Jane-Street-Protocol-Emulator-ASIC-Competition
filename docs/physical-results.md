@@ -1,5 +1,29 @@
 # Physical verification of the protocol emulator
 
+## V2 revised route · 16 December 2026
+
+[Layout source](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/commit/174e84d) · [Physical workflow](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49608744961) · [Raw metrics](verification/174e84d/metrics.csv) · [Clock tree](verification/174e84d/clock-loads.csv)
+
+I routed the **same V2 logic** again with shorter signal paths. It fits the 8×4 IHP CMOS5L floorplan at a 20 ns clock period (50 MHz). Standard cells occupy 420,407 µm² of the 1,208,170 µm² core, or **34.797%**. This is the final routed figure. The earlier 22.1% estimate came from local synthesis, before the physical flow added and resized cells.
+
+| Extracted corner | Setup slack | Hold slack | Fanout, slew and capacitance violations |
+|---|---:|---:|---:|
+| [Fast, 1.32 V, −40 °C](verification/174e84d/fast-corner-checks.rpt) | +9.058 ns | +0.089 ns | 0 |
+| [Typical, 1.20 V, 25 °C](verification/174e84d/typ-corner-checks.rpt) | +7.590 ns | +0.266 ns | 0 |
+| [Slow, 1.08 V, 125 °C](verification/174e84d/slow-corner-checks.rpt) | +4.160 ns | +0.578 ns | 0 |
+
+Setup slack tells me how much earlier the data arrived than required. Hold slack tells me how long the old data remained valid beyond its required minimum. Both need to stay positive. I checked all three sets of operating conditions. The smallest hold margin fell from +0.119 ns to +0.089 ns. I would keep watching it after any further change to placement or clock distribution.
+
+The routed metrics also report zero setup and hold violations, zero routing design-rule errors, zero layout-versus-schematic errors and zero nets violating the antenna rules. All 3,253 register clock inputs are nine buffer stages from the clock. The 536 clock buffers have at most eight loads each. The reports list 24 unannotated outputs. These are unconnected outputs on the dummy clock loads, with no signal wire to annotate.
+
+### What the extra area bought
+
+A long wire can burden a small driver. A buffer takes the incoming signal and drives a shorter section of the route. I let the tools add buffers before and after global routing. That cost **2.76 percentage points** of core area. The count of routes longer than 300 µm dropped from **903 to 12**. The final netlist needed no antenna diodes, compared with 39 in the first route. The antenna checks remained enabled.
+
+![The revised layout has 12 nets over 300 micrometres, down from 903. Each line counts all nets longer than the length on the horizontal axis.](figures/v2-routing.png)
+
+I counted all nets from the two flow wire-length reports, including the clock. Splitting a connection produces several new nets, so the totals changed from 19,957 to 23,690. The display begins at 150 µm to show the long connections. [Counts at each threshold](verification/v2/route-lengths.csv) · [Recreate the graph](../tools/plot_routing.py)
+
 ## V2 first route · 16 December 2026
 
 I held back [b55303e](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49585105050) because a successful GDS build still left electrical violations. The 8×4 layout used **32.0399%** of the core, with 387,097 µm² of standard cells. It met 50 MHz setup and hold timing in all three corners. My independent [electrical check](../test/check_timing.py) rejected it.

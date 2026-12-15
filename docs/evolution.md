@@ -81,6 +81,8 @@ I had fixed a clock buffer that drove too many registers in V1. When I saw anoth
 
 I compared the connections before and after routing. A driver with eight loads had gained four protection diodes. That made twelve loads on a driver allowed eight. A separate long wire was also changing too slowly. I asked the layout tools to break long signal paths into shorter sections. The programs, 50 MHz target and final electrical limits stayed the same. [Measured lengths and failing pins](physical-results.md#why-the-first-route-failed)
 
+I measured the trade-off on the next layout. I spent another 2.76 percentage points of core area. The number of routes longer than 300 µm fell from 903 to 12. All four fanout failures and all three slow transitions disappeared. The smallest hold margin fell by about 0.030 ns, so I would check that number again after any change. [Before and after](physical-results.md#what-the-extra-area-bought)
+
 ## Where I would spend the next gates
 
 I would first test a host that pauses during two continuous SENT frames. Those require 17 edges, one more than a log holds. A second bank would allow capture to continue while the first is read. I would plot dropped frames against host delay, then compare the improvement with the extra area and clock load.

@@ -80,6 +80,12 @@ Pico de Gallo suggested testing with an independent peer. Linux's I²C fault inj
 
 Programmable I/O, timestamps and fault injection all have precedents. **My contribution is the experiment I can run with them together.** I can specify which request fails, decide on the wire how to respond, mark that transfer on another pin and read back what each side saw on a shared clock. I can change the experiment by replacing two small programs.
 
+## Did it fit?
+
+Yes. The two engines and the original byte engine together occupy **34.80% of the 8×4 core** after routing. I kept the 50 MHz target.
+
+My first V2 layout passed Tiny Tapeout precheck. I still rejected it. Four drivers had too many loads after the router added protection diodes. I split long signal paths into shorter sections. All four failures disappeared, along with three slow transitions. [What I changed, what it cost and the timing margins](docs/physical-results.md)
+
 ## Reproduce the results
 
 From the repository root, with Python 3.10+, Icarus Verilog and a POSIX shell, run
@@ -90,7 +96,7 @@ sh examples/review.sh
 
 This runs all nine demonstrations on RTL without a board. To start with just the seven-command experiment, run `python3 -B test/v2_reactive.py`. The [example guide](examples/README.md) shows how to assemble the programs.
 
-[Passing RTL and formal checks](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/undefined) · [V2 physical build](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49585105050) · [Results and scope](docs/physical-results.md)
+[Passing RTL and formal checks](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49608744848) · [V2 physical build](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49608744961) · [Results and scope](docs/physical-results.md)
 
 ## What I would improve next
 

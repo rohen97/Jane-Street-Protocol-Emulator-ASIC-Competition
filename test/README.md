@@ -20,15 +20,15 @@ For the five V2 pin tests, append the IHP UDP model, standard-cell model and rou
 
 ## Check electrical limits without rebuilding
 
-The timing check needs only Python 3 and the archived metrics. This first example uses the original V1 layout.
+The timing check needs only Python 3 and the archived metrics. I start with the revised V2 layout.
 
 ```sh
-python3 test/check_timing.py docs/verification/e951ff3/metrics.csv
+python3 test/check_timing.py docs/verification/174e84d/metrics.csv
 ```
 
 For a separate count of physical clock loads, run `python3 -B test/clock_loads.py tt_submission /tmp/clock-loads.csv` on the unpacked directory. This follows the clock tree in the routed Verilog and counts register pins, other buffers and dummy loads. The extracted reports determine the electrical verdict.
 
-For a negative control, run it on the earlier V1 layout. This command should return a nonzero exit status and identify one fanout violation at each of the fast, typical and slow corners.
+For a negative control, pass `docs/verification/b55303e/metrics.csv` instead. It should fail on four fanout violations at each corner and three slow transitions at the slow corner. I also keep the earlier V1 failure below. This command should return a nonzero exit status and identify one fanout violation at each of the fast, typical and slow corners.
 
 ```sh
 python3 test/check_timing.py docs/verification/cb3bf22/metrics.csv
