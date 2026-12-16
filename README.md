@@ -6,6 +6,8 @@ Jane Street ASIC Competition · IHP CMOS5L · Tiny Tapeout 8×4 · V2
 
 [Compare V1 and V2](#v1-and-v2-side-by-side) · [Compare tools](#how-i-compare-with-existing-tools) · [Run the demo](#reproduce-the-results) · [RTL](src/project.v) · [Instructions and pins](docs/isa-v2.md) · [Assembler](tools/assemble_v2.py) · [Verification](test/README.md) · [Review guide](docs/submission.md) · [Verified layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-174e84d)
 
+**[See the 100th request](#what-if-the-controller-gets-no-warning)** · I sent the same command 101 times. The sensor hid one bad bit in the stream. I checked whether the controller recovered.
+
 ## What does a pass hide?
 
 Imagine I test 10,000 sensors. Every one eventually returns the angle I expect. I save a spreadsheet with 10,000 green ticks. The next morning, someone asks which sensors needed four tries.
@@ -102,9 +104,25 @@ I sent two faults back to back, then requested a good reading. I also tried two 
 
 The opening angle experiment uses an encoder-style serial interface. This command experiment uses my own SPI test protocol. The real encoder does not understand these commands. Both examples run on the same hardware design.
 
+## What if the controller gets no warning?
+
+My special fault command gave the controller a clue that a real failure would never provide. I wanted to remove it. First I found a problem in my own test equipment. After four ordinary reads, the trigger had already stopped listening. I extended its wait from 4,096 to 1,048,576 clocks and added a test that makes the fifth read fail. The trigger now catches it. [Listening limits](docs/reactive.md)
+
+Then I gave the chip a different program. **Count to 100, flip the parity bit and mark that instant on a wire.** Every request is identical. The chip gets one start. A simulated controller checks what comes back and decides whether to retry.
+
+![The bad bit launches with an 80 ns trigger. Both simulations start the retry after 1.52 microseconds and sample the final clean bit after 25.02 microseconds.](docs/figures/recovery.png)
+
+On request 100 the controller saw bad parity. On request 101 it got the correct word. I also tried a controller that stayed silent. Both engines recorded a timeout, so I could tell the difference between recovery and giving up.
+
+**PIO matched the timing and used half the program bits.** What I gained with V2 was a record of both ends of the retry on the same clock as the fault. My PIO observer measured the start within one tick and returned one interval. The controller determines how quickly it retries. This experiment shows what I can learn about that decision.
+
+I traded away clock flexibility in this program. It assumes fixed bit timing and a dedicated wire for the reply. [Seven cases, the PIO programs, timing arithmetic and limits](bench/recovery/README.md) · [Reproduce the comparison](bench/recovery/README.md#reproduce)
+
 ## Could I reuse the design for another protocol?
 
 I wanted to find out which decisions were general enough to reuse. I changed the device, the clock and which end of the connection my chip played.
+
+**Can I add a protocol after layout?** I loaded a [nine-word 1-Wire program](examples/v2/presence.asm) into the same design. At 5 MHz I pulled the line low for 480 µs, released it, sampled 70 µs later and checked that the line returned high. A disconnected device, a presence pulse and a stuck wire gave three different results. I tested reset and presence only. [Timing reference](https://www.analog.com/en/resources/technical-articles/1wire-communication-through-software.html) · [Pin test](test/v2_presence.v)
 
 **What if the other device controls the clock?** On an I²C bus either end can keep a wire low. I made a high output release the wire and waited until I actually observed it rise. One program selected a sensor register. Only after the sensor accepted it did the other program take over and read the value. When the sensor refused, the read never began. [34 I²C cases, including a one-clock change from success to timeout](docs/i2c.md)
 
@@ -164,7 +182,9 @@ From the repository root, with Python 3.10+, Icarus Verilog and a POSIX shell, r
 sh examples/review.sh
 ```
 
-This runs all nine demonstrations on RTL without a board. To start with just the seven-command experiment, run `python3 -B test/v2_reactive.py`. The [example guide](examples/README.md) shows how to assemble the programs.
+For the additional fault and presence experiments run `python3 -B test/v2_recovery.py` and `python3 -B test/v2_presence.py`. [RTL and PIO run](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49721350770) · [Routed tests](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49721343824)
+
+The review script runs the original nine demonstrations on RTL without a board. To start with just the seven-command experiment, run `python3 -B test/v2_reactive.py`. The [example guide](examples/README.md) shows how to assemble the programs.
 
 [Passing RTL and formal checks](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49608744848) · [V2 physical build](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49608744961) · [Results and scope](docs/physical-results.md)
 
