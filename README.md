@@ -76,6 +76,10 @@ I wrote a small SPI test device. SPI is a clocked connection where the controlle
 
 Engine A reads the command. When it sees `A5`, it changes one bit of the reply and signals B. Both engines record the same timestamp. Two clocks later A starts sending and B raises a trigger for 80 ns. A logic analyser could use that pulse to capture the faulty transfer.
 
+![At clock 10 A begins the faulty SPI reply and B raises an 80 ns trigger. Only the last bit differs between the two words.](docs/figures/v2-trigger.png)
+
+The green trace shows when A starts driving the reply wire. The first bit is zero, so watching the data level alone could hide that moment. I use the purple pulse to mark the start of the transfer, then keep recording through the final parity bit.
+
 I sent two faults back to back, then requested a good reading. I also tried two commands only one bit away from `A5`. Exactly three pulses appeared. The host issued one start and stayed quiet through all seven exchanges. [Programs, measured timing and limits](docs/reactive.md)
 
 The opening angle experiment uses an encoder-style serial interface. This command experiment uses my own SPI test protocol. The real encoder does not understand these commands. Both examples run on the same hardware design.

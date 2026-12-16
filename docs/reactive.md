@@ -32,6 +32,12 @@ At 50 MHz one chip clock lasts 20 ns. The simulated SPI clock runs at 1 MHz. Aft
 2. For `A5`, A signals B and loads the changed reply. For the other commands, A selects the appropriate word without signalling. I added one idle instruction to the shorter path so all three decisions take the same time.
 3. On a fault, both engines record the same timestamp. Two clocks later A enables its response wire and B raises its trigger. On other commands A still starts at the same time.
 
+![At clock 10 A begins the faulty SPI reply and B raises an 80 ns trigger. Only the last bit differs between the two words.](figures/v2-trigger.png)
+
+The green trace shows when A starts driving the reply wire. The first bit is zero, so watching the data level alone could hide that moment. I use the purple pulse to mark the start of the transfer, then keep recording through the final parity bit. At 1 MHz I would allow at least 16 µs after the trigger to capture all 16 bits. The diagram uses simulation data. The lower panel compares two separate transfers.
+
+[Measured exchanges](verification/v2/trigger.txt) list the command, reply, launch offset, trigger offset and pulse width in chip clocks. A trigger offset of −1 means no pulse. I used the [capture script](../tools/capture_trigger.py) and [plotting script](../tools/plot_trigger.py) to reproduce the figure.
+
 I count the first chip clock edge after the last falling command edge as zero. Both outputs start at offset 10 on a fault. In this fixture the falling edge is halfway between chip clocks. The launch therefore occurs 210 ns after that edge, leaving 290 ns before the controller samples. The trigger lasts 80 ns. These are digital simulation intervals. The margin on a board would also depend on the input phase, pads and wiring.
 
 After the run, I read both event logs through the host pins. The paired records had timestamps **2,868**, **4,094** and **7,772**. A recorded the latest two command bytes. B recorded an event each time it received the trigger. These are two independent records with a common clock.
