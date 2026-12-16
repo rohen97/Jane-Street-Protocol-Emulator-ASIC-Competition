@@ -138,7 +138,8 @@ module rohen_pin_engine (
     reg [4:0] used;
     reg [3:0] meta, sample, enables, open_drain;
     reg [11:0] elapsed;
-    reg [7:0] event_hi, repeats;
+    reg [7:0] event_hi, repeats, frames;
+    reg guarded;
     reg [5:0] retry_limit, misses;
     reg [15:0] tx, rx;
     reg overflow, fault, pending;
@@ -154,7 +155,10 @@ module rohen_pin_engine (
     wire last = elapsed == final_tick && (op != WAIT_EVENT || event_hi == ins[19:12]);
     wire waiting = op == WAIT_STOP || op == WAIT_RETRY || op == WAIT_EVENT;
     wire hit = op == WAIT_EVENT ? pending : ((sample ^ levels) & mask) == 0;
-    wire timeout_now = waiting && !hit && last;
+    // Guarded clock waits include active-low select. Deselecting mid-bit
+    // ends the run even if the peripheral clock has stopped.
+    wire cancelled = guarded && op == WAIT_STOP && mask == 3 && !levels[0] && sample[0];
+    wire timeout_now = waiting && !hit && (last || cancelled);
     wire restart = op == WAIT_RETRY && misses < retry_limit;
     wire log_event = active && busy && !abort_run && (timeout_now || op == MARK);
     wire [7:0] tag = !timeout_now ? ins[7:0] : restart ? 8'hff : 8'hfe;
@@ -164,7 +168,10 @@ module rohen_pin_engine (
     assign full = length[5];
     assign entry = index < used ? events[index[3:0]] : 40'h0;
     assign flags = {overflow,fault,1'b0,used};
-    assign oe = active && busy ? enables : 4'b0;
+    // Raw CS only inhibits drive. State changes use synchronized inputs.
+    // Reserve pin zero as an input throughout a guarded transaction.
+    wire [3:0] permit = guarded ? {~pads[0], 3'b110} : 4'hf;
+    assign oe = active && busy ? (enables & permit) : 4'b0;
 
     // Branch on a byte, the least significant bit, a seven-bit address,
     // the most significant bit, a constant, or the last two input bits.
@@ -214,6 +221,8 @@ module rohen_pin_engine (
             elapsed <= 0;
             event_hi <= 0;
             repeats <= 0;
+            frames <= 0;
+            guarded <= 0;
             tx <= 0;
             rx <= 0;
             pending <= 0;
@@ -250,6 +259,8 @@ module rohen_pin_engine (
                 elapsed <= 0;
                 event_hi <= 0;
                 repeats <= 0;
+                frames <= 0;
+                guarded <= 0;
                 tx <= 0;
                 rx <= 0;
                 pending <= 0;
@@ -278,7 +289,7 @@ module rohen_pin_engine (
                         else if (op == OUT_BIT) tx <= {tx[14:0],1'b0};
                     end
                     WAIT_STOP, WAIT_RETRY, WAIT_EVENT: begin
-                        if (!hit && !last) begin
+                        if (!hit && !timeout_now) begin
                             elapsed <= elapsed + 1'b1;
                             event_hi <= event_hi + {7'b0,&elapsed};
                             pc <= pc;
@@ -293,8 +304,14 @@ module rohen_pin_engine (
                         end
                     end
                     LOAD: tx <= ins[15:0];
-                    COUNT: repeats <= ins[7:0];
-                    NEXT: if (repeats > 1) begin
+                    COUNT: if (ins[8]) frames <= ins[7:0];
+                           else repeats <= ins[7:0];
+                    NEXT: if (ins[8]) begin
+                        if (frames > 1) begin
+                            pc <= {1'b0,ins[4:0]};
+                            frames <= frames - 1'b1;
+                        end
+                    end else if (repeats > 1) begin
                         pc <= {1'b0,ins[4:0]};
                         repeats <= repeats - 1'b1;
                     end
@@ -304,6 +321,7 @@ module rohen_pin_engine (
                     CONFIGURE: begin
                         if (ins[19]) retry_limit <= ins[5:0];
                         else begin
+                            guarded <= ins[18];
                             open_drain <= ins[3:0];
                             enables <= 0;
                             drive <= 0;

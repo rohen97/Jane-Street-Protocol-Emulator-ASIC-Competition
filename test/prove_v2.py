@@ -15,7 +15,7 @@ PORTS = """
 
 MONITORS = """
     // State invariants. Count bounds also make the truncated RAM addresses safe.
-    assign safe = length <= 32 && used <= 16 && !(busy && fault) &&
+    assign safe = (!guarded || (!oe[0] && (!pads[0] || !oe[3]))) && length <= 32 && used <= 16 && !(busy && fault) &&
                   ((active && busy) || oe == 0) &&
                   !(|(open_drain & enables & drive)) &&
                   !(|(open_drain & oe & drive));
@@ -36,7 +36,8 @@ MONITORS = """
     wire matches_now = op == WAIT_EVENT ? pending :
         (sample & ins[19:16]) == (ins[15:12] & ins[19:16]);
     wire at_limit = op == WAIT_EVENT ? {event_hi, elapsed} == ins[19:0] :
-                                        elapsed == ins[11:0];
+        elapsed == ins[11:0] || (guarded && op == WAIT_STOP &&
+        ins[19:16] == 3 && !ins[12] && sample[0]);
     wire expired = watching && at_limit && !matches_now;
     wire again = expired && op == WAIT_RETRY && misses < retry_limit;
     wire logging = expired || (executing && op == MARK);
