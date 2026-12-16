@@ -1,5 +1,5 @@
 # B0 is pulled low externally when released.
-listen: AWAIT 4096
+listen: AWAIT 1048576
         DRIVE 0 0 1
         MARK 0xb1
         DRIVE 0 0 1

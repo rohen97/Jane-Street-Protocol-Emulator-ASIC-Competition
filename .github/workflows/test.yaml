@@ -22,6 +22,9 @@ jobs:
       - name: Run the complete README demonstration
         run: sh examples/review.sh
 
+      - name: Check autonomous recovery
+        run: python3 -B test/v2_recovery.py
+
       - name: Stretch each data and acknowledgement clock
         run: python3 -B test/v2_i2c.py --stretch-sweep
 

@@ -43,7 +43,7 @@ def responder(read: int = 0x25, fault: int = 0xA5, word: int = 0x5560) -> list[i
 def trigger() -> list[int]:
     """Align a four-clock pulse with the launch of the first response bit."""
     return [
-        0xD00FFF,  # consume a signal within 4,096 clocks
+        0xDFFFFF,  # consume a signal within 1,048,576 clocks
         0x100000,  # delay one clock
         0x9000B1,  # log at the same time as the responder
         0x100000,  # delay one clock
