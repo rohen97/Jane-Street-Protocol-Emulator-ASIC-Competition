@@ -1,4 +1,4 @@
-// V2. See docs/info.md for the complete pin protocol.
+// V3. See docs/info.md for the complete pin protocol.
 // The existing bytecode engine is selected on reset. In dual mode the host
 // loads on UI alone, leaving all eight UIO wires available to the programs.
 module tt_um_rohen_engine (
@@ -29,6 +29,7 @@ module tt_um_rohen_engine (
     reg [5:0] selection;
     wire [39:0] entry [0:1];
     wire [7:0] flags [0:1];
+    wire [7:0] cursor [0:1];
 
     wire [1:0] partial = digit == 0 ? 2'b00 : (bank ? 2'b10 : 2'b01);
     wire [1:0] blocked = invalid | partial;
@@ -93,7 +94,7 @@ module tt_um_rohen_engine (
             .notify_peer(signal_peer[lane]), .from_peer(signal_peer[1-lane]),
             .pads(uio_in[lane*4+:4]), .drive(uio_out[lane*4+:4]),
             .oe(uio_oe[lane*4+:4]), .index(selection[4:0]),
-            .entry(entry[lane]), .flags(flags[lane]));
+            .entry(entry[lane]), .flags(flags[lane]), .cursor(cursor[lane]));
     end endgenerate
 
     wire [39:0] selected = selection[5] ? entry[1] : entry[0];
@@ -106,6 +107,7 @@ module tt_um_rohen_engine (
             8'hc3: readback = selected[31:24];
             8'hc4: readback = selected[39:32];
             8'hc5: readback = selection[5] ? flags[1] : flags[0];
+            8'hc7: readback = selection[5] ? cursor[1] : cursor[0];
             8'hc6: readback = {6'b0,blocked};
             default: readback = {6'b101000,busy};
         endcase
@@ -113,7 +115,7 @@ module tt_um_rohen_engine (
     assign uo_out = dual ? readback : legacy_status;
 endmodule
 
-// One program bank, one four-pin group and one append-only event log.
+// One program bank, one four-pin group and one selectable circular or append-only log.
 // The two lanes have independent write ports but use the same timebase.
 module rohen_pin_engine (
     input clk, rst_n, active, abort_run, start,
@@ -127,7 +129,7 @@ module rohen_pin_engine (
     output reg [3:0] drive,
     output [3:0] oe,
     output [39:0] entry,
-    output [7:0] flags
+    output [7:0] flags, cursor
 );
     localparam [3:0] STOP=0, DRIVE=1, WAIT_STOP=2, WAIT_RETRY=3, LOAD=4,
                      OUT_BIT=5, IN_BIT=6, COUNT=7, NEXT=8, MARK=9, CAPTURE=10,
@@ -139,7 +141,12 @@ module rohen_pin_engine (
     reg [3:0] meta, sample, enables, open_drain;
     reg [11:0] elapsed;
     reg [7:0] event_hi, repeats, frames;
-    reg guarded;
+    reg guarded, recover, in_frame;
+    reg [4:0] resume_pc;
+    reg rolling, fired;
+    reg [3:0] tail, remaining;
+    wire frozen = fired && remaining == 0;
+    assign cursor = {rolling,fired,frozen,1'b0,tail};
     reg [5:0] retry_limit, misses;
     reg [15:0] tx, rx;
     reg overflow, fault, pending;
@@ -160,17 +167,32 @@ module rohen_pin_engine (
     wire cancelled = guarded && op == WAIT_STOP && mask == 3 && !levels[0] && sample[0];
     wire timeout_now = waiting && !hit && (last || cancelled);
     wire restart = op == WAIT_RETRY && misses < retry_limit;
-    wire log_event = active && busy && !abort_run && (timeout_now || op == MARK);
-    wire [7:0] tag = !timeout_now ? ins[7:0] : restart ? 8'hff : 8'hfe;
+    // AUTO brackets a transfer with WAIT 1 0 and WAIT 1 1. A cut
+    // preempts even a long DRIVE, but a normal final release is accepted.
+    wire boundary = op == WAIT_STOP && mask == 1;
+    wire cut = recover && ((in_frame && sample[0] && !(boundary && levels[0])) || cancelled);
+    wire log_event = active && busy && !start && !abort_run && (cut || timeout_now || op == MARK);
+    wire store_event = log_event && !frozen && (!used[4] || rolling);
+    wire trigger_log = cut || timeout_now || (op == MARK && ins[8]);
+    wire [15:0] payload = cut ? {2'b0,pc,repeats} : rx;
+    wire [7:0] tag = cut ? 8'hfd : !timeout_now ? ins[7:0] : restart ? 8'hff : 8'hfe;
 
     // A trigger is a sticky flag. Multiple signals coalesce until consumed.
-    assign notify_peer = busy && op == SIGNAL;
+    assign notify_peer = busy && !cut && op == SIGNAL;
     assign full = length[5];
     assign entry = index < used ? events[index[3:0]] : 40'h0;
     assign flags = {overflow,fault,1'b0,used};
     // Raw CS only inhibits drive. State changes use synchronized inputs.
     // Reserve pin zero as an input throughout a guarded transaction.
-    wire [3:0] permit = guarded ? {~pads[0], 3'b110} : 4'hf;
+    // Asynchronous inhibit, synchronous permission. Do not reopen a stale
+    // output while the two-stage input path is still processing deselection.
+    reg [2:0] grant;
+    always @(posedge clk or posedge pads[0]) begin
+        if (pads[0]) grant <= 0;
+        else grant <= {grant[1:0],1'b1};
+    end
+    wire allow_reply = !pads[0] && (!recover || grant[2]);
+    wire [3:0] permit = guarded ? {allow_reply, 3'b110} : 4'hf;
     assign oe = active && busy ? (enables & permit) : 4'b0;
 
     // Branch on a byte, the least significant bit, a seven-bit address,
@@ -203,7 +225,33 @@ module rohen_pin_engine (
     // Only counters and control need reset. Unwritten entries are invisible.
     always @(posedge clk) begin
         if (write && !full) ram[length[4:0]] <= word;
-        if (log_event && !used[4]) events[used[3:0]] <= {ticks,tag,rx};
+        if (store_event) events[tail] <= {ticks,tag,payload};
+    end
+
+    // tail is a physical write index. When full it also points at the
+    // oldest entry. Freeze the log, not execution, after N further events.
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            rolling <= 0;
+            fired <= 0;
+            remaining <= 0;
+            tail <= 0;
+        end else if (!active || (start && !abort_run)) begin
+            rolling <= 0;
+            fired <= 0;
+            remaining <= 0;
+            tail <= 0;
+        end else if (busy && !abort_run) begin
+            if (!cut && op == CONFIGURE && ins[19:17] == 3'b001 && !rolling) begin
+                rolling <= 1;
+                remaining <= ins[3:0];
+            end
+            if (store_event) begin
+                tail <= tail + 1'b1;
+                if (fired) remaining <= remaining - 1'b1;
+                else if (rolling && trigger_log) fired <= 1;
+            end
+        end
     end
 
     always @(posedge clk or negedge rst_n) begin
@@ -223,6 +271,9 @@ module rohen_pin_engine (
             repeats <= 0;
             frames <= 0;
             guarded <= 0;
+            recover <= 0;
+            resume_pc <= 0;
+            in_frame <= 0;
             tx <= 0;
             rx <= 0;
             pending <= 0;
@@ -261,6 +312,9 @@ module rohen_pin_engine (
                 repeats <= 0;
                 frames <= 0;
                 guarded <= 0;
+                recover <= 0;
+                resume_pc <= 0;
+                in_frame <= 0;
                 tx <= 0;
                 rx <= 0;
                 pending <= 0;
@@ -269,7 +323,7 @@ module rohen_pin_engine (
                 retry_limit <= 63;
             end else if (busy) begin
                 if (log_event) begin
-                    if (!used[4]) used <= used + 1'b1;
+                    if (store_event && !used[4]) used <= used + 1'b1;
                     else overflow <= 1;
                 end
                 // A new signal takes priority over consuming a previous one.
@@ -277,7 +331,14 @@ module rohen_pin_engine (
                 elapsed <= 0;
                 event_hi <= 0;
                 pc <= pc + 1'b1;
-                case (op)
+                if (cut) begin
+                    pc <= {1'b0,resume_pc};
+                    enables <= 0;
+                    in_frame <= 0;
+                    repeats <= 0;
+                    rx <= 0;
+                    tx <= 0;
+                end else case (op)
                     STOP: busy <= 0;
                     DRIVE, IN_BIT, OUT_BIT, UPDATE: begin
                         enables <= (enables & keep) | (next_enable & ~keep);
@@ -289,6 +350,7 @@ module rohen_pin_engine (
                         else if (op == OUT_BIT) tx <= {tx[14:0],1'b0};
                     end
                     WAIT_STOP, WAIT_RETRY, WAIT_EVENT: begin
+                        if (recover && boundary && hit) in_frame <= !levels[0];
                         if (!hit && !timeout_now) begin
                             elapsed <= elapsed + 1'b1;
                             event_hi <= event_hi + {7'b0,&elapsed};
@@ -320,9 +382,12 @@ module rohen_pin_engine (
                     BRANCH: if (equal ^ ins[19]) pc <= {1'b0,ins[4:0]};
                     CONFIGURE: begin
                         if (ins[19]) retry_limit <= ins[5:0];
-                        else begin
+                        else if (ins[18] || !ins[17]) begin
                             guarded <= ins[18];
-                            open_drain <= ins[3:0];
+                            recover <= ins[18] && ins[17];
+                            in_frame <= 0;
+                            resume_pc <= ins[4:0];
+                            open_drain <= ins[18] ? 4'b0 : ins[3:0];
                             enables <= 0;
                             drive <= 0;
                         end

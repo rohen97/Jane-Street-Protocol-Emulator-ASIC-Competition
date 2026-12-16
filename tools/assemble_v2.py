@@ -9,7 +9,7 @@ FIELDS = {
     "mask": (16, 4), "levels": (12, 4), "pin": (10, 2), "keep": (8, 4),
     "duration": (0, 12), "transfer": (0, 10), "hold": (0, 8),
     "window": (0, 20), "attempts": (0, 6), "drain": (0, 4),
-    "word": (0, 16), "count": (0, 8), "tag": (0, 8),
+    "post": (0, 4), "word": (0, 16), "count": (0, 8), "tag": (0, 8),
     "mode": (16, 3), "value": (5, 8), "target": (0, 5),
 }
 ONE_BASED = {"duration", "transfer", "hold", "window", "attempts"}
@@ -22,6 +22,9 @@ OPS = {
     "LOAD": (0x400000, ("word",)),
     "OUT": (0x500000, ("mask", "levels", "pin", "transfer")),
     "IN": (0x600000, ("mask", "levels", "pin", "transfer")),
+    "AUTO": (0xE60000, ("target",)),
+    "WINDOW": (0xE20000, ("post",)),
+    "TRIP": (0x900100, ("tag",)),
     "GUARD": (0xE40000, ()),
     "FRAMES": (0x700100, ("count",)),
     "ADVANCE": (0x800100, ("target",)),
