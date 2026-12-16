@@ -4,17 +4,21 @@
 
 Jane Street ASIC Competition · IHP CMOS5L · Tiny Tapeout 8×4 · V2
 
-[Compare V1 and V2](#v1-and-v2-side-by-side) · [Run the demo](#reproduce-the-results) · [RTL](src/project.v) · [Instructions and pins](docs/isa-v2.md) · [Assembler](tools/assemble_v2.py) · [Verification](test/README.md) · [Review guide](docs/submission.md) · [Verified layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-174e84d)
+[Compare V1 and V2](#v1-and-v2-side-by-side) · [Compare tools](#how-i-compare-with-existing-tools) · [Run the demo](#reproduce-the-results) · [RTL](src/project.v) · [Instructions and pins](docs/isa-v2.md) · [Assembler](tools/assemble_v2.py) · [Verification](test/README.md) · [Review guide](docs/submission.md) · [Verified layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-174e84d)
 
-I asked a simulated angle sensor for a reading. It ignored three requests. On the fourth, it signalled that it was ready after 80 ns. I finished recording its answer 32.72 µs after that fourth request. The angle was 341.
+## What does a pass hide?
 
-I ran the test again. Same three misses. Same timing. Same angle.
+Imagine I test 10,000 sensors. Every one eventually returns the angle I expect. I save a spreadsheet with 10,000 green ticks. The next morning, someone asks which sensors needed four tries.
 
-**I accepted the first reading and rejected the second.**
+**I can’t answer. I threw that information away when I decided what to record.**
 
-The difference was the last bit on the wire. My host software checks that the complete word contains an even number of ones. I had deliberately flipped that bit. A test that checked only the response time or the angle would have accepted both readings.
+That batch is hypothetical. Here is the smaller experiment I actually ran in simulation. My angle sensor ignored three requests. On the fourth, it signalled readiness after 80 ns. I finished recording the answer 32.72 µs after that request. The angle was 341.
 
-I built a chip that can play either side of that conversation. I can make a sensor misbehave on cue, see how a controller reacts and recover the sequence of events afterwards. To try another protocol I load another program.
+I ran it again. Same three misses. Same timing. Same angle. **I accepted the first reading and rejected the second.**
+
+I had flipped the last bit. That bit, called parity, makes the total number of ones in a valid word even. The second word had an odd count. My host software caught it because the chip had saved the entire reply.
+
+I built a programmable chip that can play either side of this exchange. I can make a sensor fail on cue, observe the controller’s response and inspect the evidence afterwards. Here is how I arrived at that design.
 
 ![Three timeouts precede two fourth replies. Both encode angle 341. Only the last parity bit changes.](docs/figures/v2-fourth.png)
 
@@ -22,15 +26,29 @@ I built a chip that can play either side of that conversation. I can make a sens
 
 ## Why I changed the design
 
-My first question was simpler. **What does a pass hide?** One board might answer immediately. Another might need four attempts. A single green light discards the difference. Once the test has finished, no analysis can recover information I never recorded.
+A protocol is an agreement about who drives each wire, when the other side should look and what the bits mean. To build my first program, I asked which of those decisions I could make in advance.
 
-So I started with the smallest useful measurement. I pulled a wire low to ask for a reply, waited for another wire to rise and wrote down the time. Each missed request cost a known number of clocks. That let me work backwards from a single timestamp to the attempt and the sample that succeeded.
+For a UART transmitter I know the byte and the speed. I can write down every change of level before I start. For a sensor I can choose when to ask, but the sensor chooses when to answer. I needed an instruction that could wait. I also needed a deadline so a silent sensor couldn’t hold the test open forever.
 
-I got [256 distinguishable outcomes out of one byte](V1.md#how-i-fit-256-outcomes-in-one-byte). Then I found the limit of that model. **Two different replies can arrive at exactly the same time.** A better timer could never tell those two readings apart. I needed to keep the bits as well as the time.
+### What the research changed
+
+[RP2040 programmable I/O](https://www.raspberrypi.com/documentation/pico-sdk/hardware.html#hardware_pio) gave me a starting point. I could describe protocols as short programs that control pins. [Pico de Gallo](docs/provenance.md#design-references) suggested testing against another device. The [Linux I²C fault injector](https://docs.kernel.org/i2c/gpio-fault-injection.html) gave me a reason to make that device deliberately uncooperative.
+
+Later, [research on programmable sensor interfaces](docs/provenance.md#research-behind-the-experiments) helped me draw a boundary. I put decisions that must happen on a particular clock inside the chip. I left interpretation, including parity and checksum checks, to software that can run after the exchange.
+
+### V1 · How much could one timestamp tell me?
+
+I pulled one wire low to ask for a reply and waited for another to rise. My first test reset the sensor after every request. Then I let it remember the requests and told it to ignore three. My program stopped at the first miss. It would never see the fourth reply. I added a choice to stop for inspection or retry automatically.
+
+I could still save only the latest timestamp. Could I recover the history from that one number? I made each miss cost exactly 20 clocks. In [one diagnostic](examples/late_probe.asm), the earliest successful reading was 16. Three misses and a fourth reply three samples later than the earliest possible match gave me `16 + 3 × 20 + 3 = 79`.
+
+I checked [64 attempts × four possible sample positions](V1.md#how-i-fit-256-outcomes-in-one-byte). Each produced a different byte. Attempt 65 could look like attempt one, so I had to bound the experiment. And even within that window, both angle readings above would give the same timing result.
+
+**I needed to save what arrived as well as when it arrived.** That explained the need for memory. It left a separate question about who should produce the fault.
 
 ### Why I chose two engines
 
-One engine with more memory could have recorded the whole reply. So why build a second one?
+Could I use a single larger engine to play both parts?
 
 I wanted to run **both sides of the experiment at once**. Imagine the instant the controller asks for a reading. The controller starts counting down to its deadline. At the same instant, the simulated sensor has to notice the request, count it and decide whether to stay silent.
 
@@ -84,7 +102,7 @@ I sent two faults back to back, then requested a good reading. I also tried two 
 
 The opening angle experiment uses an encoder-style serial interface. This command experiment uses my own SPI test protocol. The real encoder does not understand these commands. Both examples run on the same hardware design.
 
-## How I tested whether the idea travels
+## Could I reuse the design for another protocol?
 
 I wanted to find out which decisions were general enough to reuse. I changed the device, the clock and which end of the connection my chip played.
 
@@ -94,23 +112,49 @@ I wanted to find out which decisions were general enough to reuse. I changed the
 
 **What if both ends share the same mistake?** Connecting my two engines together was useful, but they share a clock and a design. I added independent simulated devices. I shifted the SPI clock relative to mine, checked which end drove each wire and tried all four SPI modes. An independent I²C peer exposed a clock period one cycle too short. I allowed an extra clock on the acknowledgement and data paths and ran both speeds again. [Paired and independent tests](docs/paired.md#how-i-challenged-the-model)
 
-## What I learned by trying to disprove it
+## How I compare with existing tools
 
-- **I challenged the speed claim.** An early RP2040 PIO comparison gave me a 120 ns lead after three misses. Changing when PIO released the device erased it for that reply. I kept both results. For the same 256-outcome timing task my original program uses four bytes and the PIO program uses 30. That compares those two programs only. [PIO controls and timing graphs](V1.md#what-i-learned-by-trying-to-beat-my-own-result)
-- **I challenged the deadline rule.** I used randomness in the tests and kept the chip deterministic. In [128 seeded trials](test/v2_stress.py), 31 replies and 25 inter-engine signals arrived on their final allowed sample. I also proved the match rule for one engine and deliberately broke it in a temporary copy. The check caught the change. [Proof and assumptions](docs/v2-proof.md)
+I wanted to know whether my approach earned its place on a test bench. I ran a matched timing experiment against an emulated RP2040 PIO program. For the other tools I compared documented capabilities. I have no head-to-head performance measurements for them.
+
+| Tool | Where I would use it | What I chose for this chip |
+|---|---|---|
+| [RP2040 PIO](https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf) | I can coordinate several state machines and build many kinds of timed I/O. | I combined waiting, recording a timeout and deciding to retry in hardware. |
+| [TI programmable real-time units](https://software-dl.ti.com/mcu-plus-sdk/esd/AM263PX/26_01_00_08/exports/docs/api_guide_am263px/DRIVERS_PRUICSS_PAGE.html) | I would consider their firmware and industrial communications support for a network interface. | I kept each engine small. A deadline and a reply fit in a short program, but one I²C read already uses all 32 words. |
+| [Glasgow Interface Explorer](https://glasgow-embedded.org/en/use/basic.html) | I can change the FPGA logic and host software together for a custom interface. | I fixed the circuit and tested how far I could get by changing only the programs. |
+| [Logic analyser](https://downloads.saleae.com/specs/logic_8_data_sheet.pdf) | I would use it to record and decode the waveform independently. | I can create the faulty reply and supply the pulse that tells the analyser when to capture it. |
+| [Dedicated SPI controller](https://www.raspberrypi.com/documentation/pico-sdk/hardware.html#hardware_spi) | I would use it for routine transfers with a standard device. | I wanted to choose exactly which request to ignore and which bit to corrupt. |
+
+My first speed comparison gave me a 120 ns lead after three misses. When I let PIO release the sensor during its final pin test, that lead disappeared for the tested reply. So I gave both programs the same reporting job. At 25 MHz both recovered 256 outcomes and retried every 800 ns. The V1 program took **4 bytes** and PIO took **30 bytes**. Those are resident program sizes for that one task. They exclude host setup and say nothing about the relative speed of V2. [Programs, controls and timing graphs](V1.md#what-i-learned-by-trying-to-beat-my-own-result)
+
+What I find most useful in V2 is the combination. I can change the fault without changing the controller, mark the affected transfer on a spare pin and compare the two logs afterwards. That is the experiment I would show a judge.
+
+## How I tested my assumptions
+
+In quantitative research I ask what else could explain a result. Here, a late observation could mean the sensor was slow or my controller looked too late. I treated those as competing explanations.
+
+| Research question | How I tested it |
+|---|---|
+| What information did I lose? | I found two different words that gave the same angle and response time. |
+| Could I isolate the cause? | I held the controller program fixed and changed one bit of the sensor reply. |
+| Where does the decision change? | I moved a reply across the deadline one clock at a time and included complete silence. |
+| Could I replay a failure? | I fixed the random seed and calculated expected timing from the input schedule. The chip follows deterministic rules. |
+| Did the model survive implementation? | I checked the chip pins in the original logic simulation and repeated the experiments on the routed gates. |
+
+The [1,088 sensor frames](docs/paired.md#why-i-needed-room-for-nine-timestamps) form a grid of deliberately chosen cases. Passing them gives me confidence about those combinations. It does not tell me the probability of failure in a fleet of 10,000 sensors.
+
+- **I challenged the deadline rule.** I used randomness in the tests and kept the chip deterministic. In [128 seeded trials](test/v2_stress.py), 31 replies and 25 inter-engine signals arrived on their final allowed sample. I also proved that a match wins on the last sample in one engine and deliberately broke it in a temporary copy. The check caught the change. [Proof and assumptions](docs/v2-proof.md)
 - **I challenged the model itself.** My first layout passed precheck and failed its first simulated UART frame. Later I found that reading a timestamp could accidentally release the sensor. Those failures changed how I check reset, timing and pin ownership. [The eight steps through V1](V1.md#how-the-design-evolved) · [How I redesigned the model for V2](docs/evolution.md)
-
-## What the research changed
-
-Pico de Gallo suggested testing with an independent peer. Linux's I²C fault injector showed why it is useful to choose the failure deliberately. Research on programmable sensor interfaces pushed me to specify what still runs on the host. [Papers, open-source references and design record](docs/provenance.md)
-
-Programmable I/O, timestamps and fault injection all have precedents. **My contribution is the experiment I can run with them together.** I can specify which request fails, decide on the wire how to respond, mark that transfer on another pin and read back what each side saw on a shared clock. I can change the experiment by replacing two small programs.
+I kept the [failed experiments and revisions](docs/evolution.md) alongside the passing results so someone else can challenge the same assumptions.
 
 ## Did it fit?
 
 Yes. The two engines and the original byte engine together occupy **34.80% of the 8×4 core** after routing. I kept the 50 MHz target. The [revised layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-174e84d) passed [all ten Tiny Tapeout prechecks](docs/verification/174e84d/precheck.md), [timing at three corners](docs/physical-results.md) and [the gate-level tests](docs/verification/174e84d/pin-tests.txt).
 
-My first V2 layout passed Tiny Tapeout precheck. I still rejected it. Four drivers had too many loads after the router added protection diodes. I split long signal paths into shorter sections. All four failures disappeared, along with three slow transitions. [What I changed, what it cost and the timing margins](docs/physical-results.md)
+My first V2 layout passed Tiny Tapeout precheck. I still rejected it. Four drivers had too many loads after the router added protection diodes. That is a fanout violation. Three pins on another wire changed level too slowly, a slew violation. I split long signal paths into shorter sections. All four failures disappeared, along with three slow transitions. [What I changed, what it cost and the timing margins](docs/physical-results.md)
+
+![Across V1 and the first and revised V2 layouts, core use rose from 1.70% to 32.04% to 34.80%. The revised route cleared four fanout and three slew violations.](docs/figures/design-tradeoffs.png)
+
+I read the two timing rows together. **Setup** tells me how early data arrived before the clock sampled it. **Hold** tells me how much longer it stayed stable than required. Both need margin. I spent another 2.76 percentage points of core area on shorter routes. Setup improved, but hold fell to 0.089 ns. That is the first number I would check after another layout change. [Dashboard source](tools/plot_tradeoffs.py) · [Route lengths and measurements](docs/physical-results.md#what-the-extra-area-bought)
 
 ## Reproduce the results
 
@@ -124,11 +168,27 @@ This runs all nine demonstrations on RTL without a board. To start with just the
 
 [Passing RTL and formal checks](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49608744848) · [V2 physical build](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49608744961) · [Results and scope](docs/physical-results.md)
 
+## Where my design fails
+
+| How the experiment can mislead me | What I do about it |
+|---|---|
+| A seventeenth event arrives. | The log keeps the first 16 and raises an overflow flag. I treat the history as incomplete. |
+| Two signals reach a busy engine before it consumes the first. | They can merge into one pending signal. I need a queue if every signal must be counted. |
+| Two bits flip in the same word. | Parity can still pass. I would use a stronger check where the protocol supports one. |
+| A signal changes very close to a sampling edge. | Two input registers reduce the risk of an unsettled signal. I need hardware measurements to quantify the uncertainty. |
+| A program needs more work than fits between two edges. | A predictable schedule still has a cost. In my I²C controller I added a guard clock and accepted [396.8 kHz instead of 400 kHz](docs/i2c.md) on ordinary data bits. |
+
 ## What I would improve next
 
-Each log keeps the first 16 events. The seventeenth sets an overflow flag. Two continuous SENT frames share an edge and need 17 records. I would test a second buffer that the host can empty while the next frame arrives. I would measure the longest host pause it can tolerate before dropping a reading.
+Two continuous SENT frames share an edge and need 17 records. I would test a second buffer that the host can empty while the next frame arrives. I would measure the longest host pause it can tolerate before dropping a reading.
 
 On a board I would move a reply across the deadline in small steps and measure how often the decision changes. Digital simulation can show what happens after an input is sampled. It cannot tell me how an actual pin behaves near that edge. **All results here come from design tools and simulation. I have no fabricated-silicon measurements.**
+
+## What I want to build on
+
+I started by imagining a spreadsheet full of green ticks. Today I could go back to the bench and ask a much more precise question. If the sensor ignores three requests and corrupts the fourth answer, will the controller catch it? I can now arrange that experiment in simulation, repeat it and show exactly what crossed the wires.
+
+The part I most want to see after fabrication is someone else’s experiment. They might have a device I have never used and a failure I never thought to test. I designed the chip so they can start by writing a program.
 
 ## AI assistance
 
