@@ -45,6 +45,10 @@ I connected their pins in the simulator. I could now change B’s behaviour whil
 
 ### V1 and V2 side by side
 
+![V1 waits for an external sensor. In V2 the controller and sensor run independently on one clock. Capturing both words reveals the parity error that timing alone misses.](docs/figures/v1-v2-architecture.png)
+
+I kept the green controller program fixed and changed only the purple sensor’s reply. The second engine let me control the fault. Saving the whole word let me detect it. [Figure source](tools/plot_architecture_comparison.py)
+
 | What I wanted to know | V1 · original engine | V2 · dual mode |
 |---|---|---|
 | Did the sensor miss a request? | I inferred the attempt from one timestamp and a known retry schedule. | I can read a separate record for each miss while the log has space. |

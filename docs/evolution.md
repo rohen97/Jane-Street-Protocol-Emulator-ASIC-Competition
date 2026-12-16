@@ -46,6 +46,10 @@ I separated the retry budget from the log size. A machine should be able to give
 
 ## 5. Moving the host freed the pins
 
+![V1 waits for an external sensor. In V2 the controller and sensor run independently on one clock. Capturing both words reveals the parity error that timing alone misses.](figures/v1-v2-architecture.png)
+
+I kept the green controller program fixed and changed only the purple sensor’s reply. The second engine let me control the fault. Saving the whole word let me detect it. [Figure source](../tools/plot_architecture_comparison.py)
+
 The old loader borrowed all eight bidirectional pins. That was convenient until I wanted to leave two devices attached. I moved loading to the dedicated input bus. Six commands carry one 24-bit instruction. Programming takes longer, but it happens before the timing experiment starts.
 
 I considered what a larger single engine could do. It could remember a whole reading. It could even run both sides of a carefully scheduled exchange. The difficulty was keeping one side’s timing fixed while I changed the other. In V1 a wait occupied the sequencer until a reply or a timeout. While it waited, that same sequencer could not execute the sensor program that was supposed to answer.
