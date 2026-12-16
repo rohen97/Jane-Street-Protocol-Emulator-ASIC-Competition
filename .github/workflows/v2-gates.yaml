@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ${{ fromJSON(inputs.full_sent && '["buffered_all"]' || '["paired", "reactive", "recovery", "buffered", "i2c", "stress"]') }}
+        suite: ${{ fromJSON(inputs.full_sent && '["buffered_all"]' || '["paired", "reactive", "recovery", "presence", "buffered", "i2c", "stress"]') }}
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7

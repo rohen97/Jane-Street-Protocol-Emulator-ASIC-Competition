@@ -1,0 +1,27 @@
+.program fault
+; SET GPIO3..4, OUT GPIO3, shift left. FIFO = N-1, (0x5560 << 16) | (N-1).
+pull block
+mov x, osr
+pull block
+mov isr, osr
+.wrap_target
+wait 0 gpio 0
+set y, 11 [8]
+delay:
+jmp y-- delay [31]
+mov osr, isr
+set y, 14
+set pindirs, 3
+bits:
+out pins, 1 [24]
+jmp y-- bits [24]
+jmp x-- done
+set pins, 3 [3]
+set pins, 1
+out null, 1
+out x, 16
+done:
+wait 1 gpio 0
+set pins, 0
+set pindirs, 0
+.wrap

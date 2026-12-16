@@ -18,6 +18,7 @@ def run(sources=()):
                 image = host_bytes(*programs(n))
                 print(n, gap, len(image), image.hex(" "), file=stream)
         log = simulate("v2_recovery", work, list(map(Path, sources)))
+    assert "PASS cancellation and abort" in log
     results = [tuple(map(int, line.split()[1:])) for line in log.splitlines()
                if line.startswith("RESULT ")]
     assert [(n, gap) for n, gap, *_ in results] == cases

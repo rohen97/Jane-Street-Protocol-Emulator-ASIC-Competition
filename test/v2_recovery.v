@@ -85,6 +85,20 @@ module v2_recovery;
             end
             $display("RESULT %0d %0d %0d %0d",n,gap,first,gap<0?-1:retry_at-first);
         end
+        // Cancel during the command. The select check must block MISO.
+        send(74); cmd=0; repeat(8) tick;
+        cs=0; repeat(100) tick; cs=1;
+        repeat(310) begin tick; if(oe!==0) $fatal(1,"cancelled frame drove pins"); end
+        send(75); send(128); send(197);
+        if(status!==8'h41) $fatal(1,"cancelled request not detected");
+        event_at(128,8'hfe,407);
+        // Abort a response through the host interface, then verify release.
+        send(74); cmd=0; repeat(8) tick;
+        cs=0; repeat(500) tick;
+        if(oe!==8) $fatal(1,"missing active reply");
+        send(75); cs=1;
+        if(oe!==0) $fatal(1,"abort left pins driven");
+        $display("PASS cancellation and abort");
         $finish;
     end
 endmodule
