@@ -15,7 +15,8 @@ PORTS = """
 
 MONITORS = """
     // State invariants. Count bounds also make the truncated RAM addresses safe.
-    assign safe = (!guarded || (!oe[0] && (!pads[0] || !oe[3]))) && length <= 32 && used <= 16 && !(busy && fault) &&
+    assign safe = (used == 16 || tail == used[3:0]) && (!fired || rolling) &&
+                  (!recover || guarded) && (!guarded || (!oe[0] && (!pads[0] || !oe[3]))) && length <= 32 && used <= 16 && !(busy && fault) &&
                   ((active && busy) || oe == 0) &&
                   !(|(open_drain & enables & drive)) &&
                   !(|(open_drain & oe & drive));
@@ -23,7 +24,10 @@ MONITORS = """
     // Direction is a separate, conditional theorem. Each lane may use an
     // arbitrary fixed subset of its pins, including the empty and full masks.
     wire executing = active && busy && !abort_run && !start;
-    wire changes_pins = executing &&
+    wire interrupted = recover && sample[0] &&
+        ((in_frame && !(op == WAIT_STOP && ins[19:16] == 1 && ins[12])) ||
+         (guarded && op == WAIT_STOP && ins[19:16] == 3 && !ins[12]));
+    wire changes_pins = executing && !interrupted &&
         (op == DRIVE || op == UPDATE || op == IN_BIT || op == OUT_BIT);
     reg [3:0] old_allowed;
     assign stable = allowed == old_allowed;
@@ -31,7 +35,7 @@ MONITORS = """
     assign confined = ((enables | oe) & ~allowed) == 0;
 
     // Independent specification of the next clock, including the final sample.
-    wire watching = executing &&
+    wire watching = executing && !interrupted &&
         (op == WAIT_STOP || op == WAIT_RETRY || op == WAIT_EVENT);
     wire matches_now = op == WAIT_EVENT ? pending :
         (sample & ins[19:16]) == (ins[15:12] & ins[19:16]);
@@ -40,9 +44,10 @@ MONITORS = """
         ins[19:16] == 3 && !ins[12] && sample[0]);
     wire expired = watching && at_limit && !matches_now;
     wire again = expired && op == WAIT_RETRY && misses < retry_limit;
-    wire logging = expired || (executing && op == MARK);
+    wire logging = expired || (executing && (op == MARK || interrupted));
+    wire writing = logging && !(fired && remaining == 0) && (used < 16 || rolling);
     wire new_run = active && !abort_run && start;
-    wire [7:0] log_tag = expired ? (again ? 8'hff : 8'hfe) : ins[7:0];
+    wire [7:0] log_tag = interrupted ? 8'hfd : expired ? (again ? 8'hff : 8'hfe) : ins[7:0];
 
     // Check both electrical actions on a changed open-drain pin. An OUT_BIT
     // instruction takes one bit from TX in place of its literal level.
@@ -55,6 +60,9 @@ MONITORS = """
     reg [3:0] must_release, must_pull;
     reg [5:0] expected_length, expected_misses, expected_limit, old_pc;
     reg [19:0] old_timer;
+    reg [3:0] old_tail, next_tail;
+    reg [4:0] recovery_pc;
+    reg auto_cut;
     reg [4:0] expected_used, old_used, old_index;
     reg expected_overflow, expected_pending, accepted, hold_wait, retry, stop_wait, append;
     reg [39:0] expected_record, old_entry;
@@ -63,6 +71,10 @@ MONITORS = """
         must_release <= od_pins & level;
         must_pull <= od_pins & ins[19:16] & ~level;
         old_pc <= pc;
+        old_tail <= tail;
+        next_tail <= !active || new_run ? 0 : tail + {3'b0,writing};
+        auto_cut <= executing && interrupted;
+        recovery_pc <= resume_pc;
         old_timer <= {event_hi, elapsed};
         accepted <= watching && matches_now;
         hold_wait <= watching && !matches_now && !at_limit;
@@ -70,7 +82,7 @@ MONITORS = """
         stop_wait <= expired && !again;
         expected_misses <= new_run ? 0 : (again ? misses + 1 : misses);
         expected_limit <= new_run ? 63 :
-            (executing && op == CONFIGURE && ins[19] ? ins[5:0] : retry_limit);
+            (executing && !interrupted && op == CONFIGURE && ins[19] ? ins[5:0] : retry_limit);
         expected_length <= !active || load_reset ? 0 :
                            (write && length < 32 ? length + 1 : length);
         expected_pending <= !active || abort_run || start ? 0 :
@@ -80,19 +92,20 @@ MONITORS = """
         old_used <= used;
         old_index <= index;
         expected_used <= !active || new_run ? 0 :
-                         (logging && used < 16 ? used + 1 : used);
+                         (writing && used < 16 ? used + 1 : used);
         expected_overflow <= !active || new_run ? 0 :
-                             (overflow || (logging && used == 16));
-        append <= logging && used < 16;
-        expected_record <= {ticks, log_tag, rx};
+                             (overflow || (logging && (used == 16 || !writing)));
+        append <= writing;
+        expected_record <= {ticks, log_tag, interrupted ? {2'b0,pc,repeats} : rx};
     end
 
     // The read address is free. Compare a newly appended entry at its
     // address and preserve every previously valid entry read at the same index.
     wire entry_ok = index >= used ? entry == 0 :
-        (append && index == old_used ? entry == expected_record :
+        (append && index == {1'b0,old_tail} ? entry == expected_record :
          (index != old_index || entry == old_entry));
-    assign transition_ok =
+    assign transition_ok = tail == next_tail &&
+        (!auto_cut || (busy && !fault && enables == 0 && pc == {1'b0,recovery_pc} && !in_frame)) &&
         (must_release & enables) == 0 && (must_pull & enables) == must_pull &&
         length == expected_length && pending == expected_pending &&
         used == expected_used && overflow == expected_overflow && entry_ok &&

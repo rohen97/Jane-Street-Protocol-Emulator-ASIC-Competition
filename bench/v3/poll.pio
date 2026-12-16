@@ -1,0 +1,33 @@
+.program poll
+; Shift right, IN_BASE=0 (CS, SCK), JMP_PIN=0 (CS), OUT/SET=3.
+; Preload two bit-reversed 0x5565 words for the two-attempt trial.
+.wrap_target
+wait 0 gpio 0
+set x, 7
+command:
+wait 1 gpio 1
+wait 0 gpio 1
+jmp x-- command
+pull block
+set x, 15
+set pindirs, 1
+bitloop:
+jmp pin release
+out pins, 1
+mov isr, osr
+high:
+mov osr, pins
+out y, 2
+jmp pin release
+jmp !y high
+low:
+mov osr, pins
+out y, 2
+jmp pin release
+jmp y-- low
+mov osr, isr
+jmp x-- bitloop
+wait 1 gpio 0
+release:
+set pindirs, 0
+.wrap

@@ -56,6 +56,14 @@ jobs:
           python -B bench/recovery/guard.py > "$RUNNER_TEMP/guard.csv"
           diff -u bench/recovery/guard.csv "$RUNNER_TEMP/guard.csv"
 
+      - name: V3 recovery and paired PIO diagnostics
+        run: |
+          python -B test/v2_fine.py
+          python -B bench/fine/calibrate.py --demo
+          python -B bench/v3/compare.py "$RUNNER_TEMP"
+          diff -u bench/v3/trials.csv "$RUNNER_TEMP/trials.csv"
+          diff -u bench/v3/summary.csv "$RUNNER_TEMP/summary.csv"
+
       - name: Run tests
         run: |
           cd test

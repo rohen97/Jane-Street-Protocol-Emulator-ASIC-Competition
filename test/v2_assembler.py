@@ -10,6 +10,7 @@ def read(name):
 
 def check():
     a, b = read("responder"), read("trigger")
+    assert assemble("AUTO selected\nselected: WINDOW 15\nTRIP 0xa1") == [0xe60001,0xe2000f,0x9001a1]
     assert assemble("GUARD\nFRAMES 100\nADVANCE 1") == [0xe40000, 0x700164, 0x800101]
     assert a == responder() and b == trigger()
     assert read("probe") == [0xe80003, 0x13301d, 0x132000, 0x388007, 0x900001, 0x13301d, 0]
@@ -33,7 +34,7 @@ again:  IN 3 2 3 1024
     assert len(assemble("STOP\n" * 32)) == 32
     assert Record.read(bytes.fromhex("60 55 02 12 34")) == Record(0x5560, 2, 0x3412)
     for source in ["STOP\n" * 33, "JUMP missing", "NEXT 1", "BEQ bits 1 0",
-                   "NEXT end\nend:", "x: STOP\nx: STOP", "CAPTURE 4", "COUNT 0", "FRAMES 0", "ADVANCE 1",
+                   "NEXT end\nend:", "x: STOP\nx: STOP", "CAPTURE 4", "COUNT 0", "WINDOW 16", "AUTO 1", "TRIP 256", "FRAMES 0", "ADVANCE 1",
                    "MARK -1", "LIMIT 65", "WAIT 0 0 0", "UPDATE 1 0 0 257",
                    "AWAIT 1048577", "LOAD 65536", "DRIVE 16 0 2", "STOP 0", "HALT"]:
         try:
