@@ -53,6 +53,8 @@ jobs:
           python -m pip install -r bench/as5040/requirements.txt
           python -B bench/recovery/compare.py > "$RUNNER_TEMP/recovery.csv"
           diff -u bench/recovery/results.csv "$RUNNER_TEMP/recovery.csv"
+          python -B bench/recovery/guard.py > "$RUNNER_TEMP/guard.csv"
+          diff -u bench/recovery/guard.csv "$RUNNER_TEMP/guard.csv"
 
       - name: Run tests
         run: |

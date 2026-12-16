@@ -15,7 +15,7 @@ def run(sources=()):
         work = Path(directory)
         with (work / "cases.txt").open("w") as stream:
             for n, gap in cases:
-                image = host_bytes(*programs(n))
+                image = host_bytes(*programs(n, guarded=False))
                 print(n, gap, len(image), image.hex(" "), file=stream)
         log = simulate("v2_recovery", work, list(map(Path, sources)))
     assert "PASS cancellation and abort" in log

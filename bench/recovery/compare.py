@@ -88,7 +88,7 @@ if __name__ == "__main__":
     program = Program((HERE / "sensor.pio").read_text())
     observer = Program((HERE / "observer.pio").read_text())
     assert len(program.assembled) + len(observer.assembled) <= 32
-    print("PIO words", len(program.assembled), len(observer.assembled), "V2 words", *map(len, programs()), file=sys.stderr)
+    print("PIO words", len(program.assembled), len(observer.assembled), "V2 words", *map(len, programs(guarded=False)), file=sys.stderr)
     writer = csv.writer(sys.stdout, lineterminator="\n")
     writer.writerow(["fault_frame", "idle_ticks", "v2_trigger", "pio_trigger",
                      "v2_to_retry", "pio_to_retry", "pio_fifo_estimate", "retry_last_sample_from_trigger"])

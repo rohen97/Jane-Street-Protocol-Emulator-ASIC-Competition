@@ -1,0 +1,32 @@
+.program clocked
+; FIFO = N-1, (0x5560 << 16) | (N-1). Shift left. SET 3..4, OUT 3.
+pull block
+mov x, osr
+pull block
+mov isr, osr
+.wrap_target
+wait 0 gpio 0
+set y, 7
+command:
+wait 1 gpio 1
+wait 0 gpio 1
+jmp y-- command
+mov osr, isr
+set y, 14
+set pindirs, 3
+bits:
+out pins, 1
+wait 1 gpio 1
+wait 0 gpio 1
+jmp y-- bits
+jmp x-- finish
+set pins, 3 [3]
+set pins, 1
+out null, 1
+out x, 16
+finish:
+wait 1 gpio 1
+wait 1 gpio 0
+set pindirs, 0
+set pins, 0
+.wrap
