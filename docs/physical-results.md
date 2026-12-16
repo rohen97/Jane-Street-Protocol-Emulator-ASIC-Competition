@@ -1,5 +1,19 @@
 # Physical verification of the protocol emulator
 
+## Guarded SPI · 16 December 2026
+
+I built [6fd4062](verification/6fd4062/commit_id.json) on the same 8×4 CMOS5L floorplan. Core use increased from 34.797% to 35.2385%. The [physical workflow](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49722794799) passed [all ten prechecks](verification/6fd4062/precheck.md), timing and gate-level regression. I checked the RTL, pinout and flow settings against the layout source before [all eight routed suites](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49734910377). [Guarded test observations](verification/6fd4062/guard.txt) · [Extended SENT replay](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49734845695)
+
+| Corner | Setup slack | Hold slack | Fanout, slew and capacitance violations |
+|---|---:|---:|---:|
+| Fast | 9.224 ns | 0.098 ns | 0 |
+| Typical | 7.850 ns | 0.280 ns | 0 |
+| Slow | 3.974 ns | 0.599 ns | 0 |
+
+[Raw metrics](verification/6fd4062/metrics.csv) · [Layout archive](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-6fd4062) · [SHA-256](verification/6fd4062/SHA256SUMS)
+
+I checked release between clocks using functional cell models. The table gives setup and hold margins at 50 MHz. It does not measure pad release time. The following sections describe earlier layouts.
+
 ## V2 revised route · 16 December 2026
 
 [Layout source](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/commit/174e84d) · [Physical workflow](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49608744961) · [Raw metrics](verification/174e84d/metrics.csv) · [Clock tree](verification/174e84d/clock-loads.csv)

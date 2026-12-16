@@ -4,7 +4,7 @@
 
 Jane Street ASIC Competition · IHP CMOS5L · Tiny Tapeout 8×4 · V2
 
-[Compare V1 and V2](#v1-and-v2-side-by-side) · [Compare tools](#how-i-compare-with-existing-tools) · [Run the demo](#reproduce-the-results) · [RTL](src/project.v) · [Instructions and pins](docs/isa-v2.md) · [Assembler](tools/assemble_v2.py) · [Verification](test/README.md) · [Review guide](docs/submission.md) · [Earlier verified V2 layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-174e84d)
+[Compare V1 and V2](#v1-and-v2-side-by-side) · [Compare tools](#how-i-compare-with-existing-tools) · [Run the demo](#reproduce-the-results) · [RTL](src/project.v) · [Instructions and pins](docs/isa-v2.md) · [Assembler](tools/assemble_v2.py) · [Verification](test/README.md) · [Review guide](docs/submission.md) · [Verified guarded layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-6fd4062)
 
 **[See the 100th request](#what-if-the-controller-gets-no-warning)** · I sent the same command 101 times. The sensor hid one bad bit in the stream. I checked whether the controller recovered.
 
@@ -178,6 +178,8 @@ I kept the [failed experiments and revisions](docs/evolution.md) alongside the p
 
 ## Did it fit?
 
+**Yes. With guarded SPI I used 35.24% of the 8×4 core at 50 MHz.** I spent another 0.44 percentage points to separate frame and bit counting and release the wire on deselection. The new layout passed [all ten prechecks](docs/verification/6fd4062/precheck.md), [timing at three corners](docs/physical-results.md) and [all eight routed pin suites](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49734910377). I repeated [the full SENT replay](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49734845695) on the new layout too.
+
 For the earlier V2 release, the two engines and the original byte engine together occupied **34.80% of the 8×4 core** after routing. I kept the 50 MHz target. The [revised layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-174e84d) passed [all ten Tiny Tapeout prechecks](docs/verification/174e84d/precheck.md), [timing at three corners](docs/physical-results.md) and [the gate-level tests](docs/verification/174e84d/pin-tests.txt).
 
 My first V2 layout passed Tiny Tapeout precheck. I still rejected it. Four drivers had too many loads after the router added protection diodes. That is a fanout violation. Three pins on another wire changed level too slowly, a slew violation. I split long signal paths into shorter sections. All four failures disappeared, along with three slow transitions. [What I changed, what it cost and the timing margins](docs/physical-results.md)
@@ -194,7 +196,7 @@ From the repository root, with Python 3.10+, Icarus Verilog and a POSIX shell, r
 sh examples/review.sh
 ```
 
-For the additional fault and presence experiments run `python3 -B test/v2_recovery.py` and `python3 -B test/v2_presence.py`. [RTL and PIO run](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49721350770) · [Routed tests](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49721343824)
+Run `python3 -B test/v2_guard.py` for the clock sweep and interruptions. For the additional fault and presence experiments run `python3 -B test/v2_recovery.py` and `python3 -B test/v2_presence.py`. [RTL and PIO run](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49721350770) · [Routed tests](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49721343824)
 
 The review script runs the original nine demonstrations on RTL without a board. To start with just the seven-command experiment, run `python3 -B test/v2_reactive.py`. The [example guide](examples/README.md) shows how to assemble the programs.
 

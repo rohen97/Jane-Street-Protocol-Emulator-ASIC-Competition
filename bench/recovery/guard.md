@@ -31,6 +31,8 @@ The controller completed **116 frames**, including a fault on request 100 and a 
 
 PIO launches the error sooner. At 1 MHz both send it before the same sampling edge. My reason to change the chip was to give up the bus even if that sampling edge never arrives.
 
+I reran the [same 36 cases on the routed netlist](../../docs/verification/6fd4062/guard.txt). All passed. [Gate run](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49734910377/job/153209570171) · [Layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-6fd4062)
+
 ## Limits I would put on the bench
 
 - Zero additional clock edges means a combinational path. Physical cells, routing and pads take time to switch. The test samples one simulation nanosecond after select rises in a functional model. That is **not** a one-nanosecond silicon specification.
