@@ -54,15 +54,15 @@ def trace(name, half, every=3, cut=None, periods=1):
     return Trace(name, every, pins, samples, pulses, releases, retries, cut is not None)
 
 
-def cases(short=False):
+def cases():
     return [trace("500k", 50), trace("1M", 25, 100), trace("2M", 12),
-            trace("mixed", 0, periods=2), trace("stopped", 25, cut=10), trace("low", 25, cut=12)] + (
-            [] if short else [trace(f"{level}{i}", 12, cut=i) for level in ("low", "high")
-                              for i in range(8, 23)])
+            trace("mixed", 0, periods=2), trace("stopped", 25, cut=10), trace("low", 25, cut=12)] + [
+                trace(f"{level}{i}", 12, cut=i) for level in ("low", "high")
+                for i in range(8, 23)]
 
 
 def run(sources=()):
-    tests = cases(bool(sources))
+    tests = cases()
     with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
         with (work/"guard.txt").open("w") as out:
