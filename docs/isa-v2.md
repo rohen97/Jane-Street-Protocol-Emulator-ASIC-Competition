@@ -19,6 +19,30 @@ The first [source](../examples/v2/responder.asm) is a 24-word SPI sensor. The [o
 
 For a small one-lane example, assemble [a probe with four attempts](../examples/v2/probe.asm) with `--host` and omit the second file. The host stream clears both banks, so B will stay off. Each bank holds up to 32 words. Numbers accept decimal and `0x` or `0b` prefixes. Labels point to word addresses within one bank. A `#` starts a comment. The assembler rejects invalid widths, unresolved targets and overlong images. Protocol correctness and safe wiring are still my responsibility.
 
+## V3 extensions
+
+[Scenario compiler](../tools/resilience.py) · [Trace decoder](../tools/trace_v3.py) · [Recovery experiments](../bench/v3/README.md)
+
+I added three opt-in encodings. Older chips will interpret them differently. Use only with V3. Programs without these instructions still use V2 behaviour.
+
+| Word | Encoding | Meaning |
+|---|---|---|
+| `AUTO label` | E60000 OR label | Enable guard and jump to the lane-local label on a sampled interruption. Clear open drain, directions and frame state. |
+| `WINDOW n` | E20000 OR n | Record in a 16-slot ring. Keep n further events after the first trigger, from 0 to 15. Only the first WINDOW in a run takes effect. |
+| `TRIP tag` | 900100 OR tag | Record an ordinary payload and trigger a rolling log. A timeout or interruption also triggers it. |
+
+I put WINDOW before the first record and AUTO before the selection loop. A successful `WAIT 1 0 4096` opens the frame and `WAIT 1 1 4096` recognizes normal release. During the frame a synchronized high on pin 0 preempts the current instruction unless it is the release wait. Guarded clock waits also detect deselection. The lane clears TX, RX, drive enables and the bit-loop count. It keeps the frame counter, retry budget and log. It writes tag FD with the interrupted PC in payload bits 13–8 and the remaining loop count in 7–0. The recovery label must reinitialize any state the next transfer needs. GUARD or DRAIN exits AUTO.
+
+Pin 0 is an input. A high asynchronously inhibits pin 3. Permission returns only after three low clocks. The sequencer needs a sampled deselection to reset the frame. The test results assume phase-aligned inputs with at least one captured high and enough time before the next data bit. Check actual input timings before use. A clock stall with select still low may hit FE, a terminal timeout.
+
+**Reading a trace.** Stop both engines, then for each bank read C5, C7 and the five bytes C0 through C4 for each physical slot in increasing order. In C7, bit 7 indicates rolling, bit 6 triggered, bit 5 frozen, bit 4 reserved and bits 3–0 give the next write position. When full, this position is the oldest record. C5 bit 7 also flags an overwrite or an event suppressed after freeze. Freezing recording does not halt execution. If a later timeout is suppressed, the C5 fault bit still matters.
+
+For example, these four records show select, a cut at PC 13 with 15 bits remaining, reselection and completion. The decoder accounts for the extra clock to mark a selection.
+
+```sh
+python -B tools/trace_v3.py 04 e4 00 00 10 0c 00 0f 0d fd 00 01 00 00 10 02 01 00 00 11 03 04
+```
+
 ## Guarded SPI extension
 
 In the [edge-driven example](../bench/recovery/guard.md) I use three words introduced after layout 174e84d. Do not load them into that layout.
@@ -55,6 +79,7 @@ I start with enable high, assert reset low across a clock edge and deassert it w
 | `4E` | Enter dual mode from idle byte mode. |
 | `40`, `41` | Select A or B and clear its loaded length and loader error. Both engines must be idle. |
 | `50`…`5F` | Append the low nibble while loading. Six nibbles form one 24-bit word, most significant first. |
+| `C7` | V3 recording mode, freeze state and physical write index as described above. |
 | `C6` | Read blocked-bank bits 0 and 1 for A and B. A partial word, extra word or nibble outside a load blocks start. Clear and reload the affected bank. |
 | `4A`, then `00` | Start both if idle and neither bank is blocked. Empty banks stay idle. Execution begins on the next edge at tick zero. |
 | `00` | Keep running, read busy bits. No host service required. |
@@ -114,5 +139,5 @@ Comparison codes are `byte` (0), `bit0` (1), `address` (2, bits 7–1), `bit7` (
 - The last allowed sample counts. A matching wait continues without a record. Put `MARK` next to record the following clock. A timeout itself appends tag `FF` on retry or `FE` on terminal failure. I keep those tags reserved in my programs.
 - A retry jumps to word zero and retains the current outputs, receive history and other registers. The entry program must establish its own idle levels, delays, loop counts and transmit data. The limit bounds retry misses. Explicit program loops can still run indefinitely.
 - Each peer has one pending bit. A notification becomes usable on the following clock. Additional unconsumed notifications merge. A new one arriving during consumption remains pending. A signal delivered on the expiry edge is too late if no earlier signal is pending.
-- The shared timestamp wraps at 65,536 clocks, or 1.31072 ms at 50 MHz. Each lane retains the first 16 events. A seventeenth sets overflow without replacing earlier records. An overflow can hide a terminal event, so check both flags. This is a finite trace, with no streaming or host backpressure.
+- The shared timestamp wraps at 65,536 clocks, or 1.31072 ms at 50 MHz. Without WINDOW each lane retains the first 16 events. A seventeenth sets overflow without replacing earlier records. An overflow can hide a terminal event, so check both flags. This is a finite trace, with no streaming or host backpressure.
 - Each [record](../tools/assemble_v2.py) holds 16 receive bits, an eight-bit program tag and a 16-bit timestamp. If I rule out counter wrap between events, equal timestamps mean the observations occurred on the same chip clock. They do not establish a finer ordering.

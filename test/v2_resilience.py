@@ -6,6 +6,7 @@ import sys
 import tempfile
 
 from pin_sim import simulate
+from trace_v3 import decode, intervals
 from resilience import Scenario, chronological, describe, host_bytes
 
 
@@ -110,6 +111,13 @@ def check(case, lines):
         else:
             busy = vals[0]
     a, b = [chronological(slots[i], flags[i], cursors[i]) for i in range(2)]
+    # Reconstruct C0..C4 bytes independently to exercise the user decoder.
+    decoded = []
+    for i in range(2):
+        data = bytes([flags[i],cursors[i]])
+        for stamp,tag,payload in slots[i]:
+            data += payload.to_bytes(2,"little")+bytes([tag])+stamp.to_bytes(2,"little")
+        decoded.append(dict(intervals(decode(data))))
     if case.idle:
         assert busy == 2 and flags == [66, 0] and cursors == [226, 128]
         assert a == [(12,16,0),(4109,254,0)] and not pulses, a
@@ -123,6 +131,7 @@ def check(case, lines):
     assert flags[0] == (len(history) | (128 if len(case.events)>16 or end<len(case.events) else 0))
     assert cursors[0] == 224 + end%16
     if case.cut >= 0:
+        assert decoded[0]["cut to reselect"] == case.gap
         payload = a[1][2]
         high = case.name.split("-")[2] == "2"
         # A low stop completes the current bit and advances the loop.
@@ -132,6 +141,8 @@ def check(case, lines):
         assert not b and flags[1] == 0 and cursors[1] == 128
     else:
         i = case.config.every
+        assert decoded[1]["trigger to next select"] == case.selects[i]-case.pulse
+        assert decoded[1]["next select width"] == case.releases[i]-case.selects[i]
         expected_b = [(case.pulse-1,177), (case.selects[i]+3,178), (case.releases[i]+3,179)]
         assert b == [(t%65536,tag,0) for t,tag in expected_b], b
         assert flags[1] == 3 and cursors[1] == 227

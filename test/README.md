@@ -2,6 +2,12 @@
 
 Start at the repository root. The [latest physical results](../docs/physical-results.md) link the routed layout, all three extracted timing reports and the gate simulation log.
 
+## V3 on the same pin harness
+
+- [304 scenarios](v2_resilience.py) include a 20 ns deselection, variable bit timing, history wrap and stalls. [Comparison and data](../bench/v3/README.md)
+- [Fine-delay interface](v2_fine.py) checks the programming words. [Independent controller check](../bench/fine/README.md)
+- [Formal harness](prove_v2.py) checks lane safety, instant guard inhibition, cut priority, next write position and arbitrary-address readback. Its append rule permits overwriting only the indexed slot when rolling.
+
 ## Check V2 at the pins
 
 I run `sh examples/review.sh` with Python 3.10+ and Icarus Verilog from the repository root. For faster debugging run individual commands below. These tests use the chip interface. My reference schedules and bus decoders do not read internal RTL state.

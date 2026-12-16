@@ -2,6 +2,10 @@
 
 I built two programmable four-pin engines for testing digital devices. They can run independently or signal each other. I can emulate a sensor, change a reply after reading a command and mark the faulty transfer on another pin. I kept my original byte sequencer as the reset mode.
 
+### V3 option
+
+AUTO lets me recover from deselection without reloading the program. WINDOW selects circular recording, and TRIP anchors the pre- and post-event history. I read C7 after stopping to reconstruct slot order. Ordinary programs retain the original append-only behaviour. The fine-delay experiment uses separate external components.
+
 ### Dual mode
 
 From idle byte mode, send 0x4E on UI for one rising edge. Pin group A uses UIO bits 0 through 3 and group B uses bits 4 through 7. The host loads instructions on UI alone. Each bank holds 32 words of 24 bits. Both engines start together. They see inputs through two registers and share a 16-bit clock counter. Each can retain 16 events. I read these after the transaction, so the host can stay quiet while the pins are active.
@@ -17,6 +21,10 @@ Each of 16 writable bytes encodes a pin action in bits 7:6 and a duration in bit
 A reply on the last wait sample wins. The first execution clock after start has timestamp zero. Every completed wait replaces the previous timestamp. A drive or HALT leaves the latest verdict unchanged. Reading both halves before the next capture is the host's responsibility.
 
 ## How to test
+
+### V3 option
+
+AUTO lets me recover from deselection without reloading the program. WINDOW selects circular recording, and TRIP anchors the pre- and post-event history. I read C7 after stopping to reconstruct slot order. Ordinary programs retain the original append-only behaviour. The fine-delay experiment uses separate external components.
 
 ### Dual mode
 

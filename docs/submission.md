@@ -2,7 +2,9 @@
 
 [Read the story](../README.md) · [Run the examples](../examples/README.md) · [Inspect the physical evidence](physical-results.md) · [Download the verified layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-6fd4062)
 
-**Latest revision.** I tested [variable clocks and interrupted SPI transfers](../bench/recovery/guard.md) on the [guarded layout](verification/6fd4062/commit_id.json). [Current precheck](verification/6fd4062/precheck.md) · [Current gate tests](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49734910377). The older V2 references below trace my development history.
+**V3 research branch.** I added [automatic recovery and timing sweeps](../bench/v3/README.md) and a separate [fine-delay prototype](../bench/fine/README.md). [V3 physical run](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49862798360). The original submission is preserved at [submission-freeze-v1](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/submission-freeze-v1).
+
+**V2 baseline.** I tested [variable clocks and interrupted SPI transfers](../bench/recovery/guard.md) on the [guarded layout](verification/6fd4062/commit_id.json). [Current precheck](verification/6fd4062/precheck.md) · [Current gate tests](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49734910377). The older V2 references below trace my development history.
 
 **If you have two minutes**, compare the last two rows of the [fourth-reply diagram](figures/v2-fourth.png). The sensors agree on time and angle. Only the final bit changes. Then try `python3 -B test/v2_reactive.py` to see how I choose the bad reading during a live exchange.
 

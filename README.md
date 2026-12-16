@@ -2,9 +2,27 @@
 
 **A programmable protocol emulator for investigating intermittent failures**
 
-Jane Street ASIC Competition · IHP CMOS5L · Tiny Tapeout 8×4 · V2
+Jane Street ASIC Competition · IHP CMOS5L · Tiny Tapeout 8×4 · V3 research branch
 
-[Compare V1 and V2](#v1-and-v2-side-by-side) · [Compare tools](#how-i-compare-with-existing-tools) · [Run the demo](#reproduce-the-results) · [RTL](src/project.v) · [Instructions and pins](docs/isa-v2.md) · [Assembler](tools/assemble_v2.py) · [Verification](test/README.md) · [Review guide](docs/submission.md) · [Verified guarded layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-6fd4062)
+[Compare V1 and V2](#v1-and-v2-side-by-side) · [Compare tools](#how-i-compare-with-existing-tools) · [Run the demo](#reproduce-the-results) · [RTL](src/project.v) · [Instructions and pins](docs/isa-v2.md) · [Assembler](tools/assemble_v2.py) · [Verification](test/README.md) · [Review guide](docs/submission.md) · [Frozen V2 layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-6fd4062)
+
+## V3 · How quickly can I trust the next reply?
+
+I had a green result on every interrupted transfer. Then I realised I had given the controller the same 520 ns break every time. In quantitative research I would ask how sensitive the result was to that one choice. So I shortened the break until only one system clock separated the two requests.
+
+V2 let go of the wire, but an interrupted program needed a restart. In V3 I added a way to forget the unfinished bits, log the interruption and listen again. I also let the log keep rolling until the fault, so I can see what led up to it.
+
+I ran **180 interruptions** in simulation. A clean handover means the sensor stayed quiet for the whole next command and returned the right word. V3 passed all 180. My RP2040 PIO polling program returned 132 correct words, but only 68 were clean handovers. At gaps of 160 ns and 520 ns both passed every case. PIO used fewer program bits.
+
+I then moved a single bit later in 120 more trials. Both programs produced the same 43 parity failures. That gives me a useful control. I can move a reply across a sampling deadline and see where it breaks.
+
+![V3 and PIO recovery by gap and the shared effect of delaying a parity bit](bench/v3/sweeps.png)
+
+[How I tested it](bench/v3/README.md) · [All 300 paired trials](bench/v3/trials.csv) · [Compile a scenario](tools/resilience.py) · [Decode a trace](tools/trace_v3.py)
+
+**Could I go below one clock?** I tried programming four external delay paths using an approach I found in CERN’s instrumentation. I compared 64 latch and data words against CERN’s own simulated controller. All matched. The 10 ps step is a model assumption. I have no physical timing measurements. [Fine-delay experiment](bench/fine/README.md)
+
+## How I got here
 
 **[See the 100th request](#what-if-the-controller-gets-no-warning)** · I sent the same command 101 times. The sensor hid one bad bit in the stream. I checked whether the controller recovered.
 
@@ -178,6 +196,8 @@ I kept the [failed experiments and revisions](docs/evolution.md) alongside the p
 
 ## Did it fit?
 
+[The V3 physical run](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49862798360) is separate from the following V2 measurements.
+
 **Yes. With guarded SPI I used 35.24% of the 8×4 core at 50 MHz.** I spent another 0.44 percentage points to separate frame and bit counting and release the wire on deselection. The new layout passed [all ten prechecks](docs/verification/6fd4062/precheck.md), [timing at three corners](docs/physical-results.md) and [all eight routed pin suites](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49734910377). I repeated [the full SENT replay](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49734845695) on the new layout too.
 
 For the earlier V2 release, the two engines and the original byte engine together occupied **34.80% of the 8×4 core** after routing. I kept the 50 MHz target. The [revised layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-174e84d) passed [all ten Tiny Tapeout prechecks](docs/verification/174e84d/precheck.md), [timing at three corners](docs/physical-results.md) and [the gate-level tests](docs/verification/174e84d/pin-tests.txt).
@@ -196,6 +216,8 @@ From the repository root, with Python 3.10+, Icarus Verilog and a POSIX shell, r
 sh examples/review.sh
 ```
 
+Run `python3 -B test/v2_resilience.py` for 304 V3 cases and `python3 -B test/v2_fine.py` for the external delay interface. [V3 reproduction guide](bench/v3/README.md#how-to-rerun-it)
+
 Run `python3 -B test/v2_guard.py` for the clock sweep and interruptions. For the additional fault and presence experiments run `python3 -B test/v2_recovery.py` and `python3 -B test/v2_presence.py`. [RTL and PIO run](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49721350770) · [Routed tests](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49721343824)
 
 The review script runs the original nine demonstrations on RTL without a board. To start with just the seven-command experiment, run `python3 -B test/v2_reactive.py`. The [example guide](examples/README.md) shows how to assemble the programs.
@@ -206,7 +228,7 @@ The review script runs the original nine demonstrations on RTL without a board. 
 
 | How the experiment can mislead me | What I do about it |
 |---|---|
-| A seventeenth event arrives. | The log keeps the first 16 and raises an overflow flag. I treat the history as incomplete. |
+| A seventeenth event arrives. | By default I keep the first 16. With V3 WINDOW I overwrite the oldest until capture freezes. In either case I check for lost history. |
 | Two signals reach a busy engine before it consumes the first. | They can merge into one pending signal. I need a queue if every signal must be counted. |
 | Two bits flip in the same word. | Parity can still pass. I would use a stronger check where the protocol supports one. |
 | A signal changes very close to a sampling edge. | Two input registers reduce the risk of an unsettled signal. I need hardware measurements to quantify the uncertainty. |
