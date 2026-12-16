@@ -4,9 +4,11 @@
 
 Jane Street ASIC Competition · IHP CMOS5L · Tiny Tapeout 8×4 · V2
 
-[Compare V1 and V2](#v1-and-v2-side-by-side) · [Compare tools](#how-i-compare-with-existing-tools) · [Run the demo](#reproduce-the-results) · [RTL](src/project.v) · [Instructions and pins](docs/isa-v2.md) · [Assembler](tools/assemble_v2.py) · [Verification](test/README.md) · [Review guide](docs/submission.md) · [Verified layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-174e84d)
+[Compare V1 and V2](#v1-and-v2-side-by-side) · [Compare tools](#how-i-compare-with-existing-tools) · [Run the demo](#reproduce-the-results) · [RTL](src/project.v) · [Instructions and pins](docs/isa-v2.md) · [Assembler](tools/assemble_v2.py) · [Verification](test/README.md) · [Review guide](docs/submission.md) · [Earlier verified V2 layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-174e84d)
 
 **[See the 100th request](#what-if-the-controller-gets-no-warning)** · I sent the same command 101 times. The sensor hid one bad bit in the stream. I checked whether the controller recovered.
+
+**[What if the clock stops?](bench/recovery/guard.md)** I changed the chip so a pause holds the current bit and deselection releases the wire even with no further clock edge. [New RTL and PIO measurements](bench/recovery/guard.csv)
 
 ## What does a pass hide?
 
@@ -116,7 +118,17 @@ On request 100 the controller saw bad parity. On request 101 it got the correct 
 
 **PIO matched the timing and used half the program bits.** What I gained with V2 was a record of both ends of the retry on the same clock as the fault. My PIO observer measured the start within one tick and returned one interval. The controller determines how quickly it retries. This experiment shows what I can learn about that decision.
 
-I traded away clock flexibility in this program. It assumes fixed bit timing and a dedicated wire for the reply. [Seven cases, the PIO programs, timing arithmetic and limits](bench/recovery/README.md) · [Reproduce the comparison](bench/recovery/README.md#reproduce)
+That first program needed fixed bit timing and a dedicated reply wire. I kept it as a baseline. [Seven cases, the PIO programs, timing arithmetic and limits](bench/recovery/README.md) · [Reproduce the comparison](bench/recovery/README.md#reproduce)
+
+## What if the clock stops?
+
+I realised that I had made two assumptions. I knew how long each bit would last, and I expected the controller to finish every read. Either assumption can fail on a shared bus.
+
+I gave the chip one counter for requests and another for bits. Now the sensor follows the controller's clock. I also connected chip select directly to the permission to drive the reply wire. If the controller walks away, my chip does not need another clock to let go.
+
+I tested 500 kHz, 1 MHz, 2 MHz and speed changes inside a frame. Both my chip and PIO got all 116 complete replies right. PIO launched the bad bit 60 ns earlier. Then I stopped the clock mid-reply and deselected the sensor. **My chip released the wire before the next system clock in all 32 interruptions.** My PIO program was still driving after 26 clocks. These are digital simulations. Physical release delay still needs measurement.
+
+[How I built it, where it stops working and how to reproduce the comparison](bench/recovery/guard.md)
 
 ## Could I reuse the design for another protocol?
 
@@ -166,7 +178,7 @@ I kept the [failed experiments and revisions](docs/evolution.md) alongside the p
 
 ## Did it fit?
 
-Yes. The two engines and the original byte engine together occupy **34.80% of the 8×4 core** after routing. I kept the 50 MHz target. The [revised layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-174e84d) passed [all ten Tiny Tapeout prechecks](docs/verification/174e84d/precheck.md), [timing at three corners](docs/physical-results.md) and [the gate-level tests](docs/verification/174e84d/pin-tests.txt).
+For the earlier V2 release, the two engines and the original byte engine together occupied **34.80% of the 8×4 core** after routing. I kept the 50 MHz target. The [revised layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-174e84d) passed [all ten Tiny Tapeout prechecks](docs/verification/174e84d/precheck.md), [timing at three corners](docs/physical-results.md) and [the gate-level tests](docs/verification/174e84d/pin-tests.txt).
 
 My first V2 layout passed Tiny Tapeout precheck. I still rejected it. Four drivers had too many loads after the router added protection diodes. That is a fanout violation. Three pins on another wire changed level too slowly, a slew violation. I split long signal paths into shorter sections. All four failures disappeared, along with three slow transitions. [What I changed, what it cost and the timing margins](docs/physical-results.md)
 

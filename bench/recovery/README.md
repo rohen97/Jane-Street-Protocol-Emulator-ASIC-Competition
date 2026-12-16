@@ -2,6 +2,8 @@
 
 [Back to the write-up](../../README.md) · [Raw observations](results.csv) · [Controller and pin checks](../../test/v2_recovery.v) · [PIO comparison](compare.py)
 
+This is the original fixed-rate benchmark. [See how I removed the fixed clock assumption and gated MISO](guard.md).
+
 My first test let the controller order a bad reply with a special command. That proved the sensor could change its mind during a transfer. It also gave away the surprise. I wanted a controller to encounter an error in an ordinary stream of reads.
 
 I made the sensor count requests. I made the simulated controller check even parity, so its retry depends on the bits it reads. The test separately checks the exact word, pulse and log against the expected request number. A missing fault fails the test even if the controller happily accepts every reading.
@@ -51,7 +53,7 @@ Both generated the intended fault and 80 ns pulse in all seven runs. The same co
 From the project root with Icarus Verilog and Python 3.11 in a virtual environment, run
 
 ```sh
-python -B tools/recovery.py --every 100
+python -B tools/recovery.py --legacy --every 100
 python -B test/v2_recovery.py
 python -m pip install -r bench/as5040/requirements.txt
 python -B bench/recovery/compare.py > observed.csv

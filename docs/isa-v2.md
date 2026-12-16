@@ -19,6 +19,18 @@ The first [source](../examples/v2/responder.asm) is a 24-word SPI sensor. The [o
 
 For a small one-lane example, assemble [a probe with four attempts](../examples/v2/probe.asm) with `--host` and omit the second file. The host stream clears both banks, so B will stay off. Each bank holds up to 32 words. Numbers accept decimal and `0x` or `0b` prefixes. Labels point to word addresses within one bank. A `#` starts a comment. The assembler rejects invalid widths, unresolved targets and overlong images. Protocol correctness and safe wiring are still my responsibility.
 
+## Guarded SPI extension
+
+In the [edge-driven example](../bench/recovery/guard.md) I use three words introduced after layout 174e84d. Do not load them into that layout.
+
+| Instruction | Encoding | Behaviour |
+|---|---|---|
+| `GUARD` | `E40000` | Release all pins and clear open-drain mode. Reserve pin 0 as input. A high pin 0 directly disables pin 3. A synchronized high during `WAIT 3 0` or `WAIT 3 2` with any duration stops the lane with tag FE. |
+| `FRAMES n` | `700100` OR n | Set a second 8-bit loop counter, 1 to 255. |
+| `ADVANCE target` | `800100` OR target | Like NEXT on the second counter. |
+
+Start clears guard and both counters. DRAIN disables guard. Ordinary programs keep their original behaviour. Keep select high long enough to be sampled and release completed outputs before selecting again. A raw glitch can temporarily disable drive.
+
 ## Pins and clock
 
 | Signal | In dual mode |

@@ -10,6 +10,7 @@ I run `sh examples/review.sh` with Python 3.10+ and Icarus Verilog from the repo
 |---|---|
 | [test/v2_assembler.py](v2_assembler.py) | Byte stream, labels, encoding, invalid operands and agreement with the sensor generator |
 | [test/v2_paired.py](v2_paired.py) | 68 scenarios compared with the [archived pin changes](../docs/verification/v2/paired.txt), including roles, direction, skew and simultaneous protocols |
+| [test/v2_guard.py](v2_guard.py) | Edge-driven autonomous responder and mid-frame deselection. [Comparison](../bench/recovery/guard.md) |
 | [test/v2_recovery.py](v2_recovery.py) | Periodic fault, parity-driven retry, silence, cancellation and abort. [PIO comparison](../bench/recovery/README.md) |
 | [test/v2_presence.py](v2_presence.py) | 1-Wire presence, absence and stuck line |
 | [test/v2_reactive.py](v2_reactive.py) | Seven live requests, signal races, deadlines, branches, program loading and bounded retry |
