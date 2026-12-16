@@ -4,7 +4,7 @@
 
 Jane Street ASIC Competition · IHP CMOS5L · Tiny Tapeout 8×4 · V2
 
-[Run the demo](#reproduce-the-results) · [RTL](src/project.v) · [Instructions and pins](docs/isa-v2.md) · [Assembler](tools/assemble_v2.py) · [Verification](test/README.md) · [Review guide](docs/submission.md) · [Verified layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-174e84d)
+[Compare V1 and V2](#v1-and-v2-side-by-side) · [Run the demo](#reproduce-the-results) · [RTL](src/project.v) · [Instructions and pins](docs/isa-v2.md) · [Assembler](tools/assemble_v2.py) · [Verification](test/README.md) · [Review guide](docs/submission.md) · [Verified layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-174e84d)
 
 I asked a simulated angle sensor for a reading. It ignored three requests. On the fourth, it signalled that it was ready after 80 ns. I finished recording its answer 32.72 µs after that fourth request. The angle was 341.
 
@@ -28,16 +28,34 @@ So I started with the smallest useful measurement. I pulled a wire low to ask fo
 
 I got [256 distinguishable outcomes out of one byte](V1.md#how-i-fit-256-outcomes-in-one-byte). Then I found the limit of that model. **Two different replies can arrive at exactly the same time.** A better timer could never tell those two readings apart. I needed to keep the bits as well as the time.
 
-The first layout used [1.704% of the available core](docs/physical-results.md). I could spend more area on logic and storage, but the shuttle still gave me eight bidirectional pins. I looked at what occupied those pins, when I needed them and what the host was doing during a message.
+### Why I chose two engines
 
-| What I found | What I changed | What that made possible |
+One engine with more memory could have recorded the whole reply. So why build a second one?
+
+I wanted to run **both sides of the experiment at once**. Imagine the instant the controller asks for a reading. The controller starts counting down to its deadline. At the same instant, the simulated sensor has to notice the request, count it and decide whether to stay silent.
+
+With one program, I would have to fit the sensor’s work between the controller’s checks. Every change to the sensor program could change when the controller looked for a reply. That would make the result hard to interpret. Did the sensor answer late, or did my test look late?
+
+I wanted to change one thing at a time. So I gave each side its own program and both sides the same clock.
+
+- **Engine A plays the controller.** It makes a request, waits up to eight samples and tries again on a miss.
+- **Engine B plays the sensor.** It counts requests independently. I can tell it to answer immediately or ignore three requests and answer the fourth.
+
+I connected their pins in the simulator. I could now change B’s behaviour while leaving A’s program untouched. On the fourth request, A recorded the same three misses and the same response timing in both runs. The saved words were `0x5560` and `0x5561`. That last bit gave my host software the evidence it needed to reject the second reading.
+
+### V1 and V2 side by side
+
+| What I wanted to know | V1 · original engine | V2 · dual mode |
 |---|---|---|
-| The host loaded code over the same wires I wanted to test. | I moved loading to the dedicated input bus. | Both four-pin groups can stay connected during programming. |
-| A sensor and a controller can act at the same time. | I gave each group its own program and both the same clock. | I can swap their roles, or run SPI and UART together. |
-| The next answer can depend on the byte that just arrived. | I added a comparison and a way to signal the other engine. | I can choose a reply and trigger an instrument on the same transfer. |
-| A slow host could lose the next measurement. | I gave each engine 16 records containing data, a label and a timestamp. | I can finish a whole sensor frame before reading anything. |
+| Did the sensor miss a request? | I inferred the attempt from one timestamp and a known retry schedule. | I can read a separate record for each miss while the log has space. |
+| Was the fourth answer correct? | My timing probe gave both replies the same verdict. | I captured the 16-bit word and checked parity on the host. |
+| Could I play both roles? | I could transmit, then load a receiver and replay a recording. | Two programs run at once. Either engine can play either role. |
+| How much could I keep? | 16 program bytes and the latest 8-bit timestamp. | Each engine has 32 instructions and 16 records containing time, a label and data. |
+| How quickly must the host respond? | My SENT receiver needed two reads within 1.28 µs. | I recorded all nine edges of a frame before the first host read. |
 
-I kept the original four-instruction engine as the mode selected at reset. It still does the small timing experiment well. I use the dual mode when I need to remember more of the conversation.
+The trade-off was area. [Core use rose from 1.70% to 34.80%](docs/physical-results.md) within the same 8×4 allocation. Both designs met 50 MHz. I kept the original engine available at reset because a four-byte program still answers the simple timing question well.
+
+[How I divided the eight pins and tested the two engines independently](docs/evolution.md#5-moving-the-host-freed-the-pins)
 
 ## From a command to a fault
 

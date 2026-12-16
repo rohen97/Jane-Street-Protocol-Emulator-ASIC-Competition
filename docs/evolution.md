@@ -48,7 +48,13 @@ I separated the retry budget from the log size. A machine should be able to give
 
 The old loader borrowed all eight bidirectional pins. That was convenient until I wanted to leave two devices attached. I moved loading to the dedicated input bus. Six commands carry one 24-bit instruction. Programming takes longer, but it happens before the timing experiment starts.
 
-I divided the eight wires into two groups of four. Four can carry select, clock and two directions of SPI data. With independent programs I can exchange roles without changing the circuit. A shared counter lets me compare their observations without lining up two clocks later. [Block diagram](figures/v2-architecture.png)
+I considered what a larger single engine could do. It could remember a whole reading. It could even run both sides of a carefully scheduled exchange. The difficulty was keeping one side’s timing fixed while I changed the other. In V1 a wait occupied the sequencer until a reply or a timeout. While it waited, that same sequencer could not execute the sensor program that was supposed to answer.
+
+I chose two engines so each could wait on a different event. A waits for data. B waits for a request. Each has its own instruction position, timer and memory. I gave them one shared clock so I could compare their observations directly.
+
+Why two groups of four pins? A full SPI connection uses four wires for select, clock and data in each direction. Eight bidirectional pins gave me room for two complete connections. I could link corresponding pins externally for a controller and sensor test, or leave them separate to run SPI and UART together. [Block diagram](figures/v2-architecture.png)
+
+I checked that separation with a controlled experiment. I kept the controller program fixed and changed the sensor’s reply. In [the two fourth-reply traces](paired.md#follow-the-fourth-request), the controller selected the sensor at tick 147, the sensor asserted presence at tick 151 and the controller logged the word at tick 1,783. Those times agreed across both runs. Only the parity bit changed. That let me isolate a data error from a timing error.
 
 I considered how often I would need the host. My first calibrated SENT receiver gave it two 640 ns clocks to collect a timestamp. The shortest complete record I wanted was a frame with eight intervals. Nine edges define those intervals. A depth of eight would miss the last one. Sixteen entries give room for the frame and seven more events.
 
