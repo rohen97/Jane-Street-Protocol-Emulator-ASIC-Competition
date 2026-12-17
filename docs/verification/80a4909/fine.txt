@@ -1,0 +1,16 @@
+codes 0 0 1 0 ideal relative starts and widths (ps) 10 80000 79990
+codes 1 0 0 1 ideal relative starts and widths (ps) -10 79990 80010
+codes 1023 0 0 1023 ideal relative starts and widths (ps) -10230 69770 90230
+codes 511 512 512 511 ideal relative starts and widths (ps) 10 80010 79990
+codes 257 17 53 470 ideal relative starts and widths (ps) -2040 77600 84170
+codes 0 1023 1023 0 ideal relative starts and widths (ps) 10230 90230 69770
+codes 1 2 4 8 ideal relative starts and widths (ps) 30 80010 80040
+codes 2 4 8 16 ideal relative starts and widths (ps) 60 80020 80080
+codes 4 8 16 32 ideal relative starts and widths (ps) 120 80040 80160
+codes 8 16 32 64 ideal relative starts and widths (ps) 240 80080 80320
+codes 16 32 64 128 ideal relative starts and widths (ps) 480 80160 80640
+codes 32 64 128 256 ideal relative starts and widths (ps) 960 80320 81280
+codes 64 128 256 512 ideal relative starts and widths (ps) 1920 80640 82560
+codes 128 256 512 1 ideal relative starts and widths (ps) 3840 81280 74890
+codes 256 512 1 2 ideal relative starts and widths (ps) -2550 82560 80010
+codes 512 1 2 4 ideal relative starts and widths (ps) -5100 74890 80020

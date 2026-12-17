@@ -1,6 +1,6 @@
 # A correct reply can still hide a bad handover
 
-[Back to the story](../../README.md) · [Compiler](../../tools/resilience.py) · [Instructions](../../docs/isa-v2.md) · [Raw trials](trials.csv) · [Summary](summary.csv)
+[Back to the story](../../README.md) · [References](../../docs/sources.md) · [Routed verification](../../docs/physical-results.md#v3-recovery-and-capture) · [Compiler](../../tools/resilience.py) · [Instructions](../../docs/isa-v2.md) · [Raw trials](trials.csv) · [Summary](summary.csv)
 
 I was happy when V2 released the return wire on all 32 interruptions. Then I noticed that I had always given it 26 clocks to settle. What would happen if the controller immediately asked again?
 

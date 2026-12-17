@@ -1,5 +1,9 @@
 # Design provenance and evolution
 
+## V3 reference record
+
+[Sources and evidence](sources.md) maps the design decisions to original publications, hardware, code versions and tests. V3 adds [automatic recovery](../tools/resilience.py), [triggered circular history](isa-v2.md#v3-extensions) and [reproducible timing sweeps](../bench/v3/README.md). I compared the [external delay interface](../bench/fine/README.md) with a pinned CERN controller in a separate simulator. I kept [V2 frozen](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/submission-freeze-v1).
+
 ## Starting point
 
 Jane Street asks entrants to demonstrate protocols that can change after fabrication. My design question was how the same programmable engine could generate a serial waveform and report whether a peripheral responded by a specified clock cycle. [Competition brief and judging criteria](https://blog.janestreet.com/protocol-emulator-asic-competition/#faq)
@@ -21,7 +25,7 @@ The repository descends from Tiny Tapeout's Apache-2.0 IHP Verilog template. I r
 
 ## What changed in the dual design
 
-I used the [AS5040 timing and data format](https://www.mouser.com/datasheet/2/588/AS5040_DS000374_4_00-2066720.pdf#page=18) to model an encoder word, including status and parity. I made up the separate SPI command set for injecting a fault on demand. I used [NXP UM10204](https://www.nxp.com/docs/en/user-guide/UM10204.pdf) for I²C START and STOP, acknowledgement, open-drain behaviour, clock stretching and the timing minima. [My I²C programs and limits](i2c.md) cover a defined subset.
+I used the [AS5040 timing and data format](https://www.mouser.com/datasheet/2/588/AS5040_DS000374_4_00-2066720.pdf#page=18) to model an encoder word, including status and parity. I made up the separate SPI command set for injecting a fault on demand. I used [NXP UM10204](https://community.nxp.com/pwmxy87654/attachments/pwmxy87654/other/18306/1/UM10204_I2CSpec.pdf?inline=true) for I²C START and STOP, acknowledgement, open-drain behaviour, clock stretching and the timing minima. [My I²C programs and limits](i2c.md) cover a defined subset.
 
 The board examples and research informed my tests and division of work. The two-lane Verilog, instruction encoding, program generators, schedule search, test fixtures and trace decoders are implemented here. I did not incorporate a board layout, copy an RP2040 hardware block or use the 28 nm process files to manufacture this design. I use the IHP digital cell models for functional gate tests and Tiny Tapeout's flow for layout.
 
@@ -31,7 +35,7 @@ The board examples and research informed my tests and division of work. The two-
 
 - **What belongs on the chip?** The Arnold research chip uses an embedded FPGA for flexible sensor interfaces. Talala and colleagues demonstrated a custom optical sensor interface on RP2350 programmable I/O. Both show the value of moving timing-sensitive work close to the pins. My narrower experiment asks how much a fixed instruction set can express after fabrication. [Arnold](https://arxiv.org/abs/2006.14256) · [Talala et al., IEEE Sensors Letters, 2025](https://doi.org/10.1109/LSENS.2025.3597731)
 - **Which work does the host still do?** Hubacz and colleagues compared industrial controller functions implemented with PIO and software. That distinction matters here. I report the LIN reload explicitly and compare PIO implementations with different reporting duties. [Hubacz et al., 2026](https://doi.org/10.14313/par_259/29) · [RP2040 datasheet, chapter 3](https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf)
-- **How do I reproduce a failure?** Pico de Gallo's loopback examples suggested an independent peer. The Linux I²C fault injector supplied a precedent for deliberate disruption. The CHESS paper offers a useful analogy from software testing. Controlling event order makes a rare failure easier to replay. My tests control the time of a reply relative to a real select edge. [Pico de Gallo](https://github.com/OpenDevicePartnership/pico-de-gallo/tree/3a6654a88cc5052c2537b4433741f5a1228f7f0e/crates/pyco-de-gallo/examples) · [Linux fault injector](https://docs.kernel.org/i2c/gpio-fault-injection.html) · [Musuvathi et al., OSDI 2008](https://www.microsoft.com/en-us/research/publication/finding-and-reproducing-heisenbugs-in-concurrent-programs/)
+- **How do I reproduce a failure?** Pico de Gallo's loopback examples suggested an independent peer. The Linux I²C fault injector supplied a precedent for deliberate disruption. The CHESS paper offers a useful analogy from software testing. Controlling event order makes a rare failure easier to replay. My tests control the time of a reply relative to a real select edge. [Pico de Gallo](https://github.com/OpenDevicePartnership/pico-de-gallo/tree/3a6654a88cc5052c2537b4433741f5a1228f7f0e/crates/pyco-de-gallo/examples) · [Linux fault injector](https://docs.kernel.org/i2c/gpio-fault-injection.html) · [Musuvathi et al., OSDI 2008](https://www.usenix.org/conference/osdi-08/finding-and-reproducing-heisenbugs-concurrent-programs)
 - **Where does simulation stop?** A real input changing near a clock edge can leave a register temporarily unsettled. The two-stage synchronizer reduces that risk. My digital tests measure the decision after synchronization. A physical experiment would be needed to measure the probability of an ambiguous sample. [Chaney and Molnar, 1973](https://doi.org/10.1109/T-C.1973.223730)
 
 ## Implementation record

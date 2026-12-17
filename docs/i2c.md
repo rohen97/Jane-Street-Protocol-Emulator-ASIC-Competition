@@ -10,7 +10,7 @@ I used this exchange to test three things that matter to a protocol emulator. Ca
 
 The clock is SCL and the data line is SDA. Each has a pull-up. A device sends a zero by pulling a line low. It sends a one by letting go. If either end still pulls low, both ends see zero. I added a programmable open-drain setting so this rule applies to every output instruction on the selected pins.
 
-A falling SDA while SCL is high starts a message. With SCL low I can change data. The receiver reads it when SCL is high. Eight bits make a byte. On the ninth clock the sender releases SDA and the receiver can pull it low to acknowledge (ACK). Leaving it high means NACK. Raising SDA while SCL is high ends the exchange (STOP). I followed [NXP UM10204, section 3.1](https://www.nxp.com/docs/en/user-guide/UM10204.pdf#page=8).
+A falling SDA while SCL is high starts a message. With SCL low I can change data. The receiver reads it when SCL is high. Eight bits make a byte. On the ninth clock the sender releases SDA and the receiver can pull it low to acknowledge (ACK). Leaving it high means NACK. Raising SDA while SCL is high ends the exchange (STOP). I followed [NXP UM10204, section 3.1](https://community.nxp.com/pwmxy87654/attachments/pwmxy87654/other/18306/1/UM10204_I2CSpec.pdf?inline=true#page=8).
 
 ## Follow a register read
 
@@ -38,7 +38,7 @@ The target compares the seven address bits before it acknowledges. A mismatch le
 
 ## What the timing tests changed
 
-At 50 MHz, each chip clock lasts 20 ns. For a nominal 400 kHz bus I get 125 clocks per bit. A half-and-half split would give only 1.25 µs low. The [Fast-mode minimum is 1.3 µs](https://www.nxp.com/docs/en/user-guide/UM10204.pdf#page=44), so I gave more time to the low phase.
+At 50 MHz, each chip clock lasts 20 ns. For a nominal 400 kHz bus I get 125 clocks per bit. A half-and-half split would give only 1.25 µs low. The [Fast-mode minimum is 1.3 µs](https://community.nxp.com/pwmxy87654/attachments/pwmxy87654/other/18306/1/UM10204_I2CSpec.pdf?inline=true#page=44), so I gave more time to the low phase.
 
 A slow target may hold SCL low after I release it. I wait until I see SCL high before counting the rest of the high phase. In an early test, an independent target released SCL between chip edges. I measured just 499 clocks between rising edges at 100 kHz. My first fix added a guard clock during ACK. Then I moved the delay to the middle of a data byte and found the same gap. At 400 kHz I saw 124 clocks instead of 125.
 

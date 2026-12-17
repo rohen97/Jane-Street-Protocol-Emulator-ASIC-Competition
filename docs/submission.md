@@ -1,6 +1,8 @@
 # A short guide to my competition entry
 
-[Read the story](../README.md) · [Run the examples](../examples/README.md) · [Inspect the physical evidence](physical-results.md) · [Download the verified layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-6fd4062)
+[Read the story](../README.md) · [Run the examples](../examples/README.md) · [Inspect the physical evidence](physical-results.md) · [Download the V2 fallback](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-6fd4062)
+
+**[Sources and evidence](sources.md)** · [Verified V3 layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/v3-resilience-80a4909) · [Routed reports](physical-results.md#v3-recovery-and-capture)
 
 **V3 research branch.** I added [automatic recovery and timing sweeps](../bench/v3/README.md) and a separate [fine-delay prototype](../bench/fine/README.md). [V3 physical run](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49862798360). The original submission is preserved at [submission-freeze-v1](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/submission-freeze-v1).
 

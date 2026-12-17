@@ -1,0 +1,7 @@
+1 cut-1-0-8
+180 cut-26-2-22
+300 late-24-19
+301 wrap-0
+302 wrap-3
+303 wrap-15
+304 stalled

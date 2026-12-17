@@ -1,5 +1,21 @@
 # Physical verification of the protocol emulator
 
+## V3 recovery and capture
+
+I built [80a4909](verification/80a4909/commit_id.json) on IHP CMOS5L, with 8×4 tiles and a 20 ns clock. Standard cells occupy 432,012 µm² of the 1,208,170 µm² core. Compared with the last V2 route, core use rose from 35.2385% to 35.7575%. The slow-corner setup margin fell by about 1.30 ns. All three corners passed the [same checks](../test/check_timing.py).
+
+| Extracted corner | Setup slack | Hold slack | Fanout, slew, capacitance and timing violations |
+|---|---:|---:|---:|
+| Fast | 8.715 ns | 0.108 ns | 0 |
+| Typical | 7.068 ns | 0.285 ns | 0 |
+| Slow | 2.675 ns | 0.604 ns | 0 |
+
+[Raw metrics](verification/80a4909/metrics.csv) · [All ten prechecks](verification/80a4909/precheck.md) · [Full workflow](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49862798360) · [Gate regression](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49862798360/job/153734897178) · [Private prerelease ZIP](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/v3-resilience-80a4909) · [SHA-256](verification/80a4909/SHA256SUMS)
+
+The layout workflow started before I finished writing the V3 tests. I replayed the exact artifact with a check that the RTL, physical configuration and pin description were identical. The [ten pin suites](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49886543438) include [304 V3 cases](verification/80a4909/resilience.txt) and [16 external model vectors](verification/80a4909/fine.txt). The [1,088-frame replay](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49886554775) ran separately. The workflow filenames retain V2 names for compatibility. Each link identifies the V3 branch and layout. The optional public viewer was skipped.
+
+I used functional cell models for the pin tests and extracted static timing for internal digital paths. Neither establishes pin delays, metastability margins or the precision of off-chip components. [Sources and evidence](sources.md)
+
 ## Guarded SPI · 16 December 2026
 
 I built [6fd4062](verification/6fd4062/commit_id.json) on the same 8×4 CMOS5L floorplan. Core use increased from 34.797% to 35.2385%. The [physical workflow](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49722794799) passed [all ten prechecks](verification/6fd4062/precheck.md), timing and gate-level regression. I checked the RTL, pinout and flow settings against the layout source before [all eight routed suites](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49734910377). [Guarded test observations](verification/6fd4062/guard.txt) · [Extended SENT replay](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49734845695)
@@ -79,7 +95,7 @@ I traced each flagged output to its connections in the final Verilog. All four w
 
 The three slow-transition reports were three pins on **one more signal**, `_06231_`. A driver and its two receivers shared a 799.33 µm route. At the slow corner the worst transition was 2.640347 ns against a 2.507400 ns limit. [Affected nets and diode instances](verification/b55303e/affected-nets.csv) · [Raw metrics](verification/b55303e/metrics.csv)
 
-I changed [the physical configuration](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/commit/174e84d) to ask the tools to break long paths into shorter sections at placement and again after global routing. I chose a 150 µm wire-length target for the repair tool and added slew margin. This targets individual connections. The sum of all branches of a net can still exceed 150 µm. I retained the original 20 ns clock, fanout and electrical limits, antenna checks, interface and program logic. [LibreLane repair settings](https://librelane.readthedocs.io/en/latest/reference/step_config_vars.html) · [OpenROAD repair design](https://openroad.readthedocs.io/en/latest/main/src/rsz/README.html#repair-design)
+I changed [the physical configuration](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/commit/174e84d) to ask the tools to break long paths into shorter sections at placement and again after global routing. I chose a 150 µm wire-length target for the repair tool and added slew margin. This targets individual connections. The sum of all branches of a net can still exceed 150 µm. I retained the original 20 ns clock, fanout and electrical limits, antenna checks, interface and program logic. [LibreLane repair settings](https://librelane.readthedocs.io/en/latest/reference/step_config_vars.html) · [OpenROAD repair design](https://openroad.readthedocs.io/en/latest/main/openroad/rsz/README.html#repair-design)
 
 For a negative control, `python3 test/check_timing.py docs/verification/b55303e/metrics.csv` must return a failure. The earlier V1 results below belong to the byte engine alone.
 
@@ -141,7 +157,7 @@ The previous layout passed timing and all ten Tiny Tapeout prechecks, yet one cl
 
 ### Why the change worked
 
-The clock has to reach 161 registers. Each input attached directly to a buffer adds a load. In the [old report](verification/cb3bf22/fast-corner-checks.rpt), `clkbuf_0_clk/X` fed 16 other buffers against a reported limit of eight. I set [`CTS_DISTANCE_BETWEEN_BUFFERS`](../src/config.json) to 40 µm to have OpenROAD place repeaters along the clock tree. The new tree splits the load across more stages. I kept the RTL, 20 ns period, cell library and fanout constraints unchanged. [OpenROAD clock tree synthesis](https://github.com/The-OpenROAD-Project/OpenROAD/blob/master/src/cts/README.md) · [LibreLane CTS script](https://github.com/librelane/librelane/blob/3.1.0rc1/librelane/scripts/openroad/cts.tcl)
+The clock has to reach 161 registers. Each input attached directly to a buffer adds a load. In the [old report](verification/cb3bf22/fast-corner-checks.rpt), `clkbuf_0_clk/X` fed 16 other buffers against a reported limit of eight. I set [`CTS_DISTANCE_BETWEEN_BUFFERS`](../src/config.json) to 40 µm to have OpenROAD place repeaters along the clock tree. The new tree splits the load across more stages. I kept the RTL, 20 ns period, cell library and fanout constraints unchanged. [OpenROAD clock tree synthesis](https://openroad.readthedocs.io/en/latest/main/openroad/cts/README.html) · [LibreLane CTS script](https://github.com/librelane/librelane/blob/3.1.0rc1/librelane/scripts/openroad/cts.tcl)
 
 | Direct count from routed Verilog | Previous `cb3bf22` | Revised `d241c84` |
 |---|---:|---:|

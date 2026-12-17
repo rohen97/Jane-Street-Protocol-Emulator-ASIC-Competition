@@ -14,9 +14,9 @@ I also wrote down the expected next state for individual operations and checked 
 
 | Question | What I established |
 |---|---|
-| Can a delayed reply lose to a timeout? | A match on any wait advances the program, including on the final sample. An earlier miss keeps waiting and advances the timer. |
+| Can a delayed reply lose to a timeout? | Outside an AUTO interruption, a match on any wait advances the program, including on the final sample. An earlier miss keeps waiting and advances the timer. |
 | Can replaying the configuration give me unlimited retries? | A fresh start resets the miss count. Reapplying the limit preserves it. A retryable miss below the limit increments the count and returns to instruction zero. A terminal timeout sets the fault flag and releases the pins. |
-| Can the event log overwrite an earlier observation? | There are at most 16 entries. Each append stores the expected time, tag and received bits. Prior entries remain unchanged during the run. Additional events set overflow. The program length also stays within 32 words. |
+| Can the event log overwrite an earlier observation? | There are at most 16 entries. I check the time, tag and payload against the chosen slot. When full, only a rolling log can replace the oldest record. Frozen records stay unchanged. Overwrites or suppressed events set overflow. An AUTO cut stores the PC and loop count and transfers control to the configured label with outputs disabled. The program length also stays within 32 words. |
 | Can one trigger erase another on the same clock? | During execution, an incoming signal survives simultaneous consumption of an earlier signal. Several unconsumed signals still occupy one bit. |
 | Can an open-drain pin actively drive high? | A changed open-drain pin releases a requested high and pulls down an enabled low. No enabled pin in open-drain mode drives high. An idle or disabled engine releases all four pins. |
 

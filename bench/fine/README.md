@@ -2,7 +2,7 @@
 
 I wanted to try the approach in CERN's [two-channel pulse delay module](https://ohwr.org/projects/fmc-del-1ns-2cha/). A 50 MHz clock gives me a 20,000 ps period. Changing a simulation timescale cannot give me a 10 ps measurement. I can use that clock to **program** a finer external delay and choose which edge to send.
 
-I studied the [original controller](https://gitlab.com/ohwr/project/fmc-del-1ns-2cha/-/blob/ceb0dd43509b619c706e1ed178c9e04c21bd982c/hdl/ffpg/rtl/DelayController.vhd) and [top-level core](https://gitlab.com/ohwr/project/fmc-del-1ns-2cha/-/blob/ceb0dd43509b619c706e1ed178c9e04c21bd982c/hdl/ffpg/rtl/FfpgCore.vhd). Four MC100EP195 paths receive a shared ten-bit code and individual latch controls for the leading and trailing edges of two channels. That is the part I attempted to reproduce. I left out the carrier, clock synthesizer, trigger conditioning, analogue output chain and original bus infrastructure.
+I studied the [original controller](https://gitlab.com/api/v4/projects/ohwr%2Fproject%2Ffmc-del-1ns-2cha/repository/files/hdl%2Fffpg%2Frtl%2FDelayController.vhd/raw?ref=ceb0dd43509b619c706e1ed178c9e04c21bd982c) and [top-level core](https://gitlab.com/api/v4/projects/ohwr%2Fproject%2Ffmc-del-1ns-2cha/repository/files/hdl%2Fffpg%2Frtl%2FFfpgCore.vhd/raw?ref=ceb0dd43509b619c706e1ed178c9e04c21bd982c). Four MC100EP195 paths receive a shared ten-bit code and individual latch controls for the leading and trailing edges of two channels. That is the part I attempted to reproduce. I left out the carrier, clock synthesizer, trigger conditioning, analogue output chain and original bus infrastructure.
 
 ## My interface
 
@@ -17,6 +17,8 @@ I used ordinary V3 programs and a separate bench wiring mode. I would disconnect
 I send each 16-bit word most significant bit first. Q0 is the last bit shifted in, Q0–9 are D0–9, Q10–13 select the four active-low latch windows, Q14–15 are zero. Each update uses three transfers. First I set the bus with every latch closed. Then I open only the selected path. Finally I close it without changing the data. The 12 parameter streams run sequentially. After each stream I wait for idle, leave dual mode with `4F`, send idle and start the next stream. The final stream runs A. The example uses 20 ns set and reset strobes whose leading edges are 80 ns apart.
 
 This is a logical interface. On a board I would hold the output stage disabled until all four paths have been programmed, bias released clocks and strobes low, and use suitable translators, matched routes, differential termination and a separate supply. The [onsemi data sheet](https://www.onsemi.com/download/data-sheet/pdf/mc100ep195-d.pdf) distinguishes the selectable data input standard from the ECL latch and signal inputs. Neither level conversion nor the downstream set/reset combiner has been physically validated.
+
+[Original references and versions](../../docs/sources.md#cern-and-the-open-hardware-repository) · [All 64 latch comparisons](reference.csv) · [Routed output](../../docs/verification/80a4909/fine.txt)
 
 ## Three different checks
 

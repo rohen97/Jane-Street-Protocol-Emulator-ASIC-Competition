@@ -4,7 +4,7 @@
 
 Jane Street ASIC Competition · IHP CMOS5L · Tiny Tapeout 8×4 · V3 research branch
 
-[Compare V1 and V2](#v1-and-v2-side-by-side) · [Compare tools](#how-i-compare-with-existing-tools) · [Run the demo](#reproduce-the-results) · [RTL](src/project.v) · [Instructions and pins](docs/isa-v2.md) · [Assembler](tools/assemble_v2.py) · [Verification](test/README.md) · [Review guide](docs/submission.md) · [Frozen V2 layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-6fd4062)
+**[Sources and evidence](docs/sources.md)** · [Verified V3 layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/v3-resilience-80a4909) · [Compare V1 and V2](#v1-and-v2-side-by-side) · [Compare tools](#how-i-compare-with-existing-tools) · [Run the demo](#reproduce-the-results) · [RTL](src/project.v) · [Instructions and pins](docs/isa-v2.md) · [Assembler](tools/assemble_v2.py) · [Verification](test/README.md) · [Review guide](docs/submission.md) · [Frozen V2 layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-6fd4062)
 
 ## V3 · How quickly can I trust the next reply?
 
@@ -196,7 +196,9 @@ I kept the [failed experiments and revisions](docs/evolution.md) alongside the p
 
 ## Did it fit?
 
-[The V3 physical run](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49862798360) is separate from the following V2 measurements.
+**V3 fits the 8×4 core at 50 MHz.** It uses 35.76% of the core, up 0.52 percentage points from the guarded V2 layout. Worst setup slack fell from 3.97 ns to 2.68 ns. I accepted that cost after [all three corners](docs/physical-results.md) and [all ten prechecks](docs/verification/80a4909/precheck.md) passed. The [routed replay](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49886543438) includes all 304 new cases and the fine-delay interface. [Archive and checksum](docs/physical-results.md#v3-recovery-and-capture) · [Build](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49862798360)
+
+### Earlier measurements
 
 **Yes. With guarded SPI I used 35.24% of the 8×4 core at 50 MHz.** I spent another 0.44 percentage points to separate frame and bit counting and release the wire on deselection. The new layout passed [all ten prechecks](docs/verification/6fd4062/precheck.md), [timing at three corners](docs/physical-results.md) and [all eight routed pin suites](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49734910377). I repeated [the full SENT replay](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49734845695) on the new layout too.
 

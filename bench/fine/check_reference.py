@@ -41,6 +41,11 @@ def compare():
         expected = list(map(int,re.findall(r"BUS (\d+)", result)))
     measured = run([])
     assert len(expected) == 64 and measured == expected
+    if len(sys.argv)>2:
+        with Path(sys.argv[2]).open("w",encoding="ascii",newline="") as stream:
+            print("vector,path,cern_word_hex,v3_word_hex",file=stream)
+            for i,(a,b) in enumerate(zip(expected,measured)):
+                print(f"{i//4},{i%4},{a:04x},{b:04x}",file=stream)
     print("PASS 64 shared data and latch words against CERN DelayController",REV)
 
 
