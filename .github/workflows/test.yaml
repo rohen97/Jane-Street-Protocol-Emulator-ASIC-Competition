@@ -64,6 +64,9 @@ jobs:
           diff -u bench/v3/trials.csv "$RUNNER_TEMP/trials.csv"
           diff -u bench/v3/summary.csv "$RUNNER_TEMP/summary.csv"
 
+          python -B bench/v3/three_way.py > "$RUNNER_TEMP/three_way.csv"
+          diff -u bench/v3/three_way.csv "$RUNNER_TEMP/three_way.csv"
+
       - name: Run tests
         run: |
           cd test

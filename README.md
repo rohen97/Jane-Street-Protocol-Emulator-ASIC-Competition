@@ -2,7 +2,7 @@
 
 **A programmable protocol emulator for investigating intermittent failures**
 
-Jane Street ASIC Competition · IHP CMOS5L · Tiny Tapeout 8×4 · V3 research branch
+Jane Street ASIC Competition · IHP CMOS5L · Tiny Tapeout 8×4 · V3
 
 **[Sources and evidence](docs/sources.md)** · [Verified V3 layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/v3-resilience-80a4909) · [Compare V1 and V2](#v1-and-v2-side-by-side) · [Compare tools](#how-i-compare-with-existing-tools) · [Run the demo](#reproduce-the-results) · [RTL](src/project.v) · [Instructions and pins](docs/isa-v2.md) · [Assembler](tools/assemble_v2.py) · [Verification](test/README.md) · [Review guide](docs/submission.md) · [Frozen V2 layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-6fd4062)
 
@@ -12,13 +12,13 @@ I had a green result on every interrupted transfer. Then I realised I had given 
 
 V2 let go of the wire, but an interrupted program needed a restart. In V3 I added a way to forget the unfinished bits, log the interruption and listen again. I also let the log keep rolling until the fault, so I can see what led up to it.
 
-I ran **180 interruptions** in simulation. A clean handover means the sensor stayed quiet for the whole next command and returned the right word. V3 passed all 180. My RP2040 PIO polling program returned 132 correct words, but only 68 were clean handovers. At gaps of 160 ns and 520 ns both passed every case. PIO used fewer program bits.
+I ran **180 interruptions** in simulation. A clean handover means the sensor stayed quiet for the whole next command and returned the right word. Without a host restart V2 stopped on all 180 cuts. V3 recovered cleanly on all 180. My RP2040 PIO polling program returned 132 correct words, but only 68 were clean handovers. At gaps of 160 ns and 520 ns both passed every case. PIO used fewer program bits.
 
 I then moved a single bit later in 120 more trials. Both programs produced the same 43 parity failures. That gives me a useful control. I can move a reply across a sampling deadline and see where it breaks.
 
 ![V3 and PIO recovery by gap and the shared effect of delaying a parity bit](bench/v3/sweeps.png)
 
-[How I tested it](bench/v3/README.md) · [All 300 paired trials](bench/v3/trials.csv) · [Compile a scenario](tools/resilience.py) · [Decode a trace](tools/trace_v3.py)
+[Three-way comparison](bench/v3/README.md#three-way-replay) · [How I tested it](bench/v3/README.md) · [All 300 paired trials](bench/v3/trials.csv) · [Compile a scenario](tools/resilience.py) · [Decode a trace](tools/trace_v3.py)
 
 **Could I go below one clock?** I tried programming four external delay paths using an approach I found in CERN’s instrumentation. I compared 64 latch and data words against CERN’s own simulated controller. All matched. The 10 ps step is a model assumption. I have no physical timing measurements. [Fine-delay experiment](bench/fine/README.md)
 

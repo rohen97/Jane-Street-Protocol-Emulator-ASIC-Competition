@@ -13,6 +13,22 @@ I tried shortening that gap in simulation. With the earlier guard the previous o
 
 I kept the direct select gate from V2. In `AUTO` mode a high select also clears a three-stage permission register asynchronously. Reopening requires three low samples, giving the synchronized control path time to discard the partial transfer. On a sampled interruption I clear the partial bits, disable the outputs, record where the program stopped and jump to the recovery label. I keep the program, frame counter and history. A stopped clock while select stays **low** still has a finite timeout. A timeout and a deselection have different meanings.
 
+## Three-way replay
+
+I gave all three responders the same 180 interruptions with one start per trial and no host restart before the next request.
+
+| Result | Frozen V2 | V3 | RP2040 PIO |
+|---|---:|---:|---:|
+| Correct next word | 0 | 180 | 132 |
+| Quiet throughout the next command | 120 | 180 | 68 |
+| Both conditions met | **0** | **180** | **68** |
+
+V2 intentionally stops on a cancelled clock wait. Its terminal flag appeared in all 180 trials. At 20 and 40 ns the old output also reappeared during the next command. At longer gaps the wire stayed quiet, but the engine was still stopped. This test measures autonomous recovery. V2 can recover with a host restart.
+
+I compiled V2 directly from commit 39bdc82 and adjusted two program constants to send the same 0x5565 word. Both RTL versions passed an extra two-frame uninterrupted control. I set the fault period to 255 so only the interruption affected the result. This comparison uses RTL and emulated PIO. The separate routed replay checks the V3 outcomes.
+
+[Shared pin monitor](../../test/three_way.v) · [Replay code](three_way.py) · [180 side-by-side observations](three_way.csv)
+
 ## First test · how soon can I ask again?
 
 I used one mode-0 SPI controller model. In each run I cut the first reply at one of 15 data bits, held the serial clock high or low, then sent a fresh request after a known gap. Each of the six gaps gets all 30 combinations. The controller sends `0x25` both times. The clean word is `0x5565`. The second frame uses 16 system ticks per half-cycle. I checked the first reply up to the cut, the next command interval and all 16 bits of the next reply. I never issue a second host start.
@@ -63,6 +79,9 @@ python -B tools/resilience.py --every 60 --parity-fault
 python -B test/v2_resilience.py
 python -m pip install -r bench/as5040/requirements.txt
 mkdir -p /tmp/compare-v3
+# Use a full Git clone containing the frozen commit.
+python -B bench/v3/three_way.py > /tmp/compare-v3/three_way.csv
+diff -u bench/v3/three_way.csv /tmp/compare-v3/three_way.csv
 python -B bench/v3/compare.py /tmp/compare-v3
 diff -u bench/v3/trials.csv /tmp/compare-v3/trials.csv
 diff -u bench/v3/summary.csv /tmp/compare-v3/summary.csv

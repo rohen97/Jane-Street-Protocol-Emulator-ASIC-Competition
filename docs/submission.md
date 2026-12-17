@@ -4,7 +4,7 @@
 
 **[Sources and evidence](sources.md)** · [Verified V3 layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/v3-resilience-80a4909) · [Routed reports](physical-results.md#v3-recovery-and-capture)
 
-**V3 research branch.** I added [automatic recovery and timing sweeps](../bench/v3/README.md) and a separate [fine-delay prototype](../bench/fine/README.md). [V3 physical run](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49862798360). The original submission is preserved at [submission-freeze-v1](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/submission-freeze-v1).
+**V3.** I added [automatic recovery and timing sweeps](../bench/v3/README.md) and a separate [fine-delay prototype](../bench/fine/README.md). [V3 physical run](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49862798360). The original submission is preserved at [submission-freeze-v1](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/submission-freeze-v1).
 
 **V2 baseline.** I tested [variable clocks and interrupted SPI transfers](../bench/recovery/guard.md) on the [guarded layout](verification/6fd4062/commit_id.json). [Current precheck](verification/6fd4062/precheck.md) · [Current gate tests](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49734910377). The older V2 references below trace my development history.
 
