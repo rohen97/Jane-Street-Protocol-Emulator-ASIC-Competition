@@ -19,7 +19,7 @@
 | How did I check the design? | [Verification instructions](../test/README.md), [formal properties and negative control](v2-proof.md), [archived observations](verification/v2), [routed gate results](verification/174e84d/pin-tests.txt) and [RTL run](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49608744848) |
 | Does it fit? | [V2 physical flow](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49608744961) with [all ten prechecks](verification/174e84d/precheck.md) and [results by revision](physical-results.md) |
 | How did the original timing experiment compare with RP2040 PIO? | [Matched reporting duties](../bench/as5040/README.md#give-pio-the-same-diagnostic-job) and [the test that removed my speed advantage](../V1.md#what-i-learned-by-trying-to-beat-my-own-result) |
-| Which ideas came from earlier work? | [Sources and implementation record](provenance.md) and [AI assistance](../README.md#ai-assistance) |
-| What would I change next? | [Buffering and real input timing](../README.md#what-i-would-improve-next) |
+| Which ideas came from earlier work? | [Sources and implementation record](provenance.md) and [AI assistance](../README.md#17-how-i-used-ai) |
+| What would I change next? | [Buffering and real input timing](../README.md#13-what-i-would-improve-next) |
 
 I keep [the original design journal](../V1.md) and [the V1 release](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-e951ff3) separate so their measurements remain tied to the smaller layout.

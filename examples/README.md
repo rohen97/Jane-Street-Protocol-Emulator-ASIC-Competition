@@ -15,7 +15,7 @@ To try changing roles, run `python3 -B test/v2_paired.py`. To see a register rea
 
 ## Revisit the byte engine
 
-For the full [competition demonstration](../README.md#reproduce-the-results), run `sh examples/review.sh`. For the shorter introduction below, start at the repository root with Python 3.10+, Icarus Verilog and a POSIX shell (Linux or WSL). The script assembles each source, clocks the bytes into the RTL through the host pins and checks the resulting waveform or verdict.
+For the full [competition demonstration](../README.md#15-reproducing-my-results), run `sh examples/review.sh`. For the shorter introduction below, start at the repository root with Python 3.10+, Icarus Verilog and a POSIX shell (Linux or WSL). The script assembles each source, clocks the bytes into the RTL through the host pins and checks the resulting waveform or verdict.
 
 ```sh
 sh examples/run.sh
