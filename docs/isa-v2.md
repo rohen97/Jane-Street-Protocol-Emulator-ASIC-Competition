@@ -19,6 +19,16 @@ The first [source](../examples/v2/responder.asm) is a 24-word SPI sensor. The [o
 
 For a small one-lane example, assemble [a probe with four attempts](../examples/v2/probe.asm) with `--host` and omit the second file. The host stream clears both banks, so B will stay off. Each bank holds up to 32 words. Numbers accept decimal and `0x` or `0b` prefixes. Labels point to word addresses within one bank. A `#` starts a comment. The assembler rejects invalid widths, unresolved targets and overlong images. Protocol correctness and safe wiring are still my responsibility.
 
+## V5 short deselections
+
+I kept the AUTO instruction encoding. Once `WAIT 1 0` opens a frame, a rise on local select clears the four-bit permission chain asynchronously. Two clocked registers sample evidence of the cleared first bit. The engine recognises release from either this path or the two-stage level sample. The input path can settle while the raw wire inhibits the output.
+
+- Inside a frame, an interruption records `FD` and jumps to the resume label. The recorded time is the decision clock. There is no sub-clock timestamp.
+- At `WAIT 1 1`, a captured release completes the frame and clears the reply enable. Program the release wait before the expected end. Keep the existing output-release instruction for compatibility.
+- Pin 3 needs four selected rising clocks before AUTO can drive again. Allow enough time for the program to execute its new command. Outside AUTO, ordinary pin waits, GUARD and the byte engine retain their previous behaviour.
+
+Short pulses may merge. Noise can cancel a frame. A pulse must reach the asynchronous clear pin with adequate width and timing. [See the limits and test vectors](../bench/v5/README.md#what-the-simulation-leaves-open).
+
 ## V3 extensions
 
 [Scenario compiler](../tools/resilience.py) · [Trace decoder](../tools/trace_v3.py) · [Recovery experiments](../bench/v3/README.md)
@@ -27,13 +37,13 @@ I added three opt-in encodings. Older chips will interpret them differently. Use
 
 | Word | Encoding | Meaning |
 |---|---|---|
-| `AUTO label` | E60000 OR label | Enable guard and jump to the lane-local label on a sampled interruption. Clear open drain, directions and frame state. |
+| `AUTO label` | E60000 OR label | Enable guard and jump to the lane-local label on an interruption. Clear open drain, directions and frame state. |
 | `WINDOW n` | E20000 OR n | Record in a 16-slot ring. Keep n further events after the first trigger, from 0 to 15. Only the first WINDOW in a run takes effect. |
 | `TRIP tag` | 900100 OR tag | Record an ordinary payload and trigger a rolling log. A timeout or interruption also triggers it. |
 
 I put WINDOW before the first record and AUTO before the selection loop. A successful `WAIT 1 0 4096` opens the frame and `WAIT 1 1 4096` recognizes normal release. During the frame a synchronized high on pin 0 preempts the current instruction unless it is the release wait. Guarded clock waits also detect deselection. The lane clears TX, RX, drive enables and the bit-loop count. It keeps the frame counter, retry budget and log. It writes tag FD with the interrupted PC in payload bits 13–8 and the remaining loop count in 7–0. The recovery label must reinitialize any state the next transfer needs. GUARD or DRAIN exits AUTO.
 
-Pin 0 is an input. A high asynchronously inhibits pin 3. Permission returns only after three low clocks. The sequencer needs a sampled deselection to reset the frame. The test results assume phase-aligned inputs with at least one captured high and enough time before the next data bit. Check actual input timings before use. A clock stall with select still low may hit FE, a terminal timeout.
+**V3 and V4 timing.** Pin 0 is an input. A high asynchronously inhibits pin 3. Permission returns only after three low clocks. The sequencer needs a sampled deselection to reset the frame. The test results assume phase-aligned inputs with at least one captured high and enough time before the next data bit. Check actual input timings before use. A clock stall with select still low may hit FE, a terminal timeout.
 
 **Reading a trace.** Stop both engines, then for each bank read C5, C7 and the five bytes C0 through C4 for each physical slot in increasing order. In C7, bit 7 indicates rolling, bit 6 triggered, bit 5 frozen, bit 4 reserved and bits 3–0 give the next write position. When full, this position is the oldest record. C5 bit 7 also flags an overwrite or an event suppressed after freeze. Freezing recording does not halt execution. If a later timeout is suppressed, the C5 fault bit still matters.
 

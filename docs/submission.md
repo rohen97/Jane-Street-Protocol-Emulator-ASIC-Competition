@@ -1,5 +1,12 @@
 # A short guide to my competition entry
 
+## How I would review V5 in two minutes
+
+1. [Look at case 1,365](../bench/v5/results/handover.png). Both sensors returned zero. One sent it while the controller was still talking.
+2. [Read how I changed the hardware](../bench/v5/README.md#why-i-changed-the-circuit) and [AUTO timing](isa-v2.md#v5-short-deselections). I kept the same sensor program.
+3. [Compare the four programs](../bench/v5/results/summary.csv) and [inspect the independent replay](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50651934297). I deliberately included conditions where PIO ties my chip.
+4. [Check the physical results](physical-results.md) and [V5 build](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50650929156). [Frozen V4](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v4-frozen-3d2522c) remains available separately.
+
 ## How I would review V4 in two minutes
 
 1. [Download the offline replay](../bench/v4/results/viewer.html). Compare **Hidden failure** and **Missed pulse**. One challenges PIO and the other challenges my own design.

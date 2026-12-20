@@ -2,6 +2,10 @@
 
 I built two programmable four-pin engines for testing digital devices. They can run independently or signal each other. I can emulate a sensor, change a reply after reading a command and mark the faulty transfer on another pin. I kept my original byte sequencer as the reset mode.
 
+### V5 recovery
+
+I kept the V3 programming interface. During an AUTO frame I also capture brief rises on the select wire. A captured rise can cancel a partial reply or satisfy the final release wait. The output can reopen after four selected clock edges. Ordinary pin waits still use the original sampled input. The minimum reliable pulse width needs measurement on hardware.
+
 ### V3 option
 
 AUTO lets me recover from deselection without reloading the program. WINDOW selects circular recording, and TRIP anchors the pre- and post-event history. I read C7 after stopping to reconstruct slot order. Ordinary programs retain the original append-only behaviour. The fine-delay experiment uses separate external components.
@@ -21,6 +25,10 @@ Each of 16 writable bytes encodes a pin action in bits 7:6 and a duration in bit
 A reply on the last wait sample wins. The first execution clock after start has timestamp zero. Every completed wait replaces the previous timestamp. A drive or HALT leaves the latest verdict unchanged. Reading both halves before the next capture is the host's responsibility.
 
 ## How to test
+
+### V5 interruption test
+
+I interrupt an SPI reply, ask again and check that the sensor stays silent during the entire next command. I also check the partial and complete replies. I repeat the interruption on either lane and both together. The independent pin tests are test/v5_edges.py and test/v5_pulse.py.
 
 ### V3 option
 

@@ -1,5 +1,9 @@
 # Reproduce the protocol emulator checks
 
+## V5 short pulses
+
+[Reproduce the full comparison](../bench/v5/README.md#reproduce-the-study) or run `python3 -B test/v5_edges.py` and `python3 -B test/v5_pulse.py` for 480 independent SPI transfers, 120 repeated streams and three cancellation checks. Both scripts accept a UDP model, cell model and routed Verilog file as positional paths. The [V5 test run](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50651934297) checks the frozen V4 failure as a negative control and compares all regenerated results with the archive.
+
 For V4 I start with [the full discovery study](../bench/v4/README.md#reproduce-the-study). The [first complete campaign](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50644322245) includes the gate replay and live adaptive simulation.
 
 Start at the repository root. The [latest physical results](../docs/physical-results.md) link the routed layout, all three extracted timing reports and the gate simulation log.

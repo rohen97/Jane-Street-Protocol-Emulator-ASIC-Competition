@@ -1,5 +1,14 @@
 # Sources and evidence
 
+## What I used for V5
+
+| Source | What I used it for |
+|---|---|
+| [Frozen V4](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v4-frozen-3d2522c) and [its original scores](../bench/v4/results/cases.csv.gz) | I traced the 5,400 failures back to the sampled select wire. I reran V4 beside V5 and required every original stimulus and comparison score to match. |
+| [RP2040 datasheet, chapter 3](https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf) and [PIO emulator](https://github.com/NathanY3G/rp2040-pio-emulator) | I reused the polling and helper programs. I cross-checked the two output directions and the data against the emulator on 257 waveforms. |
+| [V5 hardware change](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/commit/d3176133ea423bf03b1fdfdefc96d42a20b71e51) and [independent checks](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50651934297) | The circuit change, formal counterexamples and scores in the [write-up](../bench/v5/README.md) are my project results. The diagrams come from [recorded traces and scores](../bench/v5/figures.py). |
+| [IHP CMOS5L library files](https://github.com/IHP-GmbH/IHP-Open-PDK/tree/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib) and [Tiny Tapeout workflow](../.github/workflows/gds.yaml) | I distinguish physical timing and asynchronous clear requirements from functional simulation. |
+
 ## What I used for V4
 
 | Reference | How I used it |

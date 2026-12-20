@@ -2,7 +2,7 @@
 
 **A programmable protocol emulator for the Jane Street ASIC competition**
 
-[Interactive pin replay](bench/v4/results/viewer.html) · [Run the study](bench/v4/README.md#reproduce-the-study) · [RTL](src/project.v) · [Instruction set](docs/isa-v2.md) · [Assembler](tools/assemble_v2.py) · [Routed design](docs/physical-results.md#v3-recovery-and-capture) · [Sources](docs/sources.md)
+[V5 study](bench/v5/README.md) · [Results](bench/v5/results/summary.csv) · [V4 pin replay](bench/v4/results/viewer.html) · [RTL](src/project.v) · [Instruction set](docs/isa-v2.md) · [Assembler](tools/assemble_v2.py) · [Physical checks](docs/physical-results.md) · [Sources](docs/sources.md)
 
 I asked a simulated sensor for an angle. It ignored me three times, then replied **341**. I ran the test again. Same delays, same angle. I accepted the first reading and rejected the second.
 
@@ -14,6 +14,8 @@ That got me thinking about a mistake I try to avoid in quantitative finance. If 
 
 **I built a chip that lets me program a failure, repeat it and watch what happens next.** The biggest surprise came when I turned the test on my own design. I found 2,700 cases where it returned the right word after driving the wire too early.
 
+I used those failures to design V5. I kept the sensor program exactly the same and changed how the chip remembers an interruption. **All 48,000 original cases and 96,000 harder cases now pass in digital simulation.** [See the change and the comparison](#v5--what-if-the-chip-could-remember-the-interruption).
+
 ## Try it in a minute
 
 Download [the offline viewer](bench/v4/results/viewer.html) using GitHub’s **Download raw file** button and open it in a browser. No board or installation is needed.
@@ -22,7 +24,7 @@ Download [the offline viewer](bench/v4/results/viewer.html) using GitHub’s **D
 2. Choose **Missed pulse**. Now look at my own V3 trace. A short interruption slips between clock edges.
 3. Change the gap or phase in the table below the traces. Look for the first clean reply. At the bottom, switch to the 1-Wire test and watch the two engines take turns on one wire.
 
-The viewer contains recorded digital simulations. V4 is the software, test programs and analysis on this branch. I left the [verified V3 hardware](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v3-frozen-6604b2b) unchanged. I wanted to see how much more I could teach the same chip after the layout was finished.
+The viewer contains recorded digital simulations. This viewer preserves the V4 experiment that exposed the bug. I left the [verified V3 hardware](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v3-frozen-6604b2b) unchanged. I wanted to see how much more I could teach the same chip after the layout was finished.
 
 ## V1 — When did the sensor answer?
 
@@ -121,7 +123,7 @@ All 20 cases passed on the RTL and the archived routed gates. The ROM test taugh
 
 These are specific transactions. The [test guide](bench/v4/README.md#what-i-could-program-without-changing-the-layout) explains what the host does, which bad inputs I tried and where each demonstration ends.
 
-## Why I kept the hardware
+## Why I kept the V3 hardware for V4
 
 I wanted to see what the memory cost before asking for more. I coloured the storage cells using their locations in the routed design.
 
@@ -135,18 +137,47 @@ My [V3 layout](docs/physical-results.md#v3-recovery-and-capture) uses **35.76% o
 
 [Physical maps and critical path](bench/v4/README.md#what-the-layout-taught-me) · [Earlier fanout repair](V3.md#solving-timing-and-fanout-violations) · [External delay experiment inspired by CERN](bench/fine/README.md)
 
+## V5 — What if the chip could remember the interruption?
+
+I went back to case 1,365. The controller stopped talking to the sensor for 5 ns, then asked a new question. The sensor replied zero. That was the right number. It had also started sending the old answer while the controller was still asking the question.
+
+![A 5 ns gap followed by stale drive in V4 and silence in V5](bench/v5/results/handover.png)
+
+My clock ticks every 20 ns. A 5 ns interruption can fit entirely between ticks. The switch that disconnects the output could see it. My program could miss it. I could write a longer program and still never know it had happened.
+
+So I made the switch leave a record. When the controller lets go, the switch disconnects the output and clears a bit. That bit stays cleared long enough for the clocked circuit to see it. The engine can then throw away a half-finished reply, or finish a valid one. I also make the output wait one extra clock before it can reopen. The sensor program, pins and clock speed stayed the same.
+
+I rebuilt [the frozen V4 design](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v4-frozen-3d2522c) alongside V5 and ran both against the same simulated Raspberry Pi RP2040 PIO programs. To pass, each responder had to get the first fragment right, stay quiet through the new command and send the full next word correctly.
+
+| Clean exchanges at 50 MHz | Original 48,000 | Extended 96,000 |
+|---|---:|---:|
+| V5 | **48,000** | **96,000** |
+| V4 | 42,600 | 59,400 |
+| RP2040 PIO with a second state machine | 14,848 | 3,136 |
+| RP2040 PIO polling | 11,264 | 3,136 |
+
+![Clean recovery by time between requests for both designs and both PIO programs](bench/v5/results/recovery.png)
+
+V5 recovered all **5,400** cases I lost in V4 and kept every earlier pass. I then changed the speed between requests and moved the cut close to a clock edge. I deliberately gave the extended test lots of short gaps. Nineteen of its twenty gaps were 40 ns or shorter.
+
+I also checked whether the fastest settings had unfairly penalised PIO. At speeds where everyone got the first fragment right, V5 passed 28,800 of the original cases, V4 passed 25,560 and the PIO helper passed 11,136. At the two longest gaps they tied. PIO remains the quicker choice for the earlier [fault-launch experiment](bench/recovery/guard.md).
+
+The most useful part of this project is that I can hand someone the original program, the failing trace and a test that catches my old mistake. They can change the program and try to break my fix. That's what I want from a chip built to test other devices.
+
+[Read the experiment and reproduce the results](bench/v5/README.md) · [See every gap](bench/v5/results/summary.csv) · [Review the tests](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50651934297) · [Check the V5 layout run](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50650929156)
+
 ## What I’d do with a fabricated chip
 
-I’d use an independent controller, the [passive test board I laid out](bench/v4/fixture/README.md) and a scope to move the select pulse across a real sampling edge. I’d measure when the output actually stops driving and compare those measurements with the simulation.
+A 1 ns test passed in the simulator. I still need to establish how short a pulse the physical chip can reliably capture. I’d use an independent controller, the [passive test board I laid out](bench/v4/fixture/README.md) and a scope to move the select pulse across a real sampling edge. I’d measure when the output actually stops driving and compare those measurements with the simulation.
 
 Then I’d give another engineer a blank program and ask them to bring a device that fails intermittently. The result I want is a small file they can hand to someone else who can reproduce the same fault.
 
 ## Check my work
 
-- [Start with the review guide](docs/submission.md) or [run the V4 study](bench/v4/README.md#reproduce-the-study).
+- [Start with the review guide](docs/submission.md) or [run the V5 study](bench/v5/README.md#reproduce-the-study).
 - [Read the complete V1–V3 design journal](V3.md), including the original diagrams, decisions and setbacks.
 - [Inspect the ISA](docs/isa-v2.md), [example programs](examples/README.md), [verification](test/README.md), [formal checks](test/prove_v2.py) and [sources](docs/sources.md).
-- [Download the verified layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/v3-resilience-80a4909) or [return to the V3 fallback](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v3-frozen-6604b2b).
+- [Return to frozen V4](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v4-frozen-3d2522c) · [Download the verified V3 layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/v3-resilience-80a4909) or [return to the V3 fallback](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v3-frozen-6604b2b).
 
 ### How I used AI
 
