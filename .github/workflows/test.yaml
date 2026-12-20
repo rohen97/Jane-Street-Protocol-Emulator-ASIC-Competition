@@ -163,3 +163,34 @@ jobs:
           git diff --exit-code -- fixture.kicad_pcb
           kicad-cli pcb drc --severity-error --exit-code-violations -o "$RUNNER_TEMP/check.rpt" fixture.kicad_pcb || { cat "$RUNNER_TEMP/check.rpt"; exit 1; }
           cat "$RUNNER_TEMP/check.rpt"
+  pulse-capture:
+    if: github.ref == 'refs/heads/v5/pulse-capture'
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y verilator iverilog
+          pip install -r bench/as5040/requirements.txt
+      - name: Replay V4 and V5 with three PIO configurations
+        run: sh bench/v5/run.sh "$RUNNER_TEMP/results"
+      - name: Verify V4 protocols and extend randomized lane tests
+        run: |
+          V4_PROTOCOL_CSV="$RUNNER_TEMP/results/protocols.csv" python3 -B test/v4_protocol.py
+          diff -u bench/v4/results/protocols.csv "$RUNNER_TEMP/results/protocols.csv"
+          for seed in 20270118 314159 271828 8675309; do
+            python3 -B test/v2_stress.py --cases 512 --seed "$seed"
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pulse-capture
+          path: |
+            ${{ runner.temp }}/results/*.csv
+            ${{ runner.temp }}/results/original/*.csv
+            ${{ runner.temp }}/results/stress/*.csv
