@@ -62,7 +62,21 @@ MONITORS = """
     reg [19:0] old_timer;
     reg [3:0] old_tail, next_tail;
     reg [4:0] recovery_pc;
-    reg auto_cut;
+    reg auto_cut, was_frozen, was_abort;
+    reg [7:0] prior_frames;
+    reg [3:0] prior_remaining;
+    reg prior_rolling;
+    reg [2:0] prior_grant;
+    reg prior_select;
+    always @(posedge clk) begin
+        was_frozen <= active && !start && fired && remaining == 0;
+        was_abort <= !active || abort_run;
+        prior_frames <= frames;
+        prior_remaining <= remaining;
+        prior_rolling <= rolling;
+        prior_grant <= grant;
+        prior_select <= pads[0];
+    end
     reg [4:0] expected_used, old_used, old_index;
     reg expected_overflow, expected_pending, accepted, hold_wait, retry, stop_wait, append;
     reg [39:0] expected_record, old_entry;
@@ -104,7 +118,16 @@ MONITORS = """
     wire entry_ok = index >= used ? entry == 0 :
         (append && index == {1'b0,old_tail} ? entry == expected_record :
          (index != old_index || entry == old_entry));
+    // AUTO cancels a partial word. In a sampled model the grant shifts
+    // in one bit per selected clock. Raw select can clear it earlier.
     assign transition_ok = tail == next_tail &&
+        (!auto_cut || (rx == 0 && tx == 0 && repeats == 0 && frames == prior_frames &&
+                       elapsed == 0 && event_hi == 0)) &&
+        (!was_abort || (!busy && enables == 0 && oe == 0)) &&
+        (!was_frozen || (tail == old_tail && used == old_used && remaining == prior_remaining &&
+                         fired && rolling == prior_rolling && (index != old_index || entry == old_entry))) &&
+        (pads[0] ? grant == 0 : grant == (prior_select ? 3'b0 : {prior_grant[1:0],1'b1})) &&
+        (!(recover && !grant[2]) || !oe[3]) &&
         (!auto_cut || (busy && !fault && enables == 0 && pc == {1'b0,recovery_pc} && !in_frame)) &&
         (must_release & enables) == 0 && (must_pull & enables) == must_pull &&
         length == expected_length && pending == expected_pending &&
@@ -187,6 +210,11 @@ def main() -> None:
         if "model found: FAIL!" not in report:
             raise RuntimeError(report[-2000:])
         print("PASS final-sample witness on original RTL and counterexample on mutant")
+        mutant = replace_once(lane, "(!recover || grant[2])", "(!recover || grant[1])")
+        step = CHECKS["wait, log, trigger and output transitions"]
+        report = run(work, mutant, f"sat -seq 2 -prove-skip 1 -falsify {step}\n")
+        assert "model found: FAIL!" in report
+        print("PASS recovery, freeze and early re-enable counterexample")
 
 
 if __name__ == "__main__":

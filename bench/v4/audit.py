@@ -8,12 +8,25 @@ from pioemu import State, emulate
 
 def stream(p, bus, word):
     fifo=deque([int(f"{word:016b}"[::-1],2)]*2)
+    def gpio(c:int):
+        return bus[c-2] if c>=2 else 1
     for before,after in emulate(list(p.assembled), initial_state=State(transmit_fifo=fifo),
-        input_source=lambda c: bus[c-2] if c>=2 else 1,
+        input_source=gpio,
         set_base=3,set_count=1,out_base=3,out_count=1,jmp_pin=0,shift_osr_right=True,
         wrap_target=0,wrap_top=len(p.assembled)-1,stop_when=lambda _,s:s.clock>=len(bus)):
         assert after.clock==before.clock+1
-        yield (after.pin_values>>3)&1 if after.pin_directions&8 else 2
+        yield p.assembled[before.program_counter],after
+
+
+def pins(bus,word):
+    # pioemu merges the input level into pin_values when output is off.
+    # Keep the output latch across high-Z intervals, exactly as the PIO does.
+    latch=paired=0
+    for (op,state),(watch,_) in zip(stream(POLL,bus,word),stream(WATCH,bus,word),strict=True):
+        if op==0x6001: latch=(state.pin_values>>3)&1
+        if op in (0xe080,0xe081): paired=op&1
+        if watch==0xe080: paired=0
+        yield [latch if state.pin_directions&8 else 2,latch if paired else 2]
 
 def read(folder):
     with (folder/'cases.csv').open() as f:
@@ -25,6 +38,19 @@ def read(folder):
     return rows, changes
 
 def check(folder):
+    sys.path[:0]=[str(HERE.parent/"v3"),str(HERE.parents[1]/"test")]
+    from compare import quiet_command
+    from v2_resilience import campaign
+    c=next(campaign())
+    oe=bytearray(c.t)
+    assert quiet_command(c,oe)
+    for offset in [0,128,255]:
+        oe[c.selects[1]+offset]=1
+        assert not quiet_command(c,oe)
+        oe[c.selects[1]+offset]=0
+    oe[c.selects[1]+256]=1
+    assert quiet_command(c,oe)
+    print("PASS late output mutation, including the final command tick")
     rows,traces=read(folder)
     assert len(rows)==48180 and len(traces)==340
     with (HERE.parent/'v3/three_way.csv').open() as f:
@@ -46,10 +72,10 @@ def check(folder):
             while j+1<len(steps) and steps[j+1][0]<=t: j+=1
             sampled.append(steps[j])
         bus=[step[1] for step in sampled]
-        actual=list(stream(POLL,bus,row['word']))
-        expected=[step[4] for step in sampled]
+        actual=list(pins(bus,row['word']))
+        expected=[step[4:6] for step in sampled]
         assert actual==expected,(i,next((j for j,(a,b) in enumerate(zip(actual,expected)) if a!=b),None))
-    print("PASS standalone polling pin traces against pioemu for 17 controls + 160 sweep cases")
+    print("PASS polling and helper pin traces against pioemu for 17 controls + 160 sweep cases")
     for target in ['v2','v3','pio','dual','gate']:
         print(target, {key:sum(r[target+'_'+key] for r in rows[180:]) for key in ['prefix','quiet','word']})
 
