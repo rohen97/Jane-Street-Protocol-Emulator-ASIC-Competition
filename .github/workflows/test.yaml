@@ -105,9 +105,7 @@ jobs:
           sudo apt-get update && sudo apt-get install -y verilator iverilog yosys
           pip install -r bench/as5040/requirements.txt
       - run: python3 -B test/v4_protocol.py
-      - if: always()
-        run: |
-          sh bench/v4/run.sh "$RUNNER_TEMP/results"
+      - run: sh bench/v4/run.sh "$RUNNER_TEMP/results"
       - if: always()
         run: python3 -B bench/v4/variants.py "$RUNNER_TEMP/results"
       - uses: actions/upload-artifact@v7
@@ -148,3 +146,16 @@ jobs:
       - name: Run independent peers against the gates
         run: |
           python3 -B test/v4_protocol.py "$RUNNER_TEMP/udp.v" "$RUNNER_TEMP/stdcell.v" "$RUNNER_TEMP/tt_submission/tt_um_rohen_engine.v"
+  passive-fixture:
+    if: github.ref == 'refs/heads/v4/discovery'
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check generated connections and copper rules
+        working-directory: bench/v4/fixture
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends kicad
+          python3 -B generate.py
+          git diff --exit-code -- fixture.kicad_pcb
+          kicad-cli pcb drc --severity-error --exit-code-violations -o "$RUNNER_TEMP/check.rpt" fixture.kicad_pcb || { cat "$RUNNER_TEMP/check.rpt"; exit 1; }
+          cat "$RUNNER_TEMP/check.rpt"

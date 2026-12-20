@@ -80,7 +80,7 @@ void tick() {
     dut.clk=1; dut.eval(); dut.clk=0; dut.eval();
 }
 int driven(int enabled,int data) {return enabled ? data : 2;}
-void trial(int id, const Fixture& f, int cut, int stop, int half, int offset,
+int trial(int id, const Fixture& f, int cut, int stop, int half, int offset,
            int gap, bool keep, int final_half=16) {
     vector<Edge> events{{0,1}};
     int t=9*16;
@@ -147,8 +147,12 @@ void trial(int id, const Fixture& f, int cut, int stop, int half, int offset,
          <<','<<release<<','<<next<<','<<t-16*final_half<<','<<end;
     for(auto s:score) table<<','<<s.prefix<<','<<s.quiet<<','<<s.word<<','<<s.first;
     table<<'\n';
+    int mask=0;
+    for(int i=0;i<5;++i)
+        if(score[i].prefix && score[i].quiet && score[i].word) mask|=1<<i;
+    return mask;
 }
-int main(){
+int main(int argc,char **argv){
     poll_code=read_code(); helper_code=read_code();
     Fixture f[4];
     for(auto &x:f)x.load();
@@ -159,6 +163,16 @@ int main(){
     table<<'\n';
     trace<<"id,t,bus,v2,v3,pio,dual,gate\n";
     int id=0;
+    if(argc==2 && string(argv[1])=="--query"){
+        int w,b,stop,h,phase,g;
+        while(cin>>w>>b>>stop>>h>>phase>>g){
+            if(w<0||w>3||b<1||b>15||stop<0||stop>1||h<10||h>18||
+               phase<1||phase>15||phase%2==0||g<2||g>416||g%2) return 3;
+            cout<<trial(id++,f[w],b,stop*2,h,phase,g,false,h)<<endl;
+        }
+        return 0;
+    }
+    if(argc!=1) return 4;
     for(int gap:{1,2,3,4,8,26}) for(int stop:{0,2}) for(int b=1;b<=15;b++)
         trial(id++,f[0],b,stop,13+(b+7)%4,0,gap*16,true);
     // Cross every cut with every speed. Include sub-clock and fractional gaps.

@@ -16,3 +16,4 @@ verilator --cc --exe --build -j 2 --top-module pair --Mdir "$out/build" \
 python3 -B bench/v4/audit.py "$out"
 python3 -B bench/v4/phase.py "$out"
 python3 -B bench/v4/search.py "$out"
+python3 -B bench/v4/active.py "$out"
