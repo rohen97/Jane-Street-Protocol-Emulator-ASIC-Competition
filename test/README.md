@@ -4,6 +4,8 @@
 
 [Reproduce the full comparison](../bench/v5/README.md#reproduce-the-study) or run `python3 -B test/v5_edges.py` and `python3 -B test/v5_pulse.py` for 480 independent SPI transfers, 120 repeated streams and three cancellation checks. Both scripts accept a UDP model, cell model and routed Verilog file as positional paths. The [V5 test run](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50651934297) checks the frozen V4 failure as a negative control and compares all regenerated results with the archive.
 
+[V5 physical checks](../docs/verification/d317613/README.md) include two kinds of SENT replay, the independent V5 controllers and all ten prechecks. The [full V5 regression](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50663200344) reran the unchanged hardware with the updated test scripts.
+
 For V4 I start with [the full discovery study](../bench/v4/README.md#reproduce-the-study). The [first complete campaign](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50644322245) includes the gate replay and live adaptive simulation.
 
 Start at the repository root. The [latest physical results](../docs/physical-results.md) link the routed layout, all three extracted timing reports and the gate simulation log.

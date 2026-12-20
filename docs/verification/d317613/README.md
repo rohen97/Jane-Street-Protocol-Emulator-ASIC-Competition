@@ -24,7 +24,21 @@ I added six storage bits across the two lanes. Standard-cell area grew by 1,900 
 | Typical, 1.20 V, 25 °C | +7.1763 ns | +0.2852 ns | 0 / 0 / 0 / 0 / 0 |
 | Slow, 1.08 V, 125 °C | +3.4548 ns | +0.6038 ns | 0 / 0 / 0 / 0 / 0 |
 
-The [timing checker](../../../test/check_timing.py) rejects missing or negative margins and any of the five violation counts above zero. The final route also reports zero routing design-rule errors, zero Magic design-rule errors and zero layout-versus-schematic errors. I check the separate Tiny Tapeout precheck independently.
+The [timing checker](../../../test/check_timing.py) rejects missing or negative margins and any of the five violation counts above zero. The final route also reports zero routing design-rule errors, zero Magic design-rule errors and zero layout-versus-schematic errors. I downloaded the separate [Tiny Tapeout report](precheck.md) and verified all ten checks passed, including the KLayout CMOS5L design-rule check.
+
+## What the gate simulations tested
+
+| Check | Verified outcome |
+|---|---|
+| [Standard gate diagnostics](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50650929156/job/156323418154) | All three top-level tests, 1,953 matches and 191 timeouts, all 256 UART values, 18 of 60 LIN headers in one load and 60 with a timed reload, all 1,088 calibrated SENT frames |
+| [Recovery](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50650929156/job/156323418440) | 304 scenarios including interrupted transfers, timing variation, log wrap and a stopped clock |
+| [Independent controller](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901/job/156323664828) | 480 interrupted SPI transfers, spanning all 30 gap settings across the two grids |
+| [Repeated interruptions](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901/job/156323664580) | 120 continuous streams, then abort, reset and disable with a pending interruption |
+| [New protocol programs](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901/job/156323664881) | Seven DHT22, seven NEC and six 1-Wire cases matched the archived traces |
+| [Random lane interactions](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901/job/156323664919) | 512 trials at seed 271828, including 118 replies and 78 peer triggers on the final sample |
+| [Buffered SENT](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901/job/156323664843) | 1,088 complete frames and 9,792 correct timestamps without in-frame host commands |
+
+I used the IHP functional models in Icarus for these tests. Each [additional gate job](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901) verified the layout's source, settings and pin assignment before using the downloaded netlist. The 480 cases are a selected subset. I report them separately from the 144,000 simulations and the 180 earlier controls.
 
 ## Why I still need a board
 

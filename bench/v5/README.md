@@ -79,7 +79,7 @@ I crossed every setting. The extended grid changes speed in four of five pairs a
 
 ## What I checked after routing
 
-I matched the [physical source](../../docs/verification/d317613/commit_id.json) to the RTL, flow settings and pin assignment. I checked the downloaded ZIP against the digest on GitHub and [saved the verification steps](../../docs/verification/d317613/README.md). The [routed pin tests](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901) use Icarus with the IHP Verilog and UDP cell models. The independent SPI and repeat tests passed, as did the three other protocol programs and 512 additional random trials on the routed circuit. [See the individual test runs](../../docs/physical-results.md#v5-short-pulse-capture).
+I matched the [physical source](../../docs/verification/d317613/commit_id.json) to the RTL, flow settings and pin assignment. I checked the downloaded ZIP against the digest on GitHub and [saved the verification steps](../../docs/verification/d317613/README.md). The [routed pin tests](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901) use Icarus with the IHP Verilog and UDP cell models. The independent SPI and repeat tests passed, as did the three other protocol programs and 512 additional random trials on the routed circuit. [All ten prechecks](../../docs/verification/d317613/precheck.md) passed. [See the individual test runs](../../docs/physical-results.md#v5-short-pulse-capture).
 
 ## What the simulation leaves open
 
