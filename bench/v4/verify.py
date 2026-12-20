@@ -19,6 +19,8 @@ def check(folder):
             else expected.read_bytes()
         )
         assert archive.replace(b"\r\n", b"\n") == observed.replace(b"\r\n", b"\n"), name
+    archive = (ROOT / "results/protocols.csv").read_text()
+    assert (folder / "protocols.csv").read_text() == archive
     rows, changes = read(folder)
     for i, steps in changes.items():
         r = rows[i]
@@ -49,7 +51,7 @@ def check(folder):
             )
             assert word == r[key + "_word"], (i, key, word)
     print(
-        f"PASS six data files and {len(changes)} saved traces, five output rules per trace"
+        f"PASS seven data files and {len(changes)} saved traces, five output rules per trace"
     )
 
 

@@ -135,7 +135,7 @@ sh bench/v4/review.sh /tmp/asic-v4-review
 
 The script expects a fresh output directory. It runs the lane proofs, three protocol tests, both RTL revisions, PIO models, search, saved-data checks and scratch mappings, then rebuilds the viewer. For the historical tests use `sh examples/review.sh`. The [GitHub workflow](../../.github/workflows/test.yaml) also downloads the archived V3 gate model, checks its checksum, runs the 20 new cases and runs KiCad DRC. No physical instrument is required.
 
-For the placement maps I use the [V3 GDS logs](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49862798360) while the Actions archive is available. The extractor accepts the original ZIP. The renderer checks the DEF and slow-corner path report by hash.
+I saved [the final DEF](layout/tt_um_rohen_engine.def.gz) and [the slow-corner path report](layout/max.rpt.gz) in this branch so the maps can be rebuilt even after the archive expires. To check my extraction, download the [V3 GDS logs](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49862798360) while the Actions archive is available. The extractor accepts the original ZIP. The renderer checks the DEF and slow-corner path report by hash.
 
 ```sh
 python3 bench/v4/layout_inputs.py GDS_logs.zip /tmp/layout
