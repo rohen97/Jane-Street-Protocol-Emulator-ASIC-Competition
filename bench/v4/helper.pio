@@ -1,0 +1,8 @@
+.program release_watch
+; SM1 in the same block as poll. SET_BASE=3. Only writes direction on CS high.
+; The extra SM cannot restart the polling SM or recover a missed command edge.
+.wrap_target
+wait 1 gpio 0
+set pindirs, 0
+wait 0 gpio 0
+.wrap
