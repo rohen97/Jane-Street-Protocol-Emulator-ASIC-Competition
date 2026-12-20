@@ -106,10 +106,46 @@ jobs:
           pip install -r bench/as5040/requirements.txt
       - run: python3 -B test/v4_protocol.py
       - if: always()
-        run: sh bench/v4/run.sh "$RUNNER_TEMP/results"
+        run: |
+          sh bench/v4/run.sh "$RUNNER_TEMP/results"
+          python3 -B bench/v4/search.py "$RUNNER_TEMP/results"
+      - if: always()
+        run: python3 -B bench/v4/variants.py "$RUNNER_TEMP/results"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: discovery
           path: |
             ${{ runner.temp }}/results/*.csv
+  replay-challenge:
+    runs-on: ubuntu-26.04
+    if: github.ref == 'refs/heads/v4/discovery'
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Verify the design and get the archived netlist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --exit-code 80a4909 HEAD -- src info.yaml
+          gh release download v3-resilience-80a4909 --pattern tt_submission.zip
+          sha256sum -c docs/verification/80a4909/SHA256SUMS
+          unzip -q tt_submission.zip 'tt_submission/*.v' -d "$RUNNER_TEMP"
+      - name: Install the simulator and matching IHP cell models
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 -o iverilog.deb https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          echo '888bca6b06289ea8b55368d43db38dc88932938319ab40d45a763ce5114e8505  iverilog.deb' | sha256sum -c -
+          sudo apt-get install -y "$RUNNER_TEMP/iverilog.deb"
+          base=https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog
+          curl -fsSL --retry 3 -o udp.v "$base/sg13cmos5l_udp.v"
+          curl -fsSL --retry 3 -o stdcell.v "$base/sg13cmos5l_stdcell.v"
+          echo '5491a3edf7468792b5222e7abe057e0583a407c01b2086d4fd44a55b6cf88055  udp.v' | sha256sum -c -
+          echo '485945f1b167daa68354548f46c95bdbff7d931516fc5b4edd47f2e2cd555735  stdcell.v' | sha256sum -c -
+      - name: Run independent peers against the gates
+        run: |
+          python3 -B test/v4_protocol.py "$RUNNER_TEMP/udp.v" "$RUNNER_TEMP/stdcell.v" "$RUNNER_TEMP/tt_submission/tt_um_rohen_engine.v"
