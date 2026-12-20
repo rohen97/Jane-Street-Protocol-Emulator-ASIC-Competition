@@ -166,6 +166,12 @@ The most useful part of this project is that I can hand someone the original pro
 
 [Read the experiment and reproduce the results](bench/v5/README.md) · [See every gap](bench/v5/results/summary.csv) · [Review the tests](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50651934297) · [Check the V5 layout run](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50650929156)
 
+### How much silicon did that cost?
+
+Six more storage bits across the two engines. The [routed V5 design](docs/physical-results.md#v5-short-pulse-capture) uses **35.91%** of the 8×4 core, up from 35.76%. It meets the same 50 MHz target across all three timing corners. The smallest setup and hold margins were +3.455 ns and +0.107 ns.
+
+I also built a separate controller that only sees the chip's pins. It caught the old design driving too early on its first trial. The routed V5 circuit passed [all 480 transfers](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901/job/156323664828) and [120 streams of repeated interruptions](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901/job/156323664580).
+
 ## What I’d do with a fabricated chip
 
 A 1 ns test passed in the simulator. I still need to establish how short a pulse the physical chip can reliably capture. I’d use an independent controller, the [passive test board I laid out](bench/v4/fixture/README.md) and a scope to move the select pulse across a real sampling edge. I’d measure when the output actually stops driving and compare those measurements with the simulation.

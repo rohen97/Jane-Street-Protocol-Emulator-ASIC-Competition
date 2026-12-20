@@ -1,5 +1,15 @@
 # Physical verification of the protocol emulator
 
+## V5 short pulse capture
+
+I routed [d317613](verification/d317613/commit_id.json) on 8×4 IHP CMOS5L tiles at 50 MHz. The new circuit uses **35.9147%** of the core. All three extracted corners passed with zero fanout, slew, capacitance, setup and hold violations. The smallest setup margin was **+3.4548 ns**. The smallest hold margin was **+0.1074 ns**.
+
+[Physical comparison with V4](verification/d317613/README.md) · [Raw metrics](verification/d317613/metrics.csv) · [Timing job](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50650929156/job/156323418134) · [Full workflow](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50650929156) · [Archive SHA-256](verification/d317613/SHA256SUMS)
+
+I used the IHP functional models on the routed netlist to replay [480 independently generated transfers](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901/job/156323664828), [120 repeated streams and three stops](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901/job/156323664580), [304 recovery scenarios](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50650929156/job/156323418440), [20 protocol cases](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901/job/156323664881) and [512 seeded lane trials](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901/job/156323664919). All passed.
+
+I checked the [48 recovery and removal paths](verification/d317613/async-paths.csv) under the flow’s fixed 4 ns input assumption. A real sensor can change phase. The [clear-pin constraints](verification/d317613/cells.csv) also depend on transition time. I will only specify a minimum external pulse width after measurement.
+
 ## V3 recovery and capture
 
 I built [80a4909](verification/80a4909/commit_id.json) on IHP CMOS5L, with 8×4 tiles and a 20 ns clock. Standard cells occupy 432,012 µm² of the 1,208,170 µm² core. Compared with the last V2 route, core use rose from 35.2385% to 35.7575%. The slow-corner setup margin fell by about 1.30 ns. All three corners passed the [same checks](../test/check_timing.py).

@@ -77,6 +77,10 @@ I crossed every setting. The extended grid changes speed in four of five pairs a
 - I [tested the formal checks](../../test/prove_v2.py) by deliberately losing remembered pulses and reopening the pin too soon. Each broken version produced a counterexample. The proof models clocked transitions. It cannot establish analogue behaviour between samples.
 - I reran 304 recovery scenarios, the 20 DHT22, NEC and 1-Wire cases and four seeds of 512 random lane programs. Those 2,048 trials checked 663,531 clock steps including timestamp rollover. The seeds were 20270118, 314159, 271828 and 8675309.
 
+## What I checked after routing
+
+I matched the [physical source](../../docs/verification/d317613/commit_id.json) to the RTL, flow settings and pin assignment. I checked the downloaded ZIP against the digest on GitHub and [saved the verification steps](../../docs/verification/d317613/README.md). The [routed pin tests](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901) use Icarus with the IHP Verilog and UDP cell models. The independent SPI and repeat tests passed, as did the three other protocol programs and 512 additional random trials on the routed circuit. [See the individual test runs](../../docs/physical-results.md#v5-short-pulse-capture).
+
 ## What the simulation leaves open
 
 The circuit remembers that at least one release occurred. Several pulses can merge before the program sees them. A glitch can also cancel a frame. A valid new command still needs time for the program to get ready. AUTO doesn't make arbitrary input pulses reliable.
