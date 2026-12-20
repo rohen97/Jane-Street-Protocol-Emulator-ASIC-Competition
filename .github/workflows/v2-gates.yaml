@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ${{ fromJSON(inputs.full_sent && '["buffered_all"]' || '["paired", "reactive", "recovery", "guard", "resilience", "fine", "presence", "buffered", "i2c", "stress"]') }}
+        suite: ${{ fromJSON(inputs.full_sent && '["buffered_all","edges","pulse","protocols","stress_extra"]' || '["paired","reactive","recovery","guard","resilience","fine","presence","buffered","i2c","stress","edges","pulse","protocols"]') }}
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
@@ -65,14 +65,24 @@ jobs:
         run: |
           netlist="$RUNNER_TEMP/layout/tt_submission/tt_um_rohen_engine.v"
           sha256sum "$netlist"
+          sources=("$RUNNER_TEMP/udp.v" "$RUNNER_TEMP/stdcell.v" "$netlist")
           args=()
           case "$SUITE" in
+            edges|pulse)
+              python3 -B "test/v5_$SUITE.py" "${sources[@]}"
+              exit 0 ;;
+            protocols)
+              export V4_PROTOCOL_CSV="$RUNNER_TEMP/protocols.csv"
+              python3 -B test/v4_protocol.py "${sources[@]}"
+              diff -u bench/v4/results/protocols.csv "$V4_PROTOCOL_CSV"
+              exit 0 ;;
+            stress_extra) args=(--seed 271828 --cases 512); SUITE=stress ;;
             paired) args=(--jobs 2) ;;
             i2c) args=(--csv "$RUNNER_TEMP/observed.csv") ;;
             buffered) args=(--subset) ;;
             buffered_all) SUITE=buffered ;;
           esac
-          python3 -B "test/v2_$SUITE.py" "${args[@]}" "$RUNNER_TEMP/udp.v" "$RUNNER_TEMP/stdcell.v" "$netlist"
+          python3 -B "test/v2_$SUITE.py" "${args[@]}" "${sources[@]}"
           if [[ "$SUITE" == i2c ]]; then
             diff -u docs/verification/v2/i2c.csv "$RUNNER_TEMP/observed.csv"
           fi

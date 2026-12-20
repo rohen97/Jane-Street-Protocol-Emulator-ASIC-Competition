@@ -178,7 +178,20 @@ jobs:
           sudo apt-get install -y verilator iverilog
           pip install -r bench/as5040/requirements.txt
       - name: Replay V4 and V5 with three PIO configurations
-        run: sh bench/v5/run.sh "$RUNNER_TEMP/results"
+        run: |
+          sh bench/v5/run.sh "$RUNNER_TEMP/results"
+          python3 -B bench/v5/archive.py "$RUNNER_TEMP/results"
+      - name: Check independent controllers and demonstrate sensitivity on the fallback
+        run: |
+          python3 -B test/v5_edges.py
+          python3 -B test/v5_pulse.py
+          for suite in edges pulse; do
+            if python3 -B "test/v5_$suite.py" "$RUNNER_TEMP/results/source.v" > "$RUNNER_TEMP/control" 2>&1; then
+              echo "Expected the frozen version to expose its stale output"
+              exit 1
+            fi
+            grep -E 'FATAL: .*v5_(edges|pulse).v:.*(stale MISO|early drive)' "$RUNNER_TEMP/control"
+          done
       - name: Verify V4 protocols and extend randomized lane tests
         run: |
           V4_PROTOCOL_CSV="$RUNNER_TEMP/results/protocols.csv" python3 -B test/v4_protocol.py
