@@ -108,7 +108,6 @@ jobs:
       - if: always()
         run: |
           sh bench/v4/run.sh "$RUNNER_TEMP/results"
-          python3 -B bench/v4/search.py "$RUNNER_TEMP/results"
       - if: always()
         run: python3 -B bench/v4/variants.py "$RUNNER_TEMP/results"
       - uses: actions/upload-artifact@v7

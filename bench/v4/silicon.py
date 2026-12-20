@@ -4,7 +4,6 @@ from collections import defaultdict,Counter
 import csv
 import gzip
 from hashlib import sha256
-import json
 import math
 from pathlib import Path
 import random
@@ -15,25 +14,28 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 from matplotlib.lines import Line2D
+from matplotlib.patches import Rectangle
 import numpy as np
 
 W,H=1724.16,710.64
-CATEGORIES={'A control':'#007fbc','B control':'#1a9769','Programme storage':'#8752ca',
+CATEGORIES={'A signals':'#007fbc','B signals':'#1a9769','Programme storage':'#8752ca',
             'Event storage':'#f19723','Recovery':'#df3657','Host / other state':'#64748b'}
 INK='#12263d'
 
 def read(directory,filename):
     p=directory/filename
     raw=p.read_bytes() if p.exists() else gzip.decompress(Path(str(p)+'.gz').read_bytes())
-    print(filename,sha256(raw).hexdigest())
+    hashes={'tt_um_rohen_engine.def':'ae3f4fe1bf7a581f1610c1ede756191a44a160a3b582f4b8891cdbafbee9a291',
+            'max.rpt':'239bb7b0c7f8e2b9cb65034d50eadcb549583a59e469d2e9a5c783c48ae10b46'}
+    assert sha256(raw).hexdigest()==hashes[filename]
     return raw.decode()
 
 def label(net):
     if 'machine.ram' in net or 'program_ram' in net: return 'Programme storage'
     if 'machine.events' in net: return 'Event storage'
     if re.search(r'machine\.(recover|guarded|grant|in_frame|resume_pc)',net): return 'Recovery'
-    if net.startswith('ports[0]'): return 'A control'
-    if net.startswith('ports[1]'): return 'B control'
+    if net.startswith('ports[0]'): return 'A signals'
+    if net.startswith('ports[1]'): return 'B signals'
     return 'Host / other state'
 
 def layout(directory):
@@ -128,6 +130,7 @@ def plot(directory,folder):
     def die(ax):
         ax.set(xlim=(0,W),ylim=(0,H),aspect='equal')
         ax.axis('off')
+        ax.add_patch(Rectangle((0,0),W,H,edgecolor='#94a3b8',facecolor='#f7fafc',lw=1,zorder=0,clip_on=False))
     def dots(ax):
         die(ax)
         ax.scatter(*zip(*coords.values()),s=.55,c='#cbd5e1',alpha=.68)
@@ -169,22 +172,25 @@ def plot(directory,folder):
                     heat[j,min(xbins-1,int(x/dx))]+=min((j+1)*dy,b)-max(j*dy,a)
         lengths[net]=total
     assert abs(heat.sum()-sum(lengths.values()))<1
-    loads=defaultdict(int)
+    loads=defaultdict(list)
     for n,us in conn.items():
-        for u in us: loads[u]=max(loads[u],fanout[n])
+        for u in us: loads[u].append(fanout[n])
     pressure=np.zeros_like(heat)
+    counts=np.zeros_like(heat)
     for u,(x,y) in coords.items():
         j,i=int(y/H*ybins),int(x/W*xbins)
-        pressure[j,i]=max(pressure[j,i],loads[u])
+        pressure[j,i]+=sum(loads[u])
+        counts[j,i]+=len(loads[u])
+    pressure=pressure/np.maximum(counts,1)
     fig,axs=plt.subplots(3,2,figsize=(14,10))
     fig.subplots_adjust(top=.88,bottom=.075,left=.042,right=.98,hspace=.51,wspace=.14)
     fig.text(.042,.95,'Five views of the routed circuit',fontsize=21,weight='bold')
     fig.text(.042,.913,'Same die and orientation throughout. Each heatmap uses its own scale. Dark colours indicate lower values.')
     for a,data,title,colour in zip(axs.flat,[hist(coords.values()),heat,pressure],
-        ['01   Cell origins per bin','02   Routed metal length per bin (µm)','03   Largest internal load count per bin'],
+        ['01   Cell origins per bin','02   Routed metal length per bin (µm)','03   Mean fanout per connected pin'],
         ['viridis','magma','cividis']):
         a.imshow(data,origin='lower',extent=[0,W,0,H],cmap=colour,aspect='auto',vmin=0)
-        a.set_title(f'{title}     0 – {data.max():,.0f}',loc='left',fontsize=11)
+        a.set_title(f'{title}     0 – {data.max():,.1f}',loc='left',fontsize=11)
         a.axis('off')
     ax=axs[1,1]
     dots(ax)

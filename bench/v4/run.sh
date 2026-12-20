@@ -14,3 +14,5 @@ verilator --cc --exe --build -j 2 --top-module pair --Mdir "$out/build" \
     -Wno-fatal bench/v4/pair.v src/project.v "$out/v2.v" "$root/bench/v4/campaign.cpp"
 (cd "$out" && ./build/Vpair < programs)
 python3 -B bench/v4/audit.py "$out"
+python3 -B bench/v4/phase.py "$out"
+python3 -B bench/v4/search.py "$out"

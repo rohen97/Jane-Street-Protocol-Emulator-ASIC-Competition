@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>After the interruption · V4</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#11243d;font:15px/1.46 system-ui, sans-serif}
+main{width:min(1210px,96%);margin:22px auto}header,section,.bar{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+header{justify-content:space-between}h1{font-size:clamp(24px,3vw,37px);margin:4px 0;letter-spacing:-1px}
+.kicker{font-size:12px;font-weight:750;letter-spacing:2px;color:#116863}p{margin:4px 0 14px}
+section,article{background:white;padding:15px;border-radius:13px;border:1px solid #dce4ed;margin:12px 0}
+button,select,input{font:inherit;color:inherit;padding:6px 9px;border:1px solid #cad5e2;background:#fff;border-radius:7px;max-width:100%}
+button,select{cursor:pointer}button:hover{background:#e5eff7}button.primary{background:#08756d;color:white;border-color:#08756d}
+label{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:600}#pick{flex:1;min-width:min(260px,100%)}#pick select{width:100%}
+section{align-items:flex-end}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:9px}
+.card{border-top:3px solid #a2b4c8;background:#fff;padding:10px 13px;border-radius:6px;font-size:13px}.card b{display:block;font-size:16px}
+.pass{border-color:#148574}.fail{border-color:#d35352}.alert{color:#a73735}.ok{color:#116863}
+#scope{background:#101e34;border-radius:10px;overflow-x:auto;margin:10px 0}
+svg{display:block;min-width:840px;width:100%;cursor:crosshair}#pos{flex:1;min-width:150px;accent-color:#08756d}
+aside{border-left:3px solid #db9742;padding:4px 12px;margin:10px 0}small,footer{color:#526683;font-size:13px}
+output{font:600 14px monospace}#readout{min-height:26px}summary{cursor:pointer;font-weight:650}
+</style>
+<main>
+<header><div><div class="kicker">V4   /   PIN REPLAY   &nbsp; · &nbsp;   50 MHz</div><h1>Was the next reply safe to trust?</h1></div>
+<button id="csv">Export trace CSV ↓</button></header>
+<p>Look at the return wire during the shaded command. A flat dashed line means the sensor has let go. A solid line means it is driving, even when the level is zero.</p>
+<section>
+<label>Experiment<select id="family"><option value="base">Original 180</option><option value="sweep">Phase sweep · 160 saved</option></select></label>
+<label>Gap<select id="gap"></select></label><label id="pick">Saved case<select id="case"></select></label>
+<label>Seed<input type="number" id="seed" style="width:90px" value="173" min="0" max="4294967295"></label>
+<button id="random">Replay seed</button><button class="primary" id="hidden">Hidden failure</button>
+<button id="short">Missed pulse</button>
+</section>
+<div class="cards" id="cards"></div>
+<article>
+<div class="bar"><button id="whole">Whole trace</button><button id="cut">At interruption</button>
+<button id="check">At next command</button><button id="minus">− Zoom</button><button id="plus">+ Zoom</button>
+<output id="now"></output></div>
+<div id="scope"></div>
+<div class="bar"><button id="play" class="primary">Play</button><button id="back">−1 clock</button><button id="step">+1 clock</button>
+<input type="range" id="pos" aria-label="Cursor" min="0" step="1"></div>
+<div id="readout"></div>
+<aside id="verdict"></aside>
+<details><summary>How to read this experiment</summary><p>The host starts each program once. An SPI controller interrupts a reply and asks again. A clean result needs every prefix bit, a quiet responder throughout the next eight command bits and a correct next word. That quiet interval is our fixture rule. It is not universal to SPI.</p>
+<p>High-Z is shown at mid-height. Orange marks the interruption. Times are relative to deselection. The green region covers the next command. PIO+SM uses a second state machine for release. PIO+gate models an ideal external select gate. The phase sweep fixes the cut after bit 8 and the half-period at 14 clocks for these saved traces. The full results table contains all 48,000 cases. The seed selects a saved trace deterministically.</p></details>
+</article>
+<footer>One simulation per saved case · Verilated V2 and V3 RTL · RP2040 instruction models · Digital timing only · No live hardware required</footer>
+</main>
+<script>
+const runs=/*DATA*/[];
+const $=s=>document.getElementById(s), names=['V2','V3 / V4','PIO','PIO + SM','PIO + gate'],keys=['v2','v3','pio','dual','gate'];
+let r,scale,at,timer,from,to;
+const ns=t=>Number((t*1.25).toFixed(3));
+function options(el,items){el.replaceChildren(...items.map(([v,k])=>new Option(k,v)))}
+function filter(){const base=$('family').value==='base';return runs.filter(x=>(x.id<180)===base)}
+function gaps(){options($('gap'),[...new Set(filter().map(x=>x.gap))].map(g=>[g,ns(g)+' ns']))}
+function choices(){options($('case'),filter().filter(x=>x.gap===$('gap').value*1).map(x=>[x.id,'#'+x.id+'   ·   bit '+x.bit+'   ·   SCK '+(x.stop?'high':'low')+'   ·   phase '+ns(x.phase)+' ns   ·   0x'+x.word.toString(16).padStart(4,'0')]))}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='Play'}
+function jump(x){
+ stop();r=x;$('family').value=x.id<180?'base':'sweep';gaps();$('gap').value=x.gap;choices();$('case').value=x.id;
+ $('pos').max=x.end;at=x.select;scale=1056;
+ $('cards').innerHTML=keys.map((k,i)=>{
+ let a=x[k+'_prefix'],b=x[k+'_quiet'],c=x[k+'_word'],pass=a&&b&&c;
+ return '<div class="card '+(pass?'pass':'fail')+'"><b>'+names[i]+'</b><strong class="'+(pass?'ok':'alert')+'">'+(pass?'Clean':!a?'Prefix error':c?'Hidden failure':'Wrong / absent')+'</strong><br>'+(b?'Quiet':'Drove early')+' · '+(c?'word ✓':'word ✗')+'</div>'}).join('');
+ $('verdict').textContent=(x.pio_word&&!x.pio_quiet?'PIO returned the correct word but drove during the command. ':!x.v3_quiet?'V3 missed a short deselection pulse. Its old output returned when select went low. ':'Compare the release and the first driven bit for each responder. ')+'The first half-period is '+ns(x.half*16)+' ns. The next is '+ns(16*(x.id<180?16:x.half))+' ns.';
+ draw()
+}
+function draw(){
+ at=Math.round(Math.max(0,Math.min(r.end,at)));$('pos').value=at;scale=Math.min(r.end,Math.max(64,scale));
+ from=Math.max(0,Math.min(r.end-scale,at-scale*.38));to=from+scale;
+ const x=t=>136+960*(t-from)/scale;
+ const end=r.select+16*16*(r.id<180?16:r.half);
+ let s='<svg viewBox="0 0 1120 374" role="img" aria-label="SPI bus and five responder traces"><defs><clipPath id="graph"><rect x="136" y="0" width="960" height="355"/></clipPath></defs>';
+ const text=(a,b,c,col='#b7cbe5')=>'<text x="'+a+'" y="'+b+'" font-family="monospace" font-size="13" fill="'+col+'">'+c+'</text>';
+ const line=(a,b,c,d,col,w=1,extra='')=>'<path d="M'+a+' '+b+'L'+c+' '+d+'" stroke="'+col+'" stroke-width="'+w+'" '+extra+'/>';
+ s+='<g clip-path="url(#graph)"><rect x="'+x(r.select)+'" y="26" width="'+(x(end)-x(r.select))+'" height="317" fill="#204043"/>';
+ for(let j=0;j<=8;j++){let t=from+j*scale/8;s+=line(x(t),25,x(t),343,'#33445b');if(j<8)s+=text(x(t)+2,18,Math.round(ns(t-r.release))+' ns')}
+ s+=line(x(r.release),25,x(r.release),343,'#ffb452',2);
+ const labels=['Select (low)','SPI clock','Request',...names],colors=['#7cc5ff','#96b7ea','#dde8fb','#b5c3d6','#56e4b7','#ffc371','#c5a1ff','#ff93b6'];
+ let last=r.edges[0],values;
+ for(let i=0;i<r.edges.length;i++){
+   const e=r.edges[i],t=e[0],u=i+1<r.edges.length?r.edges[i+1][0]:r.end;
+   const raw=z=>[z[1]&1,(z[1]>>1)&1,(z[1]>>2)&1,...z.slice(2)];
+   const a=raw(e),b=raw(last);last=e;if(t<=at)values=a;
+   if(u<from||t>to)continue;
+   a.forEach((v,k)=>{
+     const y=q=>45+39*k+(q===2?0:q?-10:10);
+     if(v!==b[k])s+=line(x(t),y(b[k]),x(t),y(v),colors[k],1.7);
+     if(u>t)s+=line(x(t),y(v),x(u),y(v),colors[k],v===2?1.4:2.1,v===2?'stroke-dasharray="4 4"':'')
+   })
+ }
+ s+=line(x(at),25,x(at),343,'#fff',1.2)+'</g>';
+ labels.forEach((l,k)=>s+=text(12,50+39*k,l,colors[k]));
+ s+=text(136,363,'Orange = deselect     Green = next command     White = cursor     Dashed = released');
+ $('scope').innerHTML=s+'</svg>';
+ $('now').textContent=ns(at-r.release)+' ns from interruption';
+ $('readout').textContent=keys.map((k,i)=>names[i]+'  '+['0','1','Z'][values[i+3]]).join('     ·     ');
+}
+$('scope').onclick=e=>{let b=$('scope').firstChild.getBoundingClientRect();at=from+scale*((e.clientX-b.left)*1120/b.width-136)/960;draw()};
+$('family').onchange=()=>{gaps();choices();select()};$('gap').onchange=()=>{choices();select()};
+function select(){jump(runs.find(x=>x.id===$('case').value*1))}
+$('case').onchange=select;
+$('pos').oninput=()=>{at=+$('pos').value;draw()};
+$('random').onclick=()=>jump(runs[((Math.imul(1664525,+$('seed').value)+1013904223)>>>0)%runs.length]);
+$('hidden').onclick=()=>jump(runs.find(x=>x.gap===64&&x.pio_word&&!x.pio_quiet&&x.dual_quiet&&x.dual_word));
+$('short').onclick=()=>jump(runs.find(x=>x.id>=180&&!x.v3_quiet&&x.v3_word));
+$('whole').onclick=()=>{scale=r.end;draw()};$('cut').onclick=()=>{at=r.release;scale=600;draw()};
+$('check').onclick=()=>{at=r.select;scale=800;draw()};
+$('minus').onclick=()=>{scale*=2;draw()};$('plus').onclick=()=>{scale/=2;draw()};
+$('step').onclick=()=>{at+=16;draw()};$('back').onclick=()=>{at-=16;draw()};
+$('play').onclick=()=>{if(timer)return stop();$('play').textContent='Pause';if(at===r.end)at=0;timer=setInterval(()=>{at+=16;draw();if(at>=r.end)stop()},70)};
+$('csv').onclick=()=>{const a=document.createElement('a');a.download='pins-'+r.id+'.csv';a.href=URL.createObjectURL(new Blob(['ns_from_cut,CS_SCK_MOSI_bitfield,v2,v3,pio,dual,gate\n'+r.edges.map(e=>[ns(e[0]-r.release),...e.slice(1)].join(',')).join('\n')]));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('hidden').click();
+</script></html>
