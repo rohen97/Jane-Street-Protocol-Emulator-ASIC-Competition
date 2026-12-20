@@ -14,6 +14,18 @@ sys.path.insert(0, str(HERE.parents[1]/"test"))
 from v2_resilience import run
 
 
+def quiet_command(case, oe):
+    """Include the boundary before selection and both halves of every command bit."""
+    start = case.selects[1]
+    t = 1
+    for levels, duration in case.runs:
+        if t >= start and not levels & 16:
+            assert t > start and t <= len(oe)
+            return not any(oe[start-1:t])
+        t += duration
+    raise ValueError("missing end of second command")
+
+
 def observe(case, recovery):
     if recovery:
         program = Program((HERE/"poll.pio").read_text())
@@ -52,7 +64,7 @@ def observe(case, recovery):
     last = case.releases[0]
     assert oe[last-1]
     return (readings[-16:] == case.expected[-16:],
-            not any(oe[last+case.gap-1:last+case.gap+8*16]) if recovery else True,
+            quiet_command(case, oe) if recovery else True,
             next((i for i in range(case.gap) if not oe[last+i]), None),
             len(program.assembled))
 

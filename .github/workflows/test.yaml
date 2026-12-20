@@ -90,3 +90,22 @@ jobs:
             test/tb.fst
             test/results.xml
             test/output/*
+
+  layout-data:
+    if: github.ref == 'refs/heads/v4/discovery' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-26.04
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Extract the frozen physical evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17038334707/zip" > "$RUNNER_TEMP/logs.zip"
+          python3 bench/v4/layout_inputs.py "$RUNNER_TEMP/logs.zip" export
+      - uses: actions/upload-artifact@v7
+        with:
+          name: v4-physical-inputs
+          path: export
