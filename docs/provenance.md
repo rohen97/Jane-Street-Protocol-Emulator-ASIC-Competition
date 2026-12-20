@@ -54,7 +54,7 @@ The board examples and research informed my tests and division of work. The two-
 | [Post-route experiments, 84622dd](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/commit/84622dd) | I moved one clock into the wait, searched for schedules without collisions, implemented two additional PIO controls and used the chip at both ends of a recorded SENT frame. | [Pin results](verification/e951ff3/late_probe.csv), [SENT replays](verification/e951ff3/sent.csv) and [comparison](../bench/as5040/README.md#give-pio-the-same-diagnostic-job) |
 | [Independent receiver timing](sent.md) | I used a 640 ns clock, automatic retry and the sync interval to decode a range of sender speeds. | [Independent stimulus](../test/sent_clock.v) and [observed stamps](verification/e951ff3/sent_clock.csv) |
 
-The [competition write-up](../README.md) connects the measurements to the design decisions. The review of Arnold, RP2350 sensor interfacing and PIO controller blocks followed the physical build. It informed the software experiments and comparison criteria. [Research review](../README.md#3-researching-existing-solutions)
+The [competition write-up](../README.md) connects the measurements to the design decisions. The review of Arnold, RP2350 sensor interfacing and PIO controller blocks followed the physical build. It informed the software experiments and comparison criteria. [Research review](../V3.md#3-researching-existing-solutions)
 
 ## V2 implementation record
 

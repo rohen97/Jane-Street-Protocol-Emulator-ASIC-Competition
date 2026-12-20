@@ -1,6 +1,7 @@
 """Rebuild portable evidence and an offline viewer from measured waveforms."""
 
 from collections import defaultdict
+import base64
 import csv
 import gzip
 import json
@@ -40,10 +41,72 @@ plt.rcParams.update(
 )
 
 
-def viewer(rows, traces, target):
+def explorer(rows, folder):
+    signals = bytearray()
+    for row in rows[180:]:
+        mask = sum(
+            row[target + "_" + field] << (3 * i + j)
+            for i, target in enumerate(("v2", "v3", "pio", "dual", "gate"))
+            for j, field in enumerate(("prefix", "quiet", "word"))
+        )
+        signals.extend(mask.to_bytes(2, "little"))
+    tests = {}
+    with (folder / "protocols.csv").open() as f:
+        for line in csv.DictReader(f):
+            i = int(line["case"])
+            name = line["protocol"]
+            bad = int(line["bad"])
+            if name == "rom":
+                label = "1-Wire / " + str([64, 70, 90][(i - 14) // 2]) + " us slots"
+                note = (
+                    "Both engines release the wire after the unsupported command."
+                    if bad
+                    else "Engine A sends the first 32 ROM bits. Engine B sends the remaining 32."
+                )
+            elif name == "nec":
+                label = "NEC / " + (
+                    "repeat"
+                    if i == 13
+                    else "address " + ["00", "80", "FF"][(i - 7) // 2]
+                )
+                note = (
+                    "The receiver marks the repeat."
+                    if i == 13
+                    else "The host checks each byte against its inverse."
+                )
+            else:
+                label = "DHT22 / " + (
+                    "no response" if i == 6 else str(26 + i // 2) + " us zero"
+                )
+                note = (
+                    "The wait expires."
+                    if i == 6
+                    else "The host checks the last byte against the sum of the first four."
+                )
+            test = tests.setdefault(
+                i,
+                [
+                    label + (" / negative" if bad else ""),
+                    int(line["clock_ns"]),
+                    [],
+                    note,
+                ],
+            )
+            test[2].append([int(line[k]) for k in ("tick", "peer_low", "oe")])
+    assert list(tests) == list(range(20))
+    page = (HERE / "explore.fragment.html").read_text(encoding="utf8")
+    return page.replace("GRID64", base64.b64encode(signals).decode()).replace(
+        "/*PROTOCOLS*/[]", json.dumps(list(tests.values()), separators=(",", ":"))
+    )
+
+
+def viewer(rows, traces, target, folder):
     data = [dict(rows[i], edges=v) for i, v in traces.items()]
     template = (HERE / "viewer.template.html").read_text(encoding="utf8")
     assert len(data) == 340 and template.count("/*DATA*/[]") == 1
+    template = template.replace(
+        "</script></html>", "</script>" + explorer(rows, folder) + "</html>"
+    )
     target.write_bytes(
         template.replace("/*DATA*/[]", json.dumps(data, separators=(",", ":"))).encode()
     )
@@ -166,13 +229,13 @@ def main(folder, out):
         with (out / (name + ".csv.gz")).open("wb") as sink:
             with gzip.GzipFile(filename="", fileobj=sink, mode="wb", mtime=0) as z:
                 z.write((folder / (name + ".csv")).read_bytes())
-    for name in ["policies", "summary", "queries", "mapping", "banks"]:
+    for name in ["policies", "summary", "queries", "mapping", "banks", "protocols"]:
         if (folder / (name + ".csv")).exists():
             shutil.copyfile(folder / (name + ".csv"), out / (name + ".csv"))
     from tradeoffs import figure
 
     figure(out)
-    viewer(rows, traces, out / "viewer.html")
+    viewer(rows, traces, out / "viewer.html", folder)
     charts(folder, rows[180:], out)
 
 

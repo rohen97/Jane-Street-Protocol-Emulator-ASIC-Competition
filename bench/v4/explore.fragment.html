@@ -1,0 +1,59 @@
+<article>
+<div class="kicker">SPI · ALL 48,000 CASES</div>
+<h2>Find the first clean gap</h2>
+<p>Hold the other inputs fixed. Each coloured cell is an observed result. Select a gap to inspect the verdict for all five responders.</p>
+<div class="bar" id="params"></div>
+<div id="matrix" style="overflow:auto;margin:16px 0"></div>
+<div id="point"></div>
+</article>
+<article>
+<div class="kicker">THREE MORE PROGRAMS · 20 TRIALS</div>
+<h2>Who pulled the wire low?</h2>
+<div class="bar"><label>Saved pin test<select id="proto"></select></label><label>Timescale<select id="magnify"><option value="1">Full</option><option value="4">4×</option><option value="16">16×</option><option value="64">64×</option></select></label>
+<label style="flex:1">Pan<input type="range" min="0" max="1000" value="0" id="pan"></label></div>
+<div id="protoPlot" style="overflow:auto;background:#101e34;border-radius:8px;margin:16px 0"></div>
+<p id="about"></p>
+<small>RTL pin observations sampled once per test clock. Top row shows the combined level. Rows below identify who pulled low. The last CSV row ends the recording.</small>
+</article>
+<script>
+{
+ const raw=atob('GRID64'), tests=/*PROTOCOLS*/[];
+ const gapsNs=[5,12.5,20,30,40,60,80,120,160,520];
+ const lists=[['Stopped SCK',['Low','High']],['Half-period',[200,240,280,320,360].map(t=>t+' ns')],['Cut after bit',Array.from({length:15},(_,j)=>j+1)],['Phase',[1,3,5,7,9,11,13,15].map(x=>x+'/16')],['Reply',['0x5565','0x0000','0xffff','0xa55a']]];
+ const controls=lists.map(([name,values],idx)=>{
+  const l=document.createElement('label'), sel=document.createElement('select');
+  l.textContent=name;l.appendChild(sel);$('params').appendChild(l);options(sel,values.map((x,i)=>[i,x]));sel.selectedIndex=[0,2,7,5,0][idx];sel.onchange=()=>matrix(0);return sel
+ });
+ function matrix(g){
+  const n=controls.reduce((n,c)=>n*c.length+c.selectedIndex,0);
+  function flags(i,j){let a=2*(n+4800*i);return ((raw.charCodeAt(a)+256*raw.charCodeAt(a+1))>>(3*j))&7}
+  const button=(i,j)=>'<button aria-label="'+names[j]+' at '+gapsNs[i]+' ns" data-n="'+i+'" style="width:100%;padding:5px 10px;border:2px solid '+(g===i?'#11243d':'#fff')+';background:'+(flags(i,j)===7?'#08756d':'#a83852')+';color:white">'+(flags(i,j)===7?'Pass':'Fail')+'</button>';
+  $('matrix').innerHTML='<table style="width:100%;white-space:nowrap"><tr><th>Gap (ns)</th>'+gapsNs.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+names.map((x,j)=>'<tr><th>'+x+'</th>'+gapsNs.map((_,i)=>'<td>'+button(i,j)+'</td>').join('')+'</tr>').join('')+'</table>';
+  $('matrix').querySelectorAll('button').forEach(b=>b.onclick=()=>matrix(+b.dataset.n));
+  $('point').innerHTML='<b>Case #'+(180+4800*g+n)+' · '+gapsNs[g]+' ns</b> — '+names.map((name,j)=>{
+    let a=flags(g,j);return name+' ('+(['prefix','quiet','word'].filter((_,k)=>!(a&(1<<k))).join(', ')||'clean')+')'
+  }).join(' · ')+'<br><small>Parentheses list failed checks.</small>';
+ }
+ matrix(0);
+ options($('proto'),tests.map(([caption],i)=>[i,caption]));
+ function plot(){
+  const [caption,rate,edges,note]=tests[+$('proto').value],end=edges[edges.length-1][0],span=end/+$('magnify').value,offset=(end-span)*+$('pan').value/1000;
+  let text='<svg viewBox="0 0 1110 210" role="img" aria-label="Sensor pin history"><defs><clipPath id="slot"><rect x="133" y="28" width="958" height="165"/></clipPath></defs>';
+  const tag=(x,y,s)=>'<text x="'+x+'" y="'+y+'" font-family="monospace" font-size="13" fill="#d8eafa">'+s+'</text>';
+  for(let i=0;i<8;i++) text+=tag(133+i*120,20,Math.round((offset+span*i/8)*rate/1000)+' µs');
+  ['Wire','Peer','Engine A','Engine B'].forEach((l,i)=>{
+   const y=52+40*i;
+   text+=tag(12,y+4,l);let p='';
+   for(let j=0;j<edges.length-1;j++){
+    const [t,low,oe]=edges[j],u=edges[j+1][0], down=[low||oe,low,oe&1,oe&16][i];
+    if(u<offset||t>offset+span)continue;
+    const px=z=>133+958*(z-offset)/span;
+    p+=(p?' V':'M'+px(t)+' ')+(y+(down?11:-11))+' H'+px(u);
+   }
+   text+='<path d="'+p+'" clip-path="url(#slot)" fill="none" stroke="'+['#fff','#ffc371','#7cc5ff','#56e4b7'][i]+'" stroke-width="2"/>';
+  });
+  $('protoPlot').innerHTML=text+'</svg>';$('about').textContent=note+' Sample interval '+rate+' ns.';
+ }
+ $('proto').onchange=plot;$('magnify').onchange=plot;$('pan').oninput=plot;plot()
+}
+</script>

@@ -1,5 +1,7 @@
 # Reproduce the protocol emulator checks
 
+For V4 I start with [the full discovery study](../bench/v4/README.md#reproduce-the-study). The [first complete campaign](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50644322245) includes the gate replay and live adaptive simulation.
+
 Start at the repository root. The [latest physical results](../docs/physical-results.md) link the routed layout, all three extracted timing reports and the gate simulation log.
 
 ## V3 on the same pin harness
