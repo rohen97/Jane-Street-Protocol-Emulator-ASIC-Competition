@@ -24,9 +24,10 @@ MONITORS = """
     // Direction is a separate, conditional theorem. Each lane may use an
     // arbitrary fixed subset of its pins, including the empty and full masks.
     wire executing = active && busy && !abort_run && !start;
-    wire interrupted = recover && sample[0] &&
-        ((in_frame && !(op == WAIT_STOP && ins[19:16] == 1 && ins[12])) ||
-         (guarded && op == WAIT_STOP && ins[19:16] == 3 && !ins[12]));
+    wire final_release = op == WAIT_STOP && ins[19:16] == 1 && ins[12];
+    wire interrupted = recover && (
+        (in_frame && !final_release && (sample[0] || release_pipe[1])) ||
+        (guarded && op == WAIT_STOP && ins[19:16] == 3 && !ins[12] && sample[0]));
     wire changes_pins = executing && !interrupted &&
         (op == DRIVE || op == UPDATE || op == IN_BIT || op == OUT_BIT);
     reg [3:0] old_allowed;
@@ -38,7 +39,8 @@ MONITORS = """
     wire watching = executing && !interrupted &&
         (op == WAIT_STOP || op == WAIT_RETRY || op == WAIT_EVENT);
     wire matches_now = op == WAIT_EVENT ? pending :
-        (sample & ins[19:16]) == (ins[15:12] & ins[19:16]);
+        (sample & ins[19:16]) == (ins[15:12] & ins[19:16]) ||
+        (recover && in_frame && final_release && release_pipe[1]);
     wire at_limit = op == WAIT_EVENT ? {event_hi, elapsed} == ins[19:0] :
         elapsed == ins[11:0] || (guarded && op == WAIT_STOP &&
         ins[19:16] == 3 && !ins[12] && sample[0]);
@@ -66,7 +68,9 @@ MONITORS = """
     reg [7:0] prior_frames;
     reg [3:0] prior_remaining;
     reg prior_rolling;
-    reg [2:0] prior_grant;
+    reg [3:0] prior_grant;
+    reg [1:0] expected_release;
+    reg completed;
     reg prior_select;
     always @(posedge clk) begin
         was_frozen <= active && !start && fired && remaining == 0;
@@ -75,6 +79,8 @@ MONITORS = """
         prior_remaining <= remaining;
         prior_rolling <= rolling;
         prior_grant <= grant;
+        expected_release <= {release_pipe[0],!grant[0]};
+        completed <= executing && recover && final_release && matches_now;
         prior_select <= pads[0];
     end
     reg [4:0] expected_used, old_used, old_index;
@@ -126,8 +132,10 @@ MONITORS = """
         (!was_abort || (!busy && enables == 0 && oe == 0)) &&
         (!was_frozen || (tail == old_tail && used == old_used && remaining == prior_remaining &&
                          fired && rolling == prior_rolling && (index != old_index || entry == old_entry))) &&
-        (pads[0] ? grant == 0 : grant == (prior_select ? 3'b0 : {prior_grant[1:0],1'b1})) &&
-        (!(recover && !grant[2]) || !oe[3]) &&
+        (pads[0] ? grant == 0 : grant == (prior_select ? 4'b0 : {prior_grant[2:0],1'b1})) &&
+        (release_pipe == expected_release) &&
+        (!completed || (!in_frame && !enables[3])) &&
+        (!(recover && !grant[3]) || !oe[3]) &&
         (!auto_cut || (busy && !fault && enables == 0 && pc == {1'b0,recovery_pc} && !in_frame)) &&
         (must_release & enables) == 0 && (must_pull & enables) == must_pull &&
         length == expected_length && pending == expected_pending &&
@@ -210,10 +218,14 @@ def main() -> None:
         if "model found: FAIL!" not in report:
             raise RuntimeError(report[-2000:])
         print("PASS final-sample witness on original RTL and counterexample on mutant")
-        mutant = replace_once(lane, "(!recover || grant[2])", "(!recover || grant[1])")
+        mutant = replace_once(lane, "(!recover || grant[3])", "(!recover || grant[2])")
         step = CHECKS["wait, log, trigger and output transitions"]
         report = run(work, mutant, f"sat -seq 2 -prove-skip 1 -falsify {step}\n")
         assert "model found: FAIL!" in report
+        mutant = replace_once(lane, "in_frame && released", "in_frame && sample[0]")
+        report = run(work, mutant, f"sat -seq 2 -prove-skip 1 -falsify {step}\n")
+        assert "model found: FAIL!" in report
+        print("PASS counterexample for dropping captured deselection")
         print("PASS recovery, freeze and early re-enable counterexample")
 
 

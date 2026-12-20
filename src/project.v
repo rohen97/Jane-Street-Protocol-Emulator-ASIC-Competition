@@ -161,7 +161,26 @@ module rohen_pin_engine (
                              op == UPDATE ? {4'b0,ins[7:0]} : ins[11:0];
     wire last = elapsed == final_tick && (op != WAIT_EVENT || event_hi == ins[19:12]);
     wire waiting = op == WAIT_STOP || op == WAIT_RETRY || op == WAIT_EVENT;
-    wire hit = op == WAIT_EVENT ? pending : ((sample ^ levels) & mask) == 0;
+
+    // CS rising clears permission even between clocks. The first grant bit
+    // stays low until the next clock. Synchronize that evidence separately
+    // so a short deselection cannot disappear before AUTO sees it.
+    (* async_reg = "true" *) reg [3:0] grant;
+    (* async_reg = "true" *) reg [1:0] release_pipe;
+    always @(posedge clk or posedge pads[0]) begin
+        if (pads[0]) grant <= 0;
+        else grant <= {grant[2:0],1'b1};
+    end
+    always @(posedge clk) release_pipe <= {release_pipe[0],!grant[0]};
+
+    // Keep a full edge between discarding a stale word and reopening MISO.
+    // Raw CS inhibits the output immediately. Only clocked data reaches AUTO.
+    wire allow_reply = !pads[0] && (!recover || grant[3]);
+    wire released = sample[0] || release_pipe[1];
+    wire boundary = op == WAIT_STOP && mask == 1;
+    wire finish_frame = recover && in_frame && boundary && levels[0];
+    wire hit = op == WAIT_EVENT ? pending :
+               ((sample ^ levels) & mask) == 0 || (finish_frame && released);
     // Guarded clock waits include active-low select. Deselecting mid-bit
     // ends the run even if the peripheral clock has stopped.
     wire cancelled = guarded && op == WAIT_STOP && mask == 3 && !levels[0] && sample[0];
@@ -169,8 +188,7 @@ module rohen_pin_engine (
     wire restart = op == WAIT_RETRY && misses < retry_limit;
     // AUTO brackets a transfer with WAIT 1 0 and WAIT 1 1. A cut
     // preempts even a long DRIVE, but a normal final release is accepted.
-    wire boundary = op == WAIT_STOP && mask == 1;
-    wire cut = recover && ((in_frame && sample[0] && !(boundary && levels[0])) || cancelled);
+    wire cut = recover && ((in_frame && released && !(boundary && levels[0])) || cancelled);
     wire log_event = active && busy && !start && !abort_run && (cut || timeout_now || op == MARK);
     wire store_event = log_event && !frozen && (!used[4] || rolling);
     wire trigger_log = cut || timeout_now || (op == MARK && ins[8]);
@@ -182,16 +200,6 @@ module rohen_pin_engine (
     assign full = length[5];
     assign entry = index < used ? events[index[3:0]] : 40'h0;
     assign flags = {overflow,fault,1'b0,used};
-    // Raw CS only inhibits drive. State changes use synchronized inputs.
-    // Reserve pin zero as an input throughout a guarded transaction.
-    // Asynchronous inhibit, synchronous permission. Do not reopen a stale
-    // output while the two-stage input path is still processing deselection.
-    reg [2:0] grant;
-    always @(posedge clk or posedge pads[0]) begin
-        if (pads[0]) grant <= 0;
-        else grant <= {grant[1:0],1'b1};
-    end
-    wire allow_reply = !pads[0] && (!recover || grant[2]);
     wire [3:0] permit = guarded ? {allow_reply, 3'b110} : 4'hf;
     assign oe = active && busy ? (enables & permit) : 4'b0;
 
@@ -350,7 +358,10 @@ module rohen_pin_engine (
                         else if (op == OUT_BIT) tx <= {tx[14:0],1'b0};
                     end
                     WAIT_STOP, WAIT_RETRY, WAIT_EVENT: begin
-                        if (recover && boundary && hit) in_frame <= !levels[0];
+                        if (recover && boundary && hit) begin
+                            in_frame <= !levels[0];
+                            if (levels[0]) enables[3] <= 0;
+                        end
                         if (!hit && !timeout_now) begin
                             elapsed <= elapsed + 1'b1;
                             event_hi <= event_hi + {7'b0,&elapsed};
