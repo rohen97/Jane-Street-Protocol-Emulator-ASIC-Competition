@@ -104,8 +104,9 @@ jobs:
       - run: |
           sudo apt-get update && sudo apt-get install -y verilator iverilog yosys
           pip install -r bench/as5040/requirements.txt
-      - run: python3 -B test/v4_protocol.py
-      - run: sh bench/v4/run.sh "$RUNNER_TEMP/results"
+      - run: |
+          sh bench/v4/run.sh "$RUNNER_TEMP/results"
+          python3 -B bench/v4/verify.py "$RUNNER_TEMP/results"
       - if: always()
         run: python3 -B bench/v4/variants.py "$RUNNER_TEMP/results"
       - uses: actions/upload-artifact@v7
@@ -145,7 +146,10 @@ jobs:
           echo '485945f1b167daa68354548f46c95bdbff7d931516fc5b4edd47f2e2cd555735  stdcell.v' | sha256sum -c -
       - name: Run independent peers against the gates
         run: |
+          export V4_PROTOCOL_CSV="$RUNNER_TEMP/gates.csv"
           python3 -B test/v4_protocol.py "$RUNNER_TEMP/udp.v" "$RUNNER_TEMP/stdcell.v" "$RUNNER_TEMP/tt_submission/tt_um_rohen_engine.v"
+          V4_PROTOCOL_CSV="$RUNNER_TEMP/rtl.csv" python3 -B test/v4_protocol.py
+          diff -u "$RUNNER_TEMP/rtl.csv" "$RUNNER_TEMP/gates.csv"
   passive-fixture:
     if: github.ref == 'refs/heads/v4/discovery'
     runs-on: ubuntu-26.04

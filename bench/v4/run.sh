@@ -6,7 +6,8 @@ cd "$root"
 out=${1:?supply an output directory}
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
-git diff --exit-code 80a4909 HEAD -- src info.yaml
+git diff --exit-code 80a4909 -- src info.yaml
+V4_PROTOCOL_CSV="$out/protocols.csv" python3 -B test/v4_protocol.py
 git show 39bdc825d8bec9927d6c1c0b5914cf6961c423fc:src/project.v |
     sed -e 's/tt_um_rohen_engine/frozen_v2/g' -e 's/rohen_pin_engine/pin_v2/g' -e 's/rohen_byte_engine/byte_v2/g' > "$out/v2.v"
 python3 -B bench/v4/inputs.py > "$out/programs"

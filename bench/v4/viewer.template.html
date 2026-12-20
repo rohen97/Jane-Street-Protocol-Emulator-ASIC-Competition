@@ -38,6 +38,7 @@ output{font:600 14px monospace}#readout{min-height:26px}summary{cursor:pointer;f
 <div class="bar"><button id="play" class="primary">Play</button><button id="back">−1 clock</button><button id="step">+1 clock</button>
 <input type="range" id="pos" aria-label="Cursor" min="0" step="1"></div>
 <div id="readout"></div>
+<div id="log" style="font-size:13px;color:#526683"></div>
 <aside id="verdict"></aside>
 <details><summary>How to read this experiment</summary><p>The host starts each program once. An SPI controller interrupts a reply and asks again. A clean result needs every prefix bit, a quiet responder throughout the next eight command bits and a correct next word. That quiet interval is our fixture rule. It is not universal to SPI.</p>
 <p>High-Z is shown at mid-height. Orange marks the interruption. Times are relative to deselection. The green region covers the next command. PIO+SM uses a second state machine for release. PIO+gate models an ideal external select gate. The phase sweep fixes the cut after bit 8 and the half-period at 14 clocks for these saved traces. The full results table contains all 48,000 cases. The seed selects a saved trace deterministically.</p></details>
@@ -60,6 +61,7 @@ function jump(x){
  $('cards').innerHTML=keys.map((k,i)=>{
  let a=x[k+'_prefix'],b=x[k+'_quiet'],c=x[k+'_word'],pass=a&&b&&c;
  return '<div class="card '+(pass?'pass':'fail')+'"><b>'+names[i]+'</b><strong class="'+(pass?'ok':'alert')+'">'+(pass?'Clean':!a?'Prefix error':c?'Hidden failure':'Wrong / absent')+'</strong><br>'+(b?'Quiet':'Drove early')+' · '+(c?'word ✓':'word ✗')+'</div>'}).join('');
+ $('log').textContent='Cut at '+ns(x.release)+' ns from trace start. First drive in the next command (relative to select) · '+keys.map((k,i)=>names[i]+' '+(x[k+'_first']===-1?'none':ns(x[k+'_first']-x.select)+' ns')).join('  /  ');
  $('verdict').textContent=(x.pio_word&&!x.pio_quiet?'PIO returned the correct word but drove during the command. ':!x.v3_quiet?'V3 missed a short deselection pulse. Its old output returned when select went low. ':'Compare the release and the first driven bit for each responder. ')+'The first half-period is '+ns(x.half*16)+' ns. The next is '+ns(16*(x.id<180?16:x.half))+' ns.';
  draw()
 }

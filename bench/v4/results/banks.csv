@@ -1,0 +1,9 @@
+type,entries,bits,cell_area_um2
+instruction,32,24,62005.1544
+instruction,40,24,77276.241
+instruction,48,24,93310.434
+instruction,64,24,123868.8234
+event,16,40,50785.056
+event,24,40,77884.4808
+event,32,40,103075.8372
+event,64,40,205582.2174
