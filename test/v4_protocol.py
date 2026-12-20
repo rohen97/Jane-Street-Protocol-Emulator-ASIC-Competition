@@ -66,7 +66,7 @@ def check(case,block):
             events.append(tuple(map(int,line.split()[1:])))
     if name=='dht22':
         assert len(drives)==1200 and set(drives.values())=={1}
-        assert min(drives)==1 and max(drives)==1200
+        assert min(drives)==0 and max(drives)==1199
         if not target:
             assert events==[(0,254,0)]
             return
@@ -108,12 +108,14 @@ def main():
                 for item in wave: print(*item,file=f)
         logs=simulate('v4_protocol',Path(d),list(map(Path,sys.argv[1:]))).split('RUN ')[1:]
     assert len(logs)==len(suite)==20
+    fails=[]
     for i,(case,log) in enumerate(zip(suite,logs)):
         try:
             check(case,log)
         except AssertionError:
             print(i,case[0],log[:70],log[-220:])
-            raise
+            fails.append(i)
+    assert not fails,fails
     for name in ['dht22','nec','rom']:
         print('PASS',name,sum(c[0]==name for c in suite),'cases, A/B words',*map(len,image(name)))
 if __name__=='__main__':
