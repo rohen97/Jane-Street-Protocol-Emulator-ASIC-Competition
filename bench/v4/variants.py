@@ -10,8 +10,8 @@ import urllib.request
 ROOT=Path(__file__).resolve().parents[2]
 LIB='https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_slow_1p08V_125C.lib'
 HASH='3ee222c580ba33acb2131ac2bf224ff8ee9700751835b73aaec72b670bb31d3c'
-OLD='(sample & mask) == (levels & mask)'
-NEW='~|((sample ^ levels) & mask)'
+NEW='(sample & mask) == (levels & mask)'
+OLD='((sample ^ levels) & mask) == 0'
 TOP='tt_um_rohen_engine'
 
 def command(work,ys):
@@ -31,9 +31,9 @@ def explore(folder):
     assert 'SUCCESS!' in command(folder,'read_verilog miter.v; prep -top m; sat -verify -prove same 1')
     print('PASS masked equality for every binary input')
     rows=[]
-    for name,src in [('baseline',source),('xor',source.replace(OLD,NEW))]:
+    for name,src in [('baseline',source),('premask',source.replace(OLD,NEW))]:
         (folder/'top.v').write_text(src)
-        if name=='xor':
+        if name=='premask':
             subprocess.run([sys.executable,'-B',str(ROOT/'test/v4_protocol.py'),str(folder/'top.v')],check=True)
             subprocess.run([sys.executable,'-B',str(ROOT/'test/v2_resilience.py'),str(folder/'top.v')],check=True)
         command(folder,f'read_verilog top.v; synth -flatten -top {TOP} -noabc; dfflibmap -liberty slow.lib; write_rtlil mapped.il')

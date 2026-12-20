@@ -7,6 +7,7 @@ COUNT 16
 send0: WAIT 1 0 1024
        OUT 1 0 0 88
        DRIVE 0 0 1
+       WAIT 1 1 20
        NEXT send0
 # ROM bytes 05 57, LSB first.
 LOAD 0xa0ea
@@ -14,6 +15,7 @@ COUNT 16
 send1: WAIT 1 0 1024
        OUT 1 0 0 88
        DRIVE 0 0 1
+       WAIT 1 1 20
        NEXT send1
 MARK 0xbb
 STOP

@@ -95,7 +95,7 @@ def check(case,block):
             data.append(int(t+24 not in drives))
             assert t+2*slot-2 not in drives
         rom=bytes(sum(data[j+k]<<k for k in range(8)) for j in range(0,64,8))
-        assert rom.hex()=='280a319276110557' and crc(rom)==0
+        assert rom.hex()=='280a319276110557' and crc(rom)==0,rom.hex()
         assert 'BUSY 0' in block
 
 def main():
@@ -114,6 +114,8 @@ def main():
             check(case,log)
         except AssertionError:
             print(i,case[0],log[:70],log[-220:])
+            import traceback
+            traceback.print_exc()
             fails.append(i)
     assert not fails,fails
     for name in ['dht22','nec','rom']:

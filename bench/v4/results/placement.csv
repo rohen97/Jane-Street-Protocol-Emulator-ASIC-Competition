@@ -1,0 +1,4 @@
+policy,trials,pool,accepted,before_um,after_um,global,medium,local
+random,600,2944,0,984703.44,984703.44,600,0,0
+local,600,2944,2,984703.44,984686.22,0,0,600
+bandit,600,2944,1,984703.44,984695.88,198,198,204
