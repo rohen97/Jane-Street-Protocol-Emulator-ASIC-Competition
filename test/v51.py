@@ -101,4 +101,12 @@ if not sys.argv[1:]:
         )
     for bits in range(1, 8):
         check(bits, frame(165, bits=bits, prefix=0) + frame(165), ["0000", "5561"])
+    for gap in [1, 2, 4, 8, 26]:
+        check(("gap", gap), frame(prefix=8, gap=gap) + frame(), ["0055", "5560"], 0)
+    for gap in [26, 5000, 50000]:
+        check(("idle", gap), frame(gap=gap) + frame(), ["5560", "5560"], 0)
+    a = frame(prefix=8)[:-1]
+    b = frame()
+    b[0] = (0, 16, 4)
+    check("short read", a + b, ["5560"], 0)
 run(cases)

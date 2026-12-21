@@ -68,6 +68,7 @@ jobs:
           sha256sum "$layout"
           sh bench/v5/run.sh "$RUNNER_TEMP/routed" "$layout" "$RUNNER_TEMP/typ.lib"
           python3 -B bench/v5/archive.py "$RUNNER_TEMP/routed"
+          python3 -B bench/v51/grid.py "$RUNNER_TEMP/routed"
       - uses: actions/upload-artifact@v7
         if: always() && matrix.suite == 'campaign'
         with:
@@ -76,6 +77,7 @@ jobs:
             ${{ runner.temp }}/routed/summary.csv
             ${{ runner.temp }}/routed/original/*.csv
             ${{ runner.temp }}/routed/stress/*.csv
+            ${{ runner.temp }}/routed/live/*/*.csv
       - name: Install the simulator and matching IHP cell models
         if: matrix.suite != 'campaign'
         working-directory: ${{ runner.temp }}
