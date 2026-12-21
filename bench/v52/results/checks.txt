@@ -1,0 +1,184 @@
+V5.2 local run / console excerpts, success lines only. See ../evidence.md for scope and initial tool failures.
+
+[RTL and negative controls]
+Simulated 48180 paired original cases
+Simulated 96000 paired stress cases
+PASS 48,180 inputs, frozen ASIC and all three PIO scores against V4
+PASS 177 PIO and helper waveforms against pioemu
+PASS 80 PIO and helper waveforms against pioemu
+PASS 160 independent Icarus phase replays including old-word exposure
+PASS original and stress scores and sampled traces match the archive
+Simulated 48180 paired original cases
+v52 Counter({'original': 48000, 'controls': 180})
+Simulated 96000 paired stress cases
+v52 Counter({'stress': 96000})
+Simulated 48180 paired original cases
+v51 Counter({'original': 48000, 'controls': 180})
+Simulated 96000 paired stress cases
+v51 Counter({'stress': 96000})
+PASS 480 independent SPI transfers including 160 original and 320 extended cuts
+PASS 120 streams with three interruptions and two normal endings each
+PASS abort, reset and disable while a release is pending
+PASS dht22 7 cases, A/B words 17 0
+PASS nec 7 cases, A/B words 18 0
+PASS rom 6 cases, A/B words 32 18
+PASS seed 20270118, 512 trials, 166299 checked clocks including rollover
+PASS seed 314159, 512 trials, 165081 checked clocks including rollover
+PASS seed 271828, 512 trials, 166144 checked clocks including rollover
+PASS seed 8675309, 512 trials, 166007 checked clocks including rollover
+v51 277 live sessions passed
+v52 296 live sessions passed
+
+[Challenge and byte-for-byte rerun]
+PASS PS/2 1024 independent frames plus two-engine 1C loopback
+PASS PS/2 1024 independent frames plus two-engine 1C loopback
+PASS Counter({'normal': 4874, 'cut': 1451, 'fault': 897, 'partial': 736, 'abort': 597, 'error': 492, 'idle': 480, 'drop': 473})
+PASS trace, schedules, PS/2 classification and speed boundary
+replayed mixed 10000
+replayed fixed 10000
+replayed boundary 6210
+
+[Icarus + mapped VPI / buffered]
+PASS 12 complete SENT frames, 108 timestamps, no in-frame host commands
+PASSED-buffered
+
+[Icarus + mapped VPI / buffered_all]
+PASS 1088 complete SENT frames, 9792 timestamps, no in-frame host commands
+PASSED-buffered_all
+
+[Icarus + mapped VPI / edges]
+PASS 480 independent SPI transfers including 160 original and 320 extended cuts
+PASSED-edges
+
+[Icarus + mapped VPI / fine]
+PASS codes 0 0 1 0 ideal relative starts and widths (ps) 10 80000 79990
+PASS codes 1 0 0 1 ideal relative starts and widths (ps) -10 79990 80010
+PASS codes 1023 0 0 1023 ideal relative starts and widths (ps) -10230 69770 90230
+PASS codes 511 512 512 511 ideal relative starts and widths (ps) 10 80010 79990
+PASS codes 257 17 53 470 ideal relative starts and widths (ps) -2040 77600 84170
+PASS codes 0 1023 1023 0 ideal relative starts and widths (ps) 10230 90230 69770
+PASS codes 1 2 4 8 ideal relative starts and widths (ps) 30 80010 80040
+PASS codes 2 4 8 16 ideal relative starts and widths (ps) 60 80020 80080
+PASS codes 4 8 16 32 ideal relative starts and widths (ps) 120 80040 80160
+PASS codes 8 16 32 64 ideal relative starts and widths (ps) 240 80080 80320
+PASS codes 16 32 64 128 ideal relative starts and widths (ps) 480 80160 80640
+PASS codes 32 64 128 256 ideal relative starts and widths (ps) 960 80320 81280
+PASS codes 64 128 256 512 ideal relative starts and widths (ps) 1920 80640 82560
+PASS codes 128 256 512 1 ideal relative starts and widths (ps) 3840 81280 74890
+PASS codes 256 512 1 2 ideal relative starts and widths (ps) -2550 82560 80010
+PASS codes 512 1 2 4 ideal relative starts and widths (ps) -5100 74890 80020
+PASSED-fine
+
+[Icarus + mapped VPI / guard]
+PASS 500k 64 sampled bits 4 releases
+PASS 1M 1616 sampled bits 101 releases
+PASS 2M 64 sampled bits 4 releases
+PASS mixed 112 sampled bits 7 releases
+PASS stopped 3 sampled bits 1 releases
+PASS low 5 sampled bits 1 releases
+PASS low8 1 sampled bits 1 releases
+PASS low9 2 sampled bits 1 releases
+PASS low10 3 sampled bits 1 releases
+PASS low11 4 sampled bits 1 releases
+PASS low12 5 sampled bits 1 releases
+PASS low13 6 sampled bits 1 releases
+PASS low14 7 sampled bits 1 releases
+PASS low15 8 sampled bits 1 releases
+PASS low16 9 sampled bits 1 releases
+PASS low17 10 sampled bits 1 releases
+PASS low18 11 sampled bits 1 releases
+PASS low19 12 sampled bits 1 releases
+PASS low20 13 sampled bits 1 releases
+PASS low21 14 sampled bits 1 releases
+PASS low22 15 sampled bits 1 releases
+PASS high8 1 sampled bits 1 releases
+PASS high9 2 sampled bits 1 releases
+PASS high10 3 sampled bits 1 releases
+PASS high11 4 sampled bits 1 releases
+PASS high12 5 sampled bits 1 releases
+PASS high13 6 sampled bits 1 releases
+PASS high14 7 sampled bits 1 releases
+PASS high15 8 sampled bits 1 releases
+PASS high16 9 sampled bits 1 releases
+PASS high17 10 sampled bits 1 releases
+PASS high18 11 sampled bits 1 releases
+PASS high19 12 sampled bits 1 releases
+PASS high20 13 sampled bits 1 releases
+PASS high21 14 sampled bits 1 releases
+PASS high22 15 sampled bits 1 releases
+PASSED-guard
+
+[Icarus + mapped VPI / i2c]
+PASS 34 I2C cases at nominal 100 and 400 kHz, address filtering, ACK/NACK, stretch, timeout and two-lane repeated START
+PASSED-i2c
+
+[Icarus + mapped VPI / live]
+v51 4 live sessions passed
+v52 8 live sessions passed
+PASSED-live
+
+[Icarus + mapped VPI / paired]
+PASS 16 SSI transfers, 32 paired SPI exchanges and 12 independent SPI peer runs
+PASS four simultaneous SPI + UART transmit cases, pin handover, open-drain release,
+PASSED-paired
+
+[Icarus + mapped VPI / presence]
+PASS presence, absence and stuck low
+PASSED-presence
+
+[Icarus + mapped VPI / protocols]
+PASS dht22 7 cases, A/B words 17 0
+PASS nec 7 cases, A/B words 18 0
+PASS rom 6 cases, A/B words 32 18
+PASSED-protocols
+
+[Icarus + mapped VPI / pulse]
+PASS 120 streams with three interruptions and two normal endings each
+PASS abort, reset and disable while a release is pending
+PASSED-pulse
+
+[Icarus + mapped VPI / reactive]
+PASS seven live SPI commands after one start, three aligned trigger pulses
+PASS aligned trigger after four ordinary reads
+PASS 14 branch checks covering six comparison modes and inversion
+PASS signal consumption, simultaneous replacement, coalescing, timeout and reset
+PASS 1, 4, 16, 17 and 64 attempts, final sample hit and log saturation
+PASS incomplete, full, oversized and recovered program loads
+PASS active exit, busy rejection, clean re-entry and byte-program retention
+PASSED-reactive
+
+[Icarus + mapped VPI / recovery]
+PASS N, idle clocks, pulse tick, clocks to retry 100 26 122532 76
+PASS N, idle clocks, pulse tick, clocks to retry 5 -1 6062 -1
+PASSED-recovery
+
+[Icarus + mapped VPI / resilience]
+PASS 1 cut-1-0-8
+PASS 180 cut-26-2-22
+... (3 lines omitted) ...
+PASS 303 wrap-15
+PASS 304 stalled
+PASSED-resilience
+
+[Icarus + mapped VPI / stress]
+PASS seed 20270118, 128 trials, 91803 checked clocks including rollover
+PASSED-stress
+
+[Icarus + mapped VPI / stress_extra]
+PASS seed 271828, 512 trials, 166144 checked clocks including rollover
+PASSED-stress_extra
+
+[Icarus 13 + IHP functional cell models / live]
+v51 4 live sessions passed
+v52 8 live sessions passed
+
+[Mapped functional streams and 6,210 timing pairs]
+PASS PS/2 1024 independent frames plus two-engine 1C loopback
+replayed mixed 10000
+replayed fixed 10000
+replayed boundary 6210
+PASSED-mapped
+
+[64-lane mapped comparison / V5.2]
+v52 Counter({'original': 48000, 'controls': 180})
+v52 Counter({'stress': 96000})

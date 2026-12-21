@@ -28,7 +28,7 @@ def generate(path):
             assert op in ("$and", "$or", "$xor", "$not")
             logic[pins["Y"]] = (op, [pins[k] for k in ("A", "B") if k in pins])
     assert len(state) == 3317
-    expr = {"0": "0ULL", "1": "~0ULL", ports["ena"][0]: "~0ULL", rst: "in.reset_n"}
+    expr = {"0": "0ULL", "1": "~0ULL", ports["ena"][0]: "in.ena" if "--vpi" in sys.argv else "~0ULL", rst: "in.reset_n"}
     for group, name in [("ui_in", "ui"), ("uio_in", "pad")]:
         for bit, k in enumerate(ports[group]):
             expr[k] = f"in.{name}[{bit}]"

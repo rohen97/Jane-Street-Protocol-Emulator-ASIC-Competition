@@ -4,7 +4,7 @@
 
 **V5.2 in 30 seconds.** I gave my simulated chip 10,000 requests without restarting it. The controller abandoned 2,784. On all 2,007 occasions when a full read came immediately after an incomplete one, my sensor stayed quiet through the question and answered correctly. I could still inspect the interruption on request 100 when the run ended. I then loaded a different program and used the same hardware to check keyboard messages.
 
-[Try the demo](#8-try-it-yourself--an-interactive-demonstration) · [See the results](#5-putting-my-design-to-the-test) · [Read the program](bench/v51/sensor.asm) · [Check my work](docs/submission.md)
+[Try the demo](#8-try-it-yourself--an-interactive-demonstration) · [See the results](#5-putting-my-design-to-the-test) · [Read the program](bench/v52/sensor.asm) · [Check my work](docs/submission.md)
 
 ## 1. The Problem — What Happens When Hardware Misbehaves?
 
@@ -161,7 +161,7 @@ I tried to predict the shortest safe gap for each set of conditions. After every
 
 ![Number of simulator queries and distribution of completion times for the search methods.](bench/v4/results/search.png)
 
-I used 9,614 queries to predict all 48,000 outcomes on this design. I then paid the cost of running the full grid to check those predictions. The search assumes that once a gap is safe, longer gaps stay safe. I included a [counterexample](bench/v4/active.py) because I wouldn’t take that assumption for granted on a board.
+I used **9,614 queries to predict 48,000 outcomes** on this design. That’s about 80% fewer exploratory queries. I then paid the cost of running the full grid to check those predictions. The search assumes that once a gap is safe, longer gaps stay safe. I included a [counterexample](bench/v4/active.py) because I wouldn’t take that assumption for granted on a board.
 
 [Controls and alternative methods](bench/v4/README.md#how-i-challenged-the-comparison) · [Raw data](bench/v4/results/cases.csv.gz) · [Simulator](bench/v4/campaign.cpp)
 
@@ -231,7 +231,7 @@ So I ran [277 additional sessions](test/v51.py) covering every possible command 
 
 ### Would it still work on the ten-thousandth request?
 
-V5.2 passed the same 144,180 recovery cases and [296 live sessions](test/v51.py) in RTL simulation. I also wanted to see what happened without starting over between cases.
+V5.2 passed the same 144,180 recovery cases and [296 live sessions](test/v51.py) in RTL simulation. I also checked the reply pins against the routed circuit’s logic for every recovery case. [My local verification record](bench/v52/evidence.md) explains how I ran those checks after GitHub Actions blocked the jobs. I also wanted to see what happened without starting over between cases.
 
 I loaded the two engines once. I sent 99 ordinary requests, interrupted the hundredth, requested a bad reading on 101 and asked for a good one on 102. Then I mixed in unknown commands, partial questions, long pauses and consecutive failures using a repeatable random schedule.
 
@@ -246,7 +246,7 @@ I loaded the two engines once. I sent 99 ordinary requests, interrupted the hund
 
 The last two rows are checks within the run. I also hid 473 completed replies from the software receiver after checking the pins. This simulates lost observations. The schedule was fixed in advance, so I measured the emulator’s recovery rather than a controller’s ability to choose when to retry.
 
-The part I cared most about was what I saw after request 10,000. I read the log and found the interruption, the bad request and the clean reply still there. [Inspect the 16 events and replay the run](bench/v52/results/viewer.html).
+The part I cared most about was what I saw after request 10,000. I read the log and found the interruption, the bad request and the clean reply still there. I repeated both the mixed and fixed runs using the logic from the routed chip. The results and saved histories matched the RTL simulation byte for byte. [Inspect the 16 events and replay the run](bench/v52/results/viewer.html).
 
 ### How My Design Compared with Raspberry Pi PIO
 

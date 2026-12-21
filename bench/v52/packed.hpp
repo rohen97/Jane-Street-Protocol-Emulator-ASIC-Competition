@@ -4,6 +4,7 @@ namespace routed {
 using U = uint64_t;
 struct Row {
   U edge, reset_n, ui[8], pad[8];
+  U ena = ~0ULL;
 };
 void step(const Row &);
 void outputs(const Row &, U *);
