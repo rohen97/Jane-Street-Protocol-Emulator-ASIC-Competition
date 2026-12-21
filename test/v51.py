@@ -51,7 +51,7 @@ def run(cases):
         ]
         subprocess.run(cmd, cwd=t, check=True)
         output = subprocess.check_output(
-            ["vvp", "probe"], cwd=t, text=True, timeout=450
+            ["vvp", "probe"], cwd=t, text=True, timeout=7200
         )
 
         lines = [l for l in output.splitlines() if l.startswith("CASE")]

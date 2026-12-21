@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 568" role="img"><title>V5.2 SPI sensor and trigger</title><rect width="100%" height="100%" rx="16" fill="#0b1421"/>
+<text x="36" y="48" font-family="Arial,sans-serif" font-size="33" fill="white" font-weight="700">One start, two independent programs</text>
+<text x="36" y="83" font-family="Arial,sans-serif" font-size="21" fill="#bfd0e4" font-weight="400">I load the two engines once. They share a 50 MHz clock and a timestamp counter.</text>
+<rect x="36" y="122" width="270" height="146" rx="9" fill="#152840"/>
+<rect x="36" y="122" width="5" height="146" rx="2" fill="#8dbfff"/>
+<text x="56" y="156" font-family="Arial,sans-serif" font-size="22" fill="#8dbfff" font-weight="700">1   Controller</text>
+<text x="56" y="191" font-family="Arial,sans-serif" font-size="18" fill="#bfd0e4" font-weight="400">Select, clock and data</text>
+<text x="56" y="219" font-family="Arial,sans-serif" font-size="18" fill="#bfd0e4" font-weight="400">arrive on A0, A1 and A2.</text>
+<text x="56" y="247" font-family="Arial,sans-serif" font-size="18" fill="#bfd0e4" font-weight="400">The first clock starts work.</text>
+<rect x="370" y="122" width="362" height="146" rx="9" fill="#152840"/>
+<rect x="370" y="122" width="5" height="146" rx="2" fill="#64e2bc"/>
+<text x="390" y="156" font-family="Arial,sans-serif" font-size="22" fill="#64e2bc" font-weight="700">2   Engine A  /  32 words</text>
+<text x="390" y="191" font-family="Arial,sans-serif" font-size="18" fill="#bfd0e4" font-weight="400">Read a command. Choose a reply.</text>
+<text x="390" y="219" font-family="Arial,sans-serif" font-size="18" fill="#bfd0e4" font-weight="400">On deselection, release the wire</text>
+<text x="390" y="247" font-family="Arial,sans-serif" font-size="18" fill="#bfd0e4" font-weight="400">and discard an unfinished reply.</text>
+<rect x="796" y="122" width="288" height="146" rx="9" fill="#152840"/>
+<rect x="796" y="122" width="5" height="146" rx="2" fill="#8dbfff"/>
+<text x="816" y="156" font-family="Arial,sans-serif" font-size="22" fill="#8dbfff" font-weight="700">3   Reply on A3</text>
+<text x="816" y="191" font-family="Arial,sans-serif" font-size="18" fill="#bfd0e4" font-weight="400">25  →  5560   normal</text>
+<text x="816" y="219" font-family="Arial,sans-serif" font-size="18" fill="#bfd0e4" font-weight="400">A5  →  5561   fault</text>
+<text x="816" y="247" font-family="Arial,sans-serif" font-size="18" fill="#bfd0e4" font-weight="400">Other  →  FFFF   error</text>
+<path d="M306 195 L370 195" stroke="#8dbfff" stroke-width="3"/>
+<path d="M370 195l-10 -6v12Z" fill="#8dbfff"/>
+<path d="M732 195 L796 195" stroke="#8dbfff" stroke-width="3"/>
+<path d="M796 195l-10 -6v12Z" fill="#8dbfff"/>
+<rect x="36" y="354" width="330" height="146" rx="9" fill="#152840"/>
+<rect x="36" y="354" width="5" height="146" rx="2" fill="#ff988c"/>
+<text x="56" y="388" font-family="Arial,sans-serif" font-size="22" fill="#ff988c" font-weight="700">A’s rolling event log</text>
+<text x="56" y="423" font-family="Arial,sans-serif" font-size="18" fill="#bfd0e4" font-weight="400">Keep nine events before the first</text>
+<text x="56" y="451" font-family="Arial,sans-serif" font-size="18" fill="#bfd0e4" font-weight="400">fault or cut, then six more.</text>
+<text x="56" y="479" font-family="Arial,sans-serif" font-size="18" fill="#bfd0e4" font-weight="400">Recording stops. Execution runs.</text>
+<rect x="430" y="354" width="302" height="146" rx="9" fill="#152840"/>
+<rect x="430" y="354" width="5" height="146" rx="2" fill="#ffc775"/>
+<text x="450" y="388" font-family="Arial,sans-serif" font-size="22" fill="#ffc775" font-weight="700">Engine B  /  7 words</text>
+<text x="450" y="423" font-family="Arial,sans-serif" font-size="18" fill="#bfd0e4" font-weight="400">Listen for the fault signal.</text>
+<text x="450" y="451" font-family="Arial,sans-serif" font-size="18" fill="#bfd0e4" font-weight="400">Drive B0 high for four ticks.</text>
+<text x="450" y="479" font-family="Arial,sans-serif" font-size="18" fill="#bfd0e4" font-weight="400">Return to listening.</text>
+<rect x="796" y="354" width="288" height="146" rx="9" fill="#152840"/>
+<rect x="796" y="354" width="5" height="146" rx="2" fill="#ffc775"/>
+<text x="816" y="388" font-family="Arial,sans-serif" font-size="22" fill="#ffc775" font-weight="700">External analyser</text>
+<text x="816" y="423" font-family="Arial,sans-serif" font-size="18" fill="#bfd0e4" font-weight="400">Use the 80 ns pulse as a</text>
+<text x="816" y="451" font-family="Arial,sans-serif" font-size="18" fill="#bfd0e4" font-weight="400">marker. Check the reply</text>
+<text x="816" y="479" font-family="Arial,sans-serif" font-size="18" fill="#bfd0e4" font-weight="400">and the next transaction.</text>
+<path d="M427 268 L427 313" stroke="#ff988c" stroke-width="3"/>
+<path d="M427 313l-6 -10h12Z" fill="#ff988c"/>
+<path d="M427 313 L202 313" stroke="#ff988c" stroke-width="3"/>
+<path d="M202 313l10 -6v12Z" fill="#ff988c"/>
+<path d="M202 313 L202 354" stroke="#ff988c" stroke-width="3"/>
+<path d="M202 354l-6 -10h12Z" fill="#ff988c"/>
+<text x="211" y="303" font-family="Arial,sans-serif" font-size="17" fill="#ff988c" font-weight="400">Events</text>
+<path d="M579 268 L579 354" stroke="#ffc775" stroke-width="3"/>
+<path d="M579 354l-6 -10h12Z" fill="#ffc775"/>
+<text x="590" y="314" font-family="Arial,sans-serif" font-size="17" fill="#ffc775" font-weight="400">A5 signal</text>
+<path d="M732 427 L796 427" stroke="#ffc775" stroke-width="3"/>
+<path d="M796 427l-10 -6v12Z" fill="#ffc775"/>
+<text x="36" y="540" font-family="Arial,sans-serif" font-size="18" fill="#bfd0e4" font-weight="400">The computer reads the 16 saved events after the run. The external test controller records the complete run.</text>
+</svg>

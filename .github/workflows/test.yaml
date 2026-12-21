@@ -207,6 +207,14 @@ jobs:
           diff -u bench/v51/idle.csv "$RUNNER_TEMP/idle.csv"
           python3 -B bench/v51/grid.py "$RUNNER_TEMP/results"
           python3 -B bench/v51/grid.py "$RUNNER_TEMP/results" v52
+      - name: Check the 10,000-attempt streams, speed map and PS/2 frames
+        run: |
+          sh bench/v52/run.sh "$RUNNER_TEMP/live52"
+          python3 -B bench/v52/report.py "$RUNNER_TEMP/live52" "$RUNNER_TEMP/check52"
+          for group in mixed fixed mixed-events fixed-events boundary ps2; do
+            gzip -dc "bench/v52/results/$group.csv.gz" | cmp - "$RUNNER_TEMP/live52/$group.csv"
+          done
+          cmp bench/v52/results/viewer.html "$RUNNER_TEMP/check52/viewer.html"
       - uses: actions/upload-artifact@v7
         if: always()
         with:

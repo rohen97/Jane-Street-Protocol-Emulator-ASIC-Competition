@@ -1,5 +1,11 @@
 # A short guide to my competition entry
 
+## How I would review V5.2 in two minutes
+
+1. [Download the offline replay](../bench/v52/results/viewer.html) and step through requests 100–104. I can still read the interruption from the chip’s final 16-event history.
+2. [Compare both PIO speeds](../bench/v52/results/boundary.svg). I’d pick PIO in the gold region and my design in the blue one.
+3. Inspect the [sensor](../bench/v52/sensor.asm) and [keyboard receiver](../bench/v52/ps2.asm) running on the same design. Check the [local evidence](../bench/v52/evidence.md) and [reproduction instructions](../bench/v52/README.md#reproduce-it).
+
 ## How I would review V5.1 in two minutes
 
 1. I would open the [offline viewer](../bench/v51/viewer.html) and switch between 5 and 520 ns. I want to see both the correct answer and a quiet line.

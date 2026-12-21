@@ -37,5 +37,8 @@ int main(int argc, char **argv) {
                     trial(id++, x, b, stop, h, p, g, keep, 28-h, 160);
                 }
     } else return 4;
+#ifdef CHECK_ROUTED
+    routed::flush();
+#endif
     cout << "Simulated " << id << " paired " << argv[1] << " cases\n";
 }

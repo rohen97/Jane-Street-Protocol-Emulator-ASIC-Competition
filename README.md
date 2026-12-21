@@ -2,6 +2,8 @@
 
 *My design for a programmable protocol emulator for the [Jane Street ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/#faq)*
 
+**V5.2 in 30 seconds.** I gave my simulated chip 10,000 requests without restarting it. The controller abandoned 2,784. On all 2,007 occasions when a full read came immediately after an incomplete one, my sensor stayed quiet through the question and answered correctly. I could still inspect the interruption on request 100 when the run ended. I then loaded a different program and used the same hardware to check keyboard messages.
+
 [Try the demo](#8-try-it-yourself--an-interactive-demonstration) · [See the results](#5-putting-my-design-to-the-test) · [Read the program](bench/v51/sensor.asm) · [Check my work](docs/submission.md)
 
 ## 1. The Problem — What Happens When Hardware Misbehaves?
@@ -33,6 +35,10 @@ I broke that job into three questions.
 | Recovery | “Stop halfway through the reply. When I ask again, start fresh.” |
 
 What drew me to the competition was the idea that someone could invent a new protocol after my chip was manufactured and still teach it how to respond. So I built a small set of operations for driving pins, waiting, reading bits, making decisions and recording events. I could then write a different program for each device.
+
+![V5.2 follows the request from the controller through the sensor, captured history and analyser trigger.](bench/v52/results/architecture.svg)
+
+The external controller keeps the full record. My chip remembers just 16 events per engine. The challenge was choosing which 16 I’d want to see.
 
 [Chip design in Verilog](src/project.v) · [Instruction set and pins](docs/isa-v2.md) · [Python assembler](tools/assemble_v2.py) · [Example programs](examples/README.md)
 
@@ -147,8 +153,9 @@ I found **5,400 failures in 48,000 cases**. All were at gaps of 5 or 12.5 nanose
 
 That was the hardware version of counting only the orders that filled. I’d have missed half my failures by looking at the final word alone.
 
-<details>
-<summary>Could I find the same boundary with fewer experiments?</summary>
+#### Could I find the same boundary with fewer experiments?
+
+This became a second research question. If I were paying for time on a real test bench, which experiment would I run next? I treated the shortest working gap as an unknown. A pass gave me a reason to try a shorter gap. A failure told me to look further out.
 
 I tried to predict the shortest safe gap for each set of conditions. After every result I chose which gap to try next, giving more weight to boundaries I’d seen before.
 
@@ -157,8 +164,6 @@ I tried to predict the shortest safe gap for each set of conditions. After every
 I used 9,614 queries to predict all 48,000 outcomes on this design. I then paid the cost of running the full grid to check those predictions. The search assumes that once a gap is safe, longer gaps stay safe. I included a [counterexample](bench/v4/active.py) because I wouldn’t take that assumption for granted on a board.
 
 [Controls and alternative methods](bench/v4/README.md#how-i-challenged-the-comparison) · [Raw data](bench/v4/results/cases.csv.gz) · [Simulator](bench/v4/campaign.cpp)
-
-</details>
 
 ### V5 — What If the Chip Could Remember an Event Between Clock Cycles?
 
@@ -188,6 +193,16 @@ Here’s the small command set I invented for this experiment. The numbers are i
 
 [Engine A](bench/v51/sensor.asm) uses 30 of its 32 instructions. [Engine B](examples/v2/trigger.asm) uses seven. I can switch between all three behaviours without reloading either engine. **V5.1 runs on the exact V5 layout.**
 
+### V5.2 — What if the question never starts?
+
+My next test was almost embarrassingly simple. Select the sensor for 40 ns, send no clock pulses, leave it alone for 100 microseconds, then ask for a reading. V5.1 never answered. My program had seen the selection, but the controller had already left by the time I checked again.
+
+I changed the order of two checks. Now I wait for the first clock while still watching for the controller to leave. That fixed the abandoned selection in both the original simulation and the routed model.
+
+Then I tried eight ordinary reads before causing a fault. The sensor recovered. Its log showed eight perfectly ordinary reads. I’d filled all 16 spaces before the interesting part began.
+
+I wanted the equivalent of a dashcam. I used the chip’s existing rolling memory to keep nine events before the first fault, the fault itself and six events after it. Recording stops there. The program keeps running. I used the last two instructions on A for these changes. [The new program](bench/v52/sensor.asm) fills all 32 slots.
+
 ## 5. Putting My Design to the Test
 
 ### How I Tried to Prove Myself Wrong
@@ -214,6 +229,25 @@ So I ran [277 additional sessions](test/v51.py) covering every possible command 
 
 [RTL tests](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50733155415) · [Full routed comparison](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50733162590) · [13 standard checks](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50733169730) · [Five extended checks](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50733176168) · [Saved results](bench/v51/results)
 
+### Would it still work on the ten-thousandth request?
+
+V5.2 passed the same 144,180 recovery cases and [296 live sessions](test/v51.py) in RTL simulation. I also wanted to see what happened without starting over between cases.
+
+I loaded the two engines once. I sent 99 ordinary requests, interrupted the hundredth, requested a bad reading on 101 and asked for a good one on 102. Then I mixed in unknown commands, partial questions, long pauses and consecutive failures using a repeatable random schedule.
+
+| What I counted | Result in the mixed run |
+|---|---:|
+| Complete exchanges | 7,216 |
+| Interrupted replies | 1,451 |
+| Unfinished questions | 736 |
+| Selections without a clock | 597 |
+| Full reads immediately after incomplete attempts | **2,007 of 2,007 clean** |
+| Deliberate one-bit faults with the expected trigger length | **897 of 897** |
+
+The last two rows are checks within the run. I also hid 473 completed replies from the software receiver after checking the pins. This simulates lost observations. The schedule was fixed in advance, so I measured the emulator’s recovery rather than a controller’s ability to choose when to retry.
+
+The part I cared most about was what I saw after request 10,000. I read the log and found the interruption, the bad request and the clean reply still there. [Inspect the 16 events and replay the run](bench/v52/results/viewer.html).
+
 ### How My Design Compared with Raspberry Pi PIO
 
 I chose Raspberry Pi’s RP2040 because its programmable input/output (PIO) hardware can run small programs that control pins independently of the main processor. That makes it a useful comparison for what I built.
@@ -222,7 +256,8 @@ I simulated one PIO program that repeatedly checks the pins (polling) and a seco
 
 | Clean exchanges at 50 MHz | 180 controls | 48,000 original | 96,000 extended |
 |---|---:|---:|---:|
-| **V5.1 with command decoding** | **180** | **48,000** | **96,000** |
+| **V5.2 with rolling capture** | **180** | **48,000** | **96,000** |
+| V5.1 with command decoding | **180** | **48,000** | **96,000** |
 | V5 with a preset reply | 180 | 48,000 | 96,000 |
 | V4 | 180 | 42,600 | 59,400 |
 | RP2040 PIO with a helper | 86 | 14,848 | 3,136 |
@@ -234,6 +269,22 @@ Some PIO runs failed before I even interrupted the reply. To isolate recovery, I
 
 I’d use these numbers to choose a design for a particular timing requirement. I wouldn’t use them to predict how often a sensor will fail in the field.
 
+### What did the longer run change?
+
+I asked each program the same question on the same schedule. I gave PIO an ideal supply of the right answers, even after an interruption. It never had to wait for data. I measured whether it took control of the wire at the right time and sent the correct bits.
+
+| Simulated responder | Clean next reads out of 2,007 | Median time to start a clean reply |
+|---|---:|---:|
+| V5.2 at 50 MHz | **2,007** | 190 ns |
+| PIO polling at 50 MHz | 834 | 130 ns |
+| PIO with a helper at 50 MHz | 907 | 130 ns |
+| PIO polling at 125 MHz | 1,280 | 52 ns |
+| PIO with a helper at 125 MHz | 1,341 | **52 ns** |
+
+Latency starts at the final falling edge of the command. I’m deliberately showing how many reads qualified for each median. A fast answer tells me very little if I leave out the occasions when the device couldn’t answer cleanly.
+
+I repeated the schedule with just one command and one fixed reply. The fastest PIO pair again recovered 1,341 times. V5.2 again recovered 2,007 times. [Results for both streams](bench/v52/results/summary.csv) · [How I scored them](bench/v52/README.md#how-i-compared-pio)
+
 ### Where PIO Performed Better
 
 In an earlier [variable-clock test](bench/recovery/guard.md), PIO launched the faulty bit in **100 ns**. My design took **160 ns**. If I needed that bit on the wire as soon as possible, I’d pick PIO for that job.
@@ -242,12 +293,17 @@ I also tried [running PIO at 125 MHz](bench/v51/idle.csv) while my chip stayed a
 
 That’s a result for one clock alignment. I’ve recorded the [timing assumptions, including a 5 ns scheduling difference](bench/v51/README.md#how-i-kept-the-comparison-fair), so you can judge the comparison for yourself.
 
+I pushed both designs until each struggled. In the picture below, gold marks the faster serial clocks where I’d choose PIO. Blue marks shorter gaps where I’d choose my chip. At 2.5 MHz I had only 10 ns between first drive and the first sample in the continuous run. I wouldn’t promise that margin on a board.
+
+![Across 207 speed and gap combinations, V5.2 alone passed every case in 51 cells and the faster PIO pair alone did so in 24.](bench/v52/results/boundary.svg)
+
 ## 6. Beyond One Protocol — How Flexible Is the Chip?
 
 To test flexibility, I froze the circuit and gave myself a new job. Could I make it work with only the instructions I already had?
 
 | What I loaded | What I could do |
 |---|---|
+| [PS/2 keyboard](bench/v52/ps2.asm) | Read a byte, check odd parity and reject bad framing on the chip. |
 | [SPI and UART](docs/paired.md) | Run a clocked transfer alongside a serial transmitter. |
 | [I²C](docs/i2c.md) | Ask for a register, change direction to read it and handle a refused request. |
 | [SENT](docs/sent.md) | Capture the intervals between pulses and let the host decode a sensor reading. |
@@ -255,9 +311,13 @@ To test flexibility, I froze the circuit and gave myself a new job. Could I make
 | [NEC infrared](examples/v4/nec.asm) | Decode a remote-control message and recognise a repeat. |
 | [1-Wire](examples/v4/rom-0.asm) | Recognise a request and return a 64-bit identity with [engine B](examples/v4/rom-1.asm). |
 
-The 1-Wire example taught me the most. My sensor heard the end of its own pulse and mistook it for the start of the controller’s question. I used the last available instruction on engine A to wait until the wire was free. That fixed the test and told me exactly how little room I had left.
+For V5.2 I picked a protocol I hadn’t tried before. How could I check a keyboard’s parity bit with no instruction for computing parity? I wrote two loops. One means “I’ve counted an even number of ones” and the other means “odd”. Each one makes me switch loops. Each zero leaves me where I am. At the end, the loop I’m in gives me the answer.
 
-I first tried the last three programs on the frozen V3 circuit. All 20 cases also passed on the [routed V5 model](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901/job/156323664881). These are [specific transactions](bench/v4/README.md#what-i-could-program-without-changing-the-layout). I’d need more tests to claim full support for any protocol.
+I tried every byte with a valid frame, a bad start, a bad parity bit and a bad stop. All [1,024 decisions](bench/v52/README.md#what-i-taught-the-frozen-chip-about-ps2) matched. I also taught [engine B](bench/v52/keyboard.asm) to send one keyboard scan code to A. I changed the programs and clock setting. I left the circuit alone.
+
+The 1-Wire example taught me about the cost of that flexibility. My sensor heard the end of its own pulse and mistook it for the start of the controller’s question. I used the last available instruction on engine A to wait until the wire was free. That fixed the test and told me exactly how little room I had left.
+
+I first tried DHT22, NEC and 1-Wire on the frozen V3 circuit. All 20 cases also passed on the [routed V5 model](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901/job/156323664881). These are [specific transactions](bench/v4/README.md#what-i-could-program-without-changing-the-layout). I’d need more tests to claim full support for any protocol.
 
 <details>
 <summary>See how changing one pulse changes a SENT reading</summary>
@@ -303,9 +363,9 @@ Neither shorter wires nor a larger program could tell me about an interruption t
 
 ### Timing, Area and Fabrication Readiness
 
-I built the layout for an **8×4 Tiny Tapeout allocation on IHP CMOS5L**. The [V5 build](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50650929156) passed [all ten prechecks](docs/verification/d317613/precheck.md). V5.1 changes the loaded programs, so those same physical results apply.
+I built the layout for an **8×4 Tiny Tapeout allocation on IHP CMOS5L**. The [V5 build](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50650929156) passed [all ten prechecks](docs/verification/d317613/precheck.md). V5.1 and V5.2 change the loaded programs, so those same physical results apply.
 
-| What I measured | V4 | V5 and V5.1 |
+| What I measured | V4 | V5 through V5.2 |
 |---|---:|---:|
 | Storage registers | 3,311 | 3,317 |
 | Core area used | 35.76% | 35.91% |
@@ -333,6 +393,8 @@ In V2 I’d found some signals were driving too many connections. I added buffer
 
 ## 8. Try It Yourself — An Interactive Demonstration
 
+**[Download the V5.2 interactive replay](bench/v52/results/viewer.html)** using GitHub’s **Download raw file** button. Open the saved file in a browser. Start at request 100, step through 101 and 102, then select **No clock** and **After 100 µs**. Click the red FD tag to see what the chip kept. Try the speed map at the bottom to find a setting where PIO wins.
+
 **[Open the V5.1 viewer](bench/v51/viewer.html)** on GitHub, choose **Download raw file** and open the saved HTML file in a browser. It runs offline. You don’t need a board.
 
 1. Start with **case 1365**. The gap is 5 ns and the expected reply is zero.
@@ -343,6 +405,7 @@ I included 160 recorded cases. In the [original V4 explorer](bench/v4/results/vi
 
 ## 9. What I Still Haven’t Solved
 
+- **Memory.** My live sensor fills its 32 instructions. The log preserves one window around the first event. I’d need to rearm recording for a later fault.
 - **The shortest safe pulse.** I simulated pulses as short as 1 ns. The [functional model leaves out physical delays](docs/verification/d317613/README.md#why-i-still-need-a-board). I don’t know the shortest pulse a real chip can reliably catch.
 - **A controller that freezes mid-request.** I can wait through a long idle gap. If the controller keeps the sensor selected and stops its clock, a 4,096-clock deadline can still stop engine A.
 - **Long waits for a fault.** Engine B stops waiting after about 20.97 ms without a notification. I’d arm it close to the test. My live tests check the trigger duration. I’d measure its exact alignment on a board.
@@ -361,6 +424,7 @@ My second test would involve another person. I’d give an engineer the assemble
 - [Frozen V3](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v3-frozen-6604b2b) · [V3 layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/v3-resilience-80a4909) · [Frozen V4](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v4-frozen-3d2522c) · [Frozen V5](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v5-frozen-c11cc5b)
 - [V5 study](bench/v5/README.md) · [Scores by gap](bench/v5/results/summary.csv) · [V5 reproduction steps](bench/v5/README.md#reproduce-the-study) · [Checks](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50651934297) · [Repeat on main](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50729195551)
 - [480 interrupted transfers](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901/job/156323664828) · [120 streams](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901/job/156323664580) · [V5 routed replay](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661609495) · [Trace comparison](docs/verification/d317613/comparison.csv)
+- [V5.2 experiments and reproduction steps](bench/v52/README.md) · [Local verification record](bench/v52/evidence.md) · [Frozen V5.1](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v5.1-frozen-4a03012)
 - [Layout evidence](docs/verification/d317613/README.md) · [Verification guide](test/README.md) · [V5.1 comparison and reproduction steps](bench/v51/README.md)
 
 </details>
@@ -372,5 +436,7 @@ I started with two readings of 341. I knew I could make a sensor give the wrong 
 PIO could send the faulty bit faster in one test. What I kept coming back to was the moment after the fault. Would the sensor be ready if the controller tried again immediately?
 
 **I can choose the exact request that fails, mark the fault on a pin and watch the next exchange without a computer stepping in.** The same six registers that caught the missed interruption in V5 still protect the reply wire when I change the program. In V5.1 I taught the sensor to choose its answer on the fly and kept all 144,180 recovery cases passing on the same layout.
+
+In V5.2 I could still recover the history of request 100 after another 9,900 attempts. I’d use a fabricated chip to run that experiment against a real controller, where wire delays, noise and clock alignment can all matter.
 
 I’d like the next person who finds a fault like mine to be able to send more than a screenshot. I want them to send the program that makes it happen again.

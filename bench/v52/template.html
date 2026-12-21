@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>After the fault | V5.2</title>
+<style>
+:root{color-scheme:dark;--paper:#0b1421;--card:#122237;--ink:#f2f7fc;--soft:#b7c9da;--mint:#64e2bc;--blue:#8dbfff;--gold:#ffc775;--red:#ff988c}
+*{box-sizing:border-box}body{margin:0 auto;padding:36px 18px 80px;max-width:1080px;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui}
+h1,h2,p{margin:8px 0 16px}h1{font-size:clamp(34px,5.8vw,62px);line-height:1.06;letter-spacing:-.045em}h2{letter-spacing:-.025em;font-size:26px}
+small,p,footer{color:var(--soft)}p{max-width:81ch}strong,.ok{color:var(--mint)}.bad{color:var(--red)}
+section{background:var(--card);margin:24px 0;border-radius:15px;padding:clamp(14px,3vw,28px)}
+button,select,input{font:inherit;background:#0c192a;color:var(--ink);border:1px solid #4b6682;padding:7px 11px;border-radius:7px;margin:3px 1px}
+button,select{cursor:pointer}button:hover,button:focus-visible{border-color:var(--mint)}input[type=range]{width:98%;accent-color:var(--mint)}
+.kpis{display:flex;gap:28px;flex-wrap:wrap}.kpis b{display:block;font-size:30px}.scroll{overflow:auto}
+table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:left;font-variant-numeric:tabular-nums}td,th{padding:9px;border-bottom:1px solid #30455c}th{color:var(--soft);font-size:14px}
+#map{min-width:670px;display:grid;grid-template-columns:76px repeat(9,1fr);gap:3px;text-align:center;align-items:center;font-size:13px}
+#map button{padding:4px 0;font-weight:700;color:#0a1929;border:0;border-radius:3px;margin:0}#map button[aria-pressed=true]{outline:2px solid white;outline-offset:1px}
+#map button:hover{filter:brightness(1.18)}.both{background:var(--mint)}.asic{background:var(--blue)}.pio{background:var(--gold)}.neither{background:var(--red)}
+.key{display:inline-flex;align-items:center;gap:7px;margin-right:16px;font-size:14px}.key i{display:inline-block;width:12px;height:12px;border-radius:3px}
+#slots{display:flex;gap:4px;min-width:680px}#slots button{flex:1;padding:8px 2px;margin:4px 0;font:15px monospace}#slots button[aria-pressed=true]{border-color:white}
+#slots .cut{background:#873f37}#slots .fault{background:#624318}.tag{color:var(--mint);text-transform:uppercase;font-size:13px;letter-spacing:.13em}
+</style>
+<header><div class="tag">V5.2 &nbsp; / &nbsp; recorded pin simulations</div>
+<h1>What happens after a fault?</h1>
+<p>I loaded the chip once and let the controller make 10,000 attempts. It abandoned 2,784 of them. I wanted to see whether the sensor would be ready when the controller came back.</p>
+<div class="kpis"><div><b>7,216</b><small>complete exchanges</small></div><div><b>2,007</b><small>full reads directly after a cut or abort</small></div><div><b>0</b><small>host restarts</small></div></div></header>
+<section><div class="tag">01 / One continuous run</div><h2>Follow the next question</h2>
+<button data-id="100">Interrupt #100</button><button data-id="101">Flip one bit</button><button data-id="102">Recover</button><button data-id="103">No clock</button><button data-id="104">After 100 µs</button><button data-id="119">Lost at receiver</button>
+<input id="slider" aria-label="Attempt" type="range" min="1" max="10000" value="100">
+<button id="prev" aria-label="Previous attempt">←</button>
+<label>Attempt <input id="id" type="number" min="1" max="10000" value="100"></label>
+<button id="next" aria-label="Next attempt">→</button><button id="hidden">Next hidden PIO failure</button>
+<p id="explain" aria-live="polite"></p>
+<div class="scroll"><table><thead><tr><th>Responder</th><th>Quiet during question</th><th>Bits sampled</th><th>Data check</th><th>First drive¹</th></tr></thead><tbody id="pins"></tbody></table></div>
+<small>¹ From the end of the command. “Missing” means the pin was released at a sample. I check the partial reply when interrupted. With no data bits I only check silence. At receiver loss I hide the word in the receiving software after the pin test.</small>
+</section>
+<section><div class="tag">02 / On-chip memory</div><h2>Which events survived 10,000 attempts?</h2>
+<p>The original log filled after eight normal reads. I now keep the last nine events before the first interruption, the interruption itself and six more events. Click a tag to inspect it.</p>
+<div class="scroll"><div id="slots"></div></div><p id="detail" aria-live="polite"></p>
+<small>These are the 16 records I actually read back from engine A, reordered using its write pointer. Its 16-bit clock wraps every 1.31072 ms. The 10,000-attempt list above comes from the external test controller.</small>
+</section>
+<section><div class="tag">03 / Recovery versus speed</div><h2>Who finished the next read cleanly?</h2>
+<label>Workload <select id="mode"><option>Mixed commands</option><option>Fixed normal reply</option></select></label>
+<div class="scroll"><table><thead><tr><th>Responder</th><th>All attempts</th><th>Next full reads</th><th>Median first drive²</th><th>Slowest²</th></tr></thead><tbody id="stats"></tbody></table></div>
+<p>² Only clean full reads immediately after an incomplete request. PIO often starts sooner. I also check whether it drives before the controller finishes asking.</p>
+<small>I gave the PIO programs the correct word on every pull, with no FIFO stalls. They do not decode commands or generate the fault trigger. The fixed run uses the same wire timings with a constant answer.</small>
+</section>
+<section><div class="tag">04 / 6,210 separate tests</div><h2>Where would I choose PIO?</h2>
+<p>Each cell compares 30 trials at one serial clock speed and one gap between requests. Faster clocks are at the top. I varied the cut and clock alignment. Click any cell for the counts.</p>
+<label>V5.2 at 50 MHz versus <select id="target"></select></label>
+<p id="legend"></p><p id="point" aria-live="polite"></p>
+<div class="scroll"><div id="map"></div></div>
+<small>Rows show SPI MHz. Columns show deselection time in ns. Cells show V5.2 / PIO clean counts. Colour requires all 30 to pass for that responder. This is a sampled digital timing map, not a guaranteed speed rating.</small>
+</section>
+<footer>I used the same pin rules throughout. The PS/2 experiment is separate. This offline viewer replays saved results and never contacts a server.</footer>
+<script>
+const data=/*records*/;
+const $=id=>document.getElementById(id), names=['V5.2','PIO 50','Pair 50','PIO 125','Pair 125'];
+const hex=(v,n=2)=>'0x'+v.toString(16).toUpperCase().padStart(n,'0');
+const mark=x=>'<span class="'+(x?'ok':'bad')+'">'+(x?'Pass':'Fail')+'</span>';
+const row=items=>'<tr>'+items.map(x=>'<td>'+x+'</td>').join('')+'</tr>';
+let current=100;
+function show(x){
+ current=Math.min(10000,Math.max(1,Math.round(+x||1)));
+ $('slider').value=$('id').value=current;
+ const [kind,cmd,n,h,g,trigger,...signals]=data.runs[current-1];
+ const count=Math.max(n-8,0);
+ const state={normal:'Normal read',idle:'Read after a long pause',drop:'I hid the answer at the receiver',fault:'I requested a bad check bit',error:'Unknown command',partial:'Incomplete command',abort:'Selected with no clock',cut:'Interrupted reply'}[kind];
+ $('explain').textContent=state+' · '+g+' ns since release · '+(n? (500/h).toFixed(2)+' MHz SPI · ':'selected for '+h+' ns · ')+(n>=8?'command '+hex(cmd):n+' command bits')+' · '+count+' reply bits · '+trigger*20+' ns trigger';
+ $('pins').innerHTML=signals.map(([q,d,v,m,t],i)=>row([names[i],mark(q),!count?'—':m?m+' missing':count===16?hex(v,4):v.toString(2).padStart(count,'0'),count?mark(d):'—',t<0?'—':(t-16*h)+' ns'])).join('');
+}
+$('slider').oninput=e=>show(e.target.value);$('id').onchange=e=>show(e.target.value);
+$('prev').onclick=()=>show(current-1);$('next').onclick=()=>show(current+1);
+document.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>show(b.dataset.id));
+$('hidden').onclick=()=>{for(let i=0;i<10000;i++){const j=(current+i)%10000,r=data.runs[j];if(r[2]===24&&!r[10][0]&&r[10][1]){show(j+1);return}}};
+function inspect(i){
+ const [slot,t,tag,payload]=data.events[i];
+ $('detail').textContent=({161:'Selected frame',17:'Completed reply',253:'Interrupted transfer',241:'Fault requested'})[tag]+' · slot '+slot+' · tick '+t+' · '+(tag===253?'program counter '+(payload>>8)+', loop count '+(payload&255):'receive register '+hex(payload,4));
+ [...$('slots').children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+}
+data.events.forEach((r,i)=>{let b=document.createElement('button');b.textContent=hex(r[2]).slice(2);b.className=r[2]===253?'cut':r[2]===241?'fault':'';b.onclick=()=>inspect(i);$('slots').append(b)});
+$('mode').onchange=()=>{let k=$('mode').selectedIndex*5;$('stats').innerHTML=data.stats.slice(k,k+5).map((r,i)=>row([names[i],r[3]+' / '+r[2],r[8]+' / '+r[7],r[10]+' ns',r[12]+' ns'])).join('')};
+const labels={both:'Both pass',asic:'V5.2 only',pio:'PIO only',neither:'Neither passes all'};
+$('legend').innerHTML=Object.entries(labels).map(([c,t])=>'<span class="key"><i class="'+c+'"></i>'+t+'</span>').join('');
+names.slice(1).forEach((x,i)=>$('target').add(new Option(x+' MHz',i+1)));
+let focus=21;
+function point(i){
+ focus=i;let r=data.map[i],k=+$('target').value;
+ $('point').textContent=(500/r[0]).toFixed(3)+' MHz, '+r[1]+' ns gap · V5.2 passed '+r[2]+'/30 · '+names[k]+' passed '+r[k+2]+'/30';
+ document.querySelectorAll('#map button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+}
+function render(){
+ let k=+$('target').value;
+ $('map').innerHTML='<b>MHz / ns</b>'+data.map.slice(0,9).map(r=>'<b>'+r[1]+'</b>').join('');
+ data.map.forEach((r,i)=>{if(i%9===0){let h=document.createElement('b');h.textContent=(500/r[0]).toFixed(2);$('map').append(h)}
+ let b=document.createElement('button'),a=r[2],p=r[k+2];b.textContent=a+' / '+p;b.className=a===30?(p===30?'both':'asic'):(p===30?'pio':'neither');b.onclick=()=>point(i);b.title=r[0]+' ns half-period, '+r[1]+' ns gap';$('map').append(b)});
+ point(focus)
+}
+$('target').value='4';$('target').onchange=render;show(100);inspect(9);$('mode').onchange();render();
+</script></html>

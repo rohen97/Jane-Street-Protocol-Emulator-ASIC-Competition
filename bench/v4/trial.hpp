@@ -16,42 +16,7 @@ Code read_code() {
     return code;
 }
 
-// Small interpreter for the *assembled* poll.pio and helper.pio only.
-// No divider, delays, sideset, autopull, or IRQ. Reject unknown encodings.
-struct Machine {
-    const Code& code;
-    int pc=0, pulls=0, out=0;
-    unsigned x=0,y=0,osr=0,isr=0;
-    int step(unsigned pins, unsigned fifo) {
-        int op=code.at(pc), next=(pc+1)%code.size(), direction=-1;
-        if ((op >> 8)==0) {
-            bool take=false;
-            switch ((op>>5)&7) {
-                case 2: take=x--!=0; break;
-                case 3: take=y==0; break;
-                case 4: take=y--!=0; break;
-                case 6: take=pins&1; break;
-                default: throw runtime_error("unsupported JMP");
-            }
-            if(take) next=op&31;
-        } else switch(op) {
-            case 0x2000: case 0x2080: case 0x2001: case 0x2081:
-                if (((pins>>(op&1))&1)!=unsigned((op>>7)&1)) next=pc;
-                break;
-            case 0xe027: case 0xe02f: x=op&31; break;
-            case 0xe080: case 0xe081: direction=op&1; break;
-            case 0x80a0: if(pulls==2) next=pc; else {osr=fifo; ++pulls;} break;
-            case 0x6001: out=osr&1; osr>>=1; break;
-            case 0x6042: y=osr&3; osr>>=2; break;
-            case 0xa0c7: isr=osr; break;
-            case 0xa0e0: osr=pins; break;
-            case 0xa0e6: osr=isr; break;
-            default: throw runtime_error("unsupported PIO instruction");
-        }
-        pc=next;
-        return direction;
-    }
-};
+#include "pio.hpp"
 
 struct Score {
     bool prefix=true, quiet=true, word=true;
@@ -77,8 +42,16 @@ struct Fixture {
 ofstream table("cases.csv"), trace("pins.csv");
 Vpair dut;
 Code poll_code, helper_code;
+#ifdef CHECK_ROUTED
+#include "../v52/packed.hpp"
+static void audit(bool edge) {
+    routed::capture(edge,dut.rst_n,dut.ui3,dut.pads,dut.oe3,dut.d3);
+}
+#else
+static void audit(bool) {}
+#endif
 void tick() {
-    dut.clk=1; dut.eval(); dut.clk=0; dut.eval();
+    dut.clk=1; dut.eval(); dut.clk=0; dut.eval(); audit(true);
 }
 int driven(int enabled,int data) {return enabled ? data : 2;}
 int trial(int id, const Fixture& f, int cut, int stop, int half, int offset,
@@ -132,7 +105,7 @@ int trial(int id, const Fixture& f, int cut, int stop, int half, int offset,
         if (e.t % period == period/2) throw runtime_error("ambiguous clock edge");
         if(e.sample>=0) observe(e.t,e.sample);
         pins=e.pins; command=e.command;
-        dut.pads=pins | ((pins&1)<<5); dut.eval();
+        dut.pads=pins | ((pins&1)<<5); dut.eval(); audit(false);
         observe(e.t,-1);
         int until=i+1<events.size()?events[i+1].t:end;
         while(clock<until) {
@@ -152,5 +125,8 @@ int trial(int id, const Fixture& f, int cut, int stop, int half, int offset,
     int mask=0;
     for(int i=0;i<5;++i)
         if(score[i].prefix && score[i].quiet && score[i].word) mask|=1<<i;
+#ifdef CHECK_ROUTED
+    routed::finish();
+#endif
     return mask;
 }

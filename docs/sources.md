@@ -1,5 +1,9 @@
 # Sources and evidence
 
+## What I used for V5.2
+
+I used [Adam Chapweske’s PS/2 protocol description](https://www.burtonsys.com/ps2_chapweske.htm) for bit order, odd parity, falling-edge sampling and the device clock range. I wrote my own [receiver](../bench/v52/ps2.asm) and [keyboard program](../bench/v52/keyboard.asm). The [10,000-attempt comparison](../bench/v52/README.md#how-i-compared-pio) reuses the earlier RP2040 programs and cell library references below. I used Codex to help generate the schedule, write and review the tests, build an offline replay and translate the routed logic into a [parallel functional check](../bench/v52/evidence.md#how-i-check-routed-logic-in-batches).
+
 ## What I learned from the research
 
 I took two questions from the papers and engineering reports. Can a proposed change pass a test it cannot redefine? Can I trace a visual claim back to the physical design file?
