@@ -54,6 +54,8 @@ I checked three things. Did I get the right bits before the interruption? Did th
 | RP2040 PIO with a helper | 14,848 | 3,136 |
 | RP2040 PIO polling | 11,264 | 3,136 |
 
+I repeated all **144,180 cases** on the [routed design](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50733162590). Both results tables and both sets of saved pin traces matched my RTL simulation byte for byte. All [13 standard](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50733169730) and [five extended](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50733176168) routed checks passed too.
+
 I kept the same read command and four test words in both sweeps. I also replayed 180 original controls. **V5.1 matched V5 while doing more work.** These counts describe the cases I chose. They don’t predict failure rates in the field.
 
 I tested the new behaviour separately in [277 sessions](test/v51.py), including every command byte, interrupted commands, changes of speed and repeated 1 ms pauses. In one test I cut a normal reply short, waited 5 ns, requested the faulty word and then asked for an unknown register. I got the fault, four trigger clocks and the error reply without a host restart.
