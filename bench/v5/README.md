@@ -81,6 +81,12 @@ I crossed every setting. The extended grid changes speed in four of five pairs a
 
 I matched the [physical source](../../docs/verification/d317613/commit_id.json) to the RTL, flow settings and pin assignment. I checked the downloaded ZIP against the digest on GitHub and [saved the verification steps](../../docs/verification/d317613/README.md). The [routed pin tests](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901) use Icarus with the IHP Verilog and UDP cell models. The independent SPI and repeat tests passed, as did the three other protocol programs and 512 additional random trials on the routed circuit. [All ten prechecks](../../docs/verification/d317613/precheck.md) passed. [See the individual test runs](../../docs/physical-results.md#v5-short-pulse-capture).
 
+### Did the layout change the answer?
+
+I ran the [complete comparison on the routed V5 circuit](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661609495/job/156325454210). Both sides used the same frozen V4 reference and the same three PIO configurations. I replaced only the V5 RTL in the compiled experiment with the physical netlist and [cell functions from the matching IHP library](models.py). All 180 controls, 48,000 original cases and 96,000 extended cases passed on V5. [All five output files matched](../../docs/verification/d317613/comparison.csv), including the selected pin traces. I used a two-state, zero-delay model for this large run.
+
+For the [separate Icarus tests](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901), I used the original IHP Verilog models with their user-defined primitives. These independent tests include a controller that knows the expected reply bits without reading the large experiment's output.
+
 ## What the simulation leaves open
 
 The circuit remembers that at least one release occurred. Several pulses can merge before the program sees them. A glitch can also cancel a frame. A valid new command still needs time for the program to get ready. AUTO doesn't make arbitrary input pulses reliable.
@@ -103,6 +109,14 @@ for seed in 20270118 314159 271828 8675309
 do
   python3 -B test/v2_stress.py --cases 512 --seed "$seed"
 done
+```
+
+To repeat the full routed comparison, extract the V5 `tt_submission.zip` into `layout` and use the [pinned typical library](https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib) as `typ.lib`. This replay takes considerably longer than the RTL run. Use a fresh output directory.
+
+```sh
+out=$(mktemp -d)
+sh bench/v5/run.sh "$out" layout/tt_submission/tt_um_rohen_engine.v typ.lib
+python3 -B bench/v5/archive.py "$out"
 ```
 
 The [workflow](../../.github/workflows/test.yaml) also runs both new controllers on V4 and requires the expected early-drive failures. To redraw the figures with Matplotlib installed, run `python3 -B bench/v5/figures.py`.

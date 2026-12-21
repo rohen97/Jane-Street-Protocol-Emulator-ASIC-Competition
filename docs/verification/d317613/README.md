@@ -26,6 +26,14 @@ I added six storage bits across the two lanes. Standard-cell area grew by 1,900 
 
 The [timing checker](../../../test/check_timing.py) rejects missing or negative margins and any of the five violation counts above zero. The final route also reports zero routing design-rule errors, zero Magic design-rule errors and zero layout-versus-schematic errors. I downloaded the separate [Tiny Tapeout report](precheck.md) and verified all ten checks passed, including the KLayout CMOS5L design-rule check.
 
+## Did the layout change the results?
+
+I ran the same [comparison](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661609495/job/156325454210) with the routed V5 netlist in place of V5 RTL. I kept the V4 reference and PIO code unchanged. The netlist's SHA-256 was `51df48dd1318008d0a934b9832bc5a5677049a8ec8c42da7ffa62d1263f6c1e6`, the same as in the original layout ZIP.
+
+I used Yosys to read the [typical IHP library](https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib) and Verilator to simulate the functional netlist. The [model builder](../../../bench/v5/models.py) extracted 39 functional cell types and represented the four unconnected filler and decoupling types as empty modules. I used the existing physical netlist directly. This two-state model has no propagation delays.
+
+V5 passed all **48,000 original cases**, **96,000 extended cases** and **180 earlier controls**. I extracted the result files from the [RTL run](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50651281819) and the routed run and compared them with the repository archive. The complete scores, sampled pin traces and summary matched byte for byte. [File comparisons](comparison.csv) · [Confirmed runs and source revisions](runs.csv) · [Reproduction steps](../../../bench/v5/README.md#reproduce-the-study)
+
 ## What the gate simulations tested
 
 | Check | Verified outcome |
@@ -38,7 +46,7 @@ The [timing checker](../../../test/check_timing.py) rejects missing or negative 
 | [Random lane interactions](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901/job/156323664919) | 512 trials at seed 271828, including 118 replies and 78 peer triggers on the final sample |
 | [Buffered SENT](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901/job/156323664843) | 1,088 complete frames and 9,792 correct timestamps without in-frame host commands |
 
-I used the IHP functional models in Icarus for these tests. Each [additional gate job](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901) verified the layout's source, settings and pin assignment before using the downloaded netlist. The 480 cases are a selected subset. I report them separately from the 144,000 simulations and the 180 earlier controls.
+I used the IHP functional models in Icarus for these tests. Each [additional gate job](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901) verified the layout's source, settings and pin assignment before using the downloaded netlist. The 480 cases come from an independent controller. I keep this additional check separate from the full comparison above.
 
 ## Why I still need a board
 

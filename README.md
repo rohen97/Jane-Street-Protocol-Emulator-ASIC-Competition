@@ -2,7 +2,7 @@
 
 **A programmable protocol emulator for the Jane Street ASIC competition**
 
-[V5 study](bench/v5/README.md) · [Results](bench/v5/results/summary.csv) · [V4 pin replay](bench/v4/results/viewer.html) · [RTL](src/project.v) · [Instruction set](docs/isa-v2.md) · [Assembler](tools/assemble_v2.py) · [Physical checks](docs/physical-results.md) · [Sources](docs/sources.md)
+[V5 study](bench/v5/README.md) · [Routed replay](docs/verification/d317613/README.md#did-the-layout-change-the-results) · [Results](bench/v5/results/summary.csv) · [V4 pin replay](bench/v4/results/viewer.html) · [RTL](src/project.v) · [Instruction set](docs/isa-v2.md) · [Assembler](tools/assemble_v2.py) · [Physical checks](docs/physical-results.md) · [Sources](docs/sources.md)
 
 I asked a simulated sensor for an angle. It ignored me three times, then replied **341**. I ran the test again. Same delays, same angle. I accepted the first reading and rejected the second.
 
@@ -14,7 +14,7 @@ That got me thinking about a mistake I try to avoid in quantitative finance. If 
 
 **I built a chip that lets me program a failure, repeat it and watch what happens next.** The biggest surprise came when I turned the test on my own design. I found 2,700 cases where it returned the right word after driving the wire too early.
 
-I used those failures to design V5. The [8×4 layout passed the full Tiny Tapeout flow](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50650929156). I kept the sensor program exactly the same and changed how the chip remembers an interruption. **All 48,000 original cases and 96,000 harder cases now pass in digital simulation.** [See the change and the comparison](#v5--what-if-the-chip-could-remember-the-interruption).
+I used those failures to design V5. The [8×4 layout passed the full Tiny Tapeout flow](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50650929156). I kept the sensor program exactly the same and changed how the chip remembers an interruption. **V5 passed all 48,000 original and 96,000 extended cases, both in the design simulation and on the simulated gates from the final layout.** [See the change and the comparison](#v5--what-if-the-chip-could-remember-the-interruption).
 
 ## Try it in a minute
 
@@ -169,6 +169,8 @@ The most useful part of this project is that I can hand someone the original pro
 ### How much silicon did that cost?
 
 Six more storage bits across the two engines. The [routed V5 design](docs/physical-results.md#v5-short-pulse-capture) uses **35.91%** of the 8×4 core, up from 35.76%. It meets the same 50 MHz target across all three timing corners and passed [all ten Tiny Tapeout prechecks](docs/verification/d317613/precheck.md). The smallest setup and hold margins were +3.455 ns and +0.107 ns.
+
+I took the circuit from the final layout and ran the [entire comparison again](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661609495). I got the same result for every case, including the 180 earlier controls. The [saved traces and scores](docs/verification/d317613/comparison.csv) matched byte for byte. These were functional simulations. They don't include physical delays.
 
 I also built a separate controller that only sees the chip's pins. It caught the old design driving too early on its first trial. The routed V5 circuit passed [all 480 transfers](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901/job/156323664828) and [120 streams of repeated interruptions](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901/job/156323664580).
 

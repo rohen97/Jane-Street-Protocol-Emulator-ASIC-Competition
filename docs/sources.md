@@ -9,6 +9,8 @@
 | [V5 hardware change](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/commit/d3176133ea423bf03b1fdfdefc96d42a20b71e51) and [independent checks](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50651934297) | The circuit change, formal counterexamples and scores in the [write-up](../bench/v5/README.md) are my project results. The diagrams come from [recorded traces and scores](../bench/v5/figures.py). |
 | [IHP CMOS5L library files](https://github.com/IHP-GmbH/IHP-Open-PDK/tree/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib) and [Tiny Tapeout workflow](../.github/workflows/gds.yaml) | I [matched the routed permission registers](../bench/v5/cells.py) to their timing tables and checked [all 48 recovery and removal paths](verification/d317613/async-paths.csv) under the flow’s fixed input assumption. |
 
+For the [full gate comparison](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661609495), I used the same process revision to [generate functional cell models](../bench/v5/models.py). The [measured data](verification/d317613/comparison.csv) compares uncompressed outputs from my two simulations. [Run and commit links](verification/d317613/runs.csv)
+
 ## What I used for V4
 
 | Reference | How I used it |

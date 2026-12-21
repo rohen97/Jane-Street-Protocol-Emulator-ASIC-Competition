@@ -6,6 +6,8 @@
 
 [V5 physical checks](../docs/verification/d317613/README.md) include two kinds of SENT replay, the independent V5 controllers and all ten prechecks. The [full V5 regression](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50663200344) reran the unchanged hardware with the updated test scripts.
 
+To repeat the [complete routed comparison](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661609495), select the **sweep_only** input of the [pin test workflow](../.github/workflows/v2-gates.yaml) on the V5 branch with layout run `50650929156` while the artifact is available. The [local procedure](../bench/v5/README.md#reproduce-the-study) also works from a saved ZIP. Results are checked against the saved scores and traces.
+
 For V4 I start with [the full discovery study](../bench/v4/README.md#reproduce-the-study). The [first complete campaign](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50644322245) includes the gate replay and live adaptive simulation.
 
 Start at the repository root. The [latest physical results](../docs/physical-results.md) link the routed layout, all three extracted timing reports and the gate simulation log.
