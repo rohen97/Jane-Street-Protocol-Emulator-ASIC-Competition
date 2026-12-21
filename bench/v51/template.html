@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Did the sensor let go?</title>
+<style>
+body{margin:5% auto;width:min(94%,990px);background:#0c1929;color:#eaf4fa;font:17px/1.5 system-ui}
+h1{font-size:clamp(30px,5vw,54px);letter-spacing:-.04em;line-height:1.05;margin:.3em 0}
+small,footer{color:#adbed2} b{color:#62e6c3} label{display:inline-grid;gap:5px;margin:6px 18px 10px 0}
+select,button{font:inherit;padding:7px;border:1px solid #54718e;background:#142840;color:white;border-radius:6px}
+div{overflow:auto}svg{min-width:800px;width:100%;background:#12243a;border-radius:12px}text{fill:#eaf4fa;font:16px system-ui}
+</style>
+<small>V5.1 &nbsp; / &nbsp; SPI PIN REPLAY &nbsp; / &nbsp; 50 MHz</small>
+<h1>Did the sensor let go?</h1>
+<p>I interrupted a reply after eight bits and asked again. The sensor should stay silent during the next command. Try changing the gap from 5 to 520 ns. Can a sensor give the right answer while still driving the wire too early?</p>
+<section></section>
+<div><svg viewBox="0 0 940 388" role="img" aria-label="Captured output during the start of the next command and three checks for each responder"></svg></div>
+<p id="caption" aria-live="polite"></p>
+<footer>Each line shows the first 800 ns around deselection. The shaded region starts at the next selection. A dashed line means released. A solid line means driving high or low. The three checks cover the full exchange, including events outside the window. I used a 280 ns half-period and 160 recorded simulations. Each run uses a preset response to 0x25. PIO uses one or two state machines. These are functional models.</footer>
+<script>
+const runs=/*records*/, labels=['Gap (ns)','Stopped clock','Offset (ns)','Reply'], names=['V4','V5','V5.1','PIO','PIO pair'];
+const controls=labels.map((label,i)=>{
+ const l=document.createElement('label'),s=document.createElement('select');
+ l.textContent=label;l.append(s);document.querySelector('section').append(l);
+ for(const v of [...new Set(Object.values(runs).map(r=>r[i]))]){
+ s.add(new Option([v,v?'High':'Low',v*1.25,'0x'+v.toString(16).padStart(4,'0')][i],v,false,v===runs[1365][i]))}
+ s.onchange=draw;return s});
+function draw(){
+ const [id,r]=Object.entries(runs).find(([,a])=>controls.every((s,i)=>a[i]===+s.value));
+ const x=t=>190+t*.6, start=x(r[0]);
+ let g='<rect x="'+start+'" y="56" width="'+(622-start)+'" height="292" fill="#224463"/>';
+ const text=(a,b,s)=>'<text x="'+a+'" y="'+b+'">'+s+'</text>';
+ g+=text(18,34,'Case '+id)+text(176,34,'CS rises')+text(643,34,'Prefix')+text(740,34,'Quiet')+text(830,34,'Word');
+ for(let t=0;t<=700;t+=100)g+='<path stroke="#56718a" d="M'+x(t)+' 55v293"/>'+text(x(t)-6,374,t);
+ g+=text(636,374,'ns from release');
+ let hidden=[];
+ r.slice(4).forEach(([points,...flags],i)=>{
+ const y=85+i*57;
+ g+=text(18,y+6,names[i]);
+ if(!flags[1]&&flags[2])hidden.push(names[i]);
+ points.forEach(([t,v],j)=>{
+ const a=x(t),b=x(points[j+1]?.[0]??720);
+ g+='<path stroke="'+(v===2?'#7ee5db':b>start?'#ff9376':'#ffd477')+'" stroke-width="4" stroke-dasharray="'+(v===2?'5 4':'none')+'" d="M'+a+' '+(y+[10,-10,0][v])+'H'+b+'"/>'});
+ flags.forEach((ok,j)=>g+='<text x="'+(650+94*j)+'" y="'+(y+6)+'" style="fill:'+(ok?'#62e6c3':'#ff9376')+'">'+(ok?'Pass':'Fail')+'</text>')
+ });
+ document.querySelector('svg').innerHTML=g;
+ document.querySelector('#caption').textContent=hidden.length?'A word-only test would miss early drive on '+hidden.join(', ')+'.':'No early drive was hidden by a correct word in this case.';
+}
+draw()
+</script></html>

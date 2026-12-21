@@ -1,5 +1,11 @@
 # A short guide to my competition entry
 
+## How I would review V5.1 in two minutes
+
+1. I would open the [offline viewer](../bench/v51/viewer.html) and switch between 5 and 520 ns. I want to see both the correct answer and a quiet line.
+2. I would compare [the program](../bench/v51/sensor.asm) with [the independent controller](../test/v51.py). The big sweeps exercise one command. The smaller tests check how I interpret every command.
+3. I would check [the RTL and routed evidence](../bench/v51/README.md) before drawing conclusions about the shortest pulse. The layout below is unchanged.
+
 ## How I would review V5 in two minutes
 
 1. [Look at case 1,365](../bench/v5/results/handover.png). Both sensors returned zero. One sent it while the controller was still talking.
