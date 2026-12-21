@@ -1,5 +1,17 @@
 # Sources and evidence
 
+## What I learned from the research
+
+I took two questions from the papers and engineering reports. Can a proposed change pass a test it cannot redefine? Can I trace a visual claim back to the physical design file?
+
+| Source | What I tried | Evidence and decision |
+|---|---|---|
+| [OpenAI, Advancing chip design with our models](https://openai.com/index/advancing-chip-design-with-our-models/) | I kept the comparison workload fixed and used separate checks for correctness and implementation cost. | [Alternate pin comparison](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/blob/v4-frozen-3d2522c/bench/v4/variants.py) and [mapped areas](../bench/v4/results/mapping.csv). I rejected an equivalent rewrite that increased area. |
+| [Google DeepMind, AlphaChip](https://deepmind.google/blog/how-alphachip-transformed-computer-chip-design/) and [Harvard Kempner Institute, VeoPlace](https://kempnerinstitute.harvard.edu/news/rethinking-chip-design-with-ai-that-can-see/) | I used placement and connectivity data to test simple register swaps. I did not run the research models. | [Three policies and 1,800 proposals](../bench/v4/results/placement.csv). The small estimated gain gave me no reason to change the placement. |
+| [IHP layer definitions](https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.tech/klayout/tech/sg13cmos5l.map) and [gdstk](https://github.com/heitzmann/gdstk) | I read the routed metal polygons, matched registers to placement coordinates and overlaid the slowest setup path. | [Three views of the V5 files](verification/d317613/README.md#how-i-made-the-layout-views) and [extraction code](../bench/v5/layout.py). |
+
+I used Codex to help write and challenge the design. For V5, equivalence to the old behaviour would have preserved the short-pulse bug. I kept the input grid and scoring rules intact, required the new tests to expose the V4 failure and then compared V5 against its own routed implementation. [Full comparison](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661609495) · [Repeat on main](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50729195551)
+
 ## What I used for V5
 
 | Source | What I used it for |

@@ -4,6 +4,46 @@
 
 I used the official `ttihp27a` workflow with [LibreLane and the IHP CMOS5L process](pdk.json). The [build manifest](commit_id.json) identifies the physical source. Later documentation and verification changes leave `src` and `info.yaml` unchanged. The frozen V4 fallback uses the [earlier V3 layout](../80a4909/commit_id.json).
 
+## How I made the layout views
+
+I traced each figure to the V5 build at [d317613](commit_id.json). The block measures 1,724.16 × 710.64 µm. I use the same orientation in all three views. The colours identify data from the design files. These figures are pre-fabrication views.
+
+### The wiring
+
+![Top-level metal geometry in the V5 GDS file](../../../bench/v5/results/metals.png)
+
+I read the layout file inside `tt_submission.zip` with gdstk. I mapped the four top-level metal layers to colours using [IHP’s layer map](https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.tech/klayout/tech/sg13cmos5l.map). I drew the polygons and paths on layers 8, 10, 30 and 50 with drawing datatype 0. That includes the supply grid and signal wiring. Geometry inside individual cells, separate via layers and labels are omitted. A quiet patch can still contain cells.
+
+### The six registers
+
+![Six extra registers identified by signal name in the V5 placement](../../../bench/v5/results/placement.png)
+
+The final placement file gives the origin of each cell. I matched its output pin to a signal name and counted **3,317 registers**. The program banks account for 1,664 bits, including the original byte engine. The event logs account for 1,280. Of the remaining 373 bits, I highlighted the six added in V5.
+
+In each inset, the circles are `release_pipe[0]` and `release_pipe[1]`. The diamond is `grant[3]`. The [placement table](../../../bench/v5/results/capture.csv) lists each instance and its coordinates in nanometres. Each dot identifies a location. Its size carries no area information.
+
+### The slowest setup path
+
+![V5 host readback from event index to output zero](../../../bench/v5/results/readback.png)
+
+I started with the first setup path in the slow-corner timing report. It starts at `ports[0].machine.index[2]` and ends at `uo_out[0]`. I found 41 data nets in that path and drew 388 routed line segments, including their branches. The report gives the timing margin. I couldn’t infer it just from the wire lengths.
+
+The earlier [V3 map used for the V4 study](../../../bench/v4/results/physical.png) ended at output 3. The new layout still has its tightest setup check in host readback. The output bit changed after routing.
+
+### Redraw the figures
+
+I saved the [numeric geometry](../../../bench/v5/results/layout.npz) and the [rendering code](../../../bench/v5/layout.py) so the views can be reproduced after the build attachments expire. From the repository root, with NumPy and Matplotlib available, run the following command.
+
+```sh
+python3 -B bench/v5/layout.py --out /tmp/v5-views
+```
+
+To rebuild the geometry from the original files, place `GDS_logs.zip` and `tt_submission.zip` together. Install gdstk 1.0.3 in the Python environment, then run the command below with the directory containing both ZIPs. The script checks the SHA-256 of the final GDS, DEF and slow-corner report before using them.
+
+```sh
+python3 -B bench/v5/layout.py --archives /path/to/build --out /tmp/v5-from-build
+```
+
 ## How much did the change cost?
 
 | Measurement | V4 fallback | V5 |
@@ -60,7 +100,7 @@ This is why I report the 1 ns result as a digital test. A guarantee would need a
 
 ## How I would check the archive
 
-Download `tt_submission` and, for the path audit, `GDS_logs` as the original ZIP files from the [build](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50650929156). These attachments have a retention period. The checked reports and digest are saved in this directory. The check compares the physical source to the current checkout, so use the V5 branch.
+Download `tt_submission` and, for the path audit, `GDS_logs` as the original ZIP files from the [build](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50650929156). These attachments have a retention period. The checked reports and digest are saved in this directory. The check compares the physical source to the current checkout. I promoted the verified V5 hardware to `main`. The `v5/pulse-capture` branch also retains it.
 
 ```sh
 python3 -B bench/v5/verify_layout.py tt_submission.zip

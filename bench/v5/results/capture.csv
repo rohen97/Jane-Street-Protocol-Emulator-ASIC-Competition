@@ -1,0 +1,7 @@
+engine,register,instance,origin_x_nm,origin_y_nm
+A,grant[3],_24064_,423840,657720
+A,release_pipe[0],_24059_,420480,653940
+A,release_pipe[1],_24060_,426720,650160
+B,grant[3],_24079_,151680,627480
+B,release_pipe[0],_24074_,108960,619920
+B,release_pipe[1],_24075_,121920,619920

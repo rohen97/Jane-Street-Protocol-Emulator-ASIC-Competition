@@ -2,7 +2,7 @@
 
 [Back to the story](../../README.md) · [Run the interactive replay](results/viewer.html) · [Results](results/summary.csv) · [Search policies](results/policies.csv) · [Layout](results/floorplan.png)
 
-**To reproduce V4 from the V5 branch**, use a separate checkout of [the frozen tag](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v4-frozen-3d2522c). The V4 script checks the hardware against the V3 layout. On V5 use [the matched comparison](../v5/README.md#reproduce-the-study).
+**To reproduce V4 from the current main branch**, use a separate checkout of [the frozen tag](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v4-frozen-3d2522c). The V4 script checks the hardware against the V3 layout. On V5 use [the matched comparison](../v5/README.md#reproduce-the-study).
 
 ## What I changed
 

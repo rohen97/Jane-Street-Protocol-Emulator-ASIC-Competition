@@ -7,6 +7,8 @@
 3. [Compare the four programs](../bench/v5/results/summary.csv) and [inspect the full routed replay](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661609495). I deliberately included conditions where PIO ties my chip.
 4. [Check the physical results](physical-results.md#v5-short-pulse-capture) and [ten passing prechecks](verification/d317613/precheck.md) from the [V5 build](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50650929156). [Frozen V4](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v4-frozen-3d2522c) remains available separately.
 
+For a closer look, I explain [how I used Codex and tested its suggestions](../README.md#how-i-used-ai). The [physical views](verification/d317613/README.md#how-i-made-the-layout-views) show the four metal layers, the six new registers and the slowest setup path. [The main branch repeats the original and extended comparisons](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50729195551).
+
 ## How I would review V4 in two minutes
 
 1. [Download the offline replay](../bench/v4/results/viewer.html). Compare **Hidden failure** and **Missed pulse**. One challenges PIO and the other challenges my own design.

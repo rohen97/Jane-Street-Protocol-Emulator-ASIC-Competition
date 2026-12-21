@@ -2,7 +2,7 @@
 
 **A programmable protocol emulator for the Jane Street ASIC competition**
 
-[V5 study](bench/v5/README.md) · [Routed replay](docs/verification/d317613/README.md#did-the-layout-change-the-results) · [Results](bench/v5/results/summary.csv) · [V4 pin replay](bench/v4/results/viewer.html) · [RTL](src/project.v) · [Instruction set](docs/isa-v2.md) · [Assembler](tools/assemble_v2.py) · [Physical checks](docs/physical-results.md) · [Sources](docs/sources.md)
+[V5 results](bench/v5/README.md) · [Inside the chip](#inside-the-v5-layout) · [How I used AI](#how-i-used-ai) · [RTL](src/project.v) · [Instruction set](docs/isa-v2.md) · [Assembler](tools/assemble_v2.py) · [Physical checks](docs/physical-results.md) · [Sources](docs/sources.md)
 
 I asked a simulated sensor for an angle. It ignored me three times, then replied **341**. I ran the test again. Same delays, same angle. I accepted the first reading and rejected the second.
 
@@ -14,7 +14,11 @@ That got me thinking about a mistake I try to avoid in quantitative finance. If 
 
 **I built a chip that lets me program a failure, repeat it and watch what happens next.** The biggest surprise came when I turned the test on my own design. I found 2,700 cases where it returned the right word after driving the wire too early.
 
-I used those failures to design V5. The [8×4 layout passed the full Tiny Tapeout flow](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50650929156). I kept the sensor program exactly the same and changed how the chip remembers an interruption. **V5 passed all 48,000 original and 96,000 extended cases, both in the design simulation and on the simulated gates from the final layout.** [See the change and the comparison](#v5--what-if-the-chip-could-remember-the-interruption).
+I fixed that in V5 by giving each engine three extra bits of memory. I kept the same sensor program and the same clock. **V5 passed all 48,000 original and 96,000 extended tests** in simulation. I then [repeated the tests on a model of the final layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661609495) and got the same results.
+
+![Four metal layers taken from the actual V5 layout file, with dense signal wiring on the left and the regular grid extending across the block](bench/v5/results/metals.png)
+
+*I coloured the top-level wiring in the [V5 layout file](docs/verification/d317613/README.md#how-i-made-the-layout-views) by metal layer. This is a design view before fabrication. The 8×4 circuit passed [all ten Tiny Tapeout prechecks](docs/verification/d317613/precheck.md).*
 
 ## Try it in a minute
 
@@ -24,7 +28,7 @@ Download [the offline viewer](bench/v4/results/viewer.html) using GitHub’s **D
 2. Choose **Missed pulse**. Now look at my own V3 trace. A short interruption slips between clock edges.
 3. Change the gap or phase in the table below the traces. Look for the first clean reply. At the bottom, switch to the 1-Wire test and watch the two engines take turns on one wire.
 
-The viewer contains recorded digital simulations. This viewer preserves the V4 experiment that exposed the bug. I left the [verified V3 hardware](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v3-frozen-6604b2b) unchanged. I wanted to see how much more I could teach the same chip after the layout was finished.
+The viewer replays the V4 experiment on the [original V3 hardware](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v3-frozen-6604b2b). I kept that failure visible so you can compare it with [the V5 fix](#v5--what-if-the-chip-could-remember-the-interruption).
 
 ## V1 — When did the sensor answer?
 
@@ -111,7 +115,7 @@ There’s a catch. This works when a longer gap stays safe once a shorter one pa
 
 ## What else can I teach the chip?
 
-I gave the frozen circuit three new jobs. This was my most important test of flexibility.
+To test whether I could teach the chip a new protocol after fabrication, I froze the V3 circuit and gave it three new jobs by changing only the programs. I later ran the same programs [on the V5 gates](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901/job/156323664881).
 
 | New program | What I asked it to do | Instructions A / B |
 |---|---|---:|
@@ -119,23 +123,33 @@ I gave the frozen circuit three new jobs. This was my most important test of fle
 | [NEC infrared](examples/v4/nec.asm) | Read a demodulated remote-control frame and recognise a repeat | 18 / 0 |
 | [1-Wire Read ROM](examples/v4/rom-0.asm) | Recognise a command and return a full 64-bit device identity with [engine B](examples/v4/rom-1.asm) | 32 / 18 |
 
-All 20 cases passed on the RTL and the archived routed gates. The ROM test taught me the most. The sensor mistook the end of its own presence pulse for the start of the command. I changed the program to wait until it could see the wire had been released. I used the last available instruction in engine A.
+All 20 cases passed on both versions in simulation, including the routed gates. The ROM test taught me the most. The sensor mistook the end of its own presence pulse for the start of the command. I changed the program to wait until it could see the wire had been released. I used the last available instruction in engine A.
 
 These are specific transactions. The [test guide](bench/v4/README.md#what-i-could-program-without-changing-the-layout) explains what the host does, which bad inputs I tried and where each demonstration ends.
 
 ## Why I kept the V3 hardware for V4
 
-I wanted to see what the memory cost before asking for more. I coloured the storage cells using their locations in the routed design.
+Once I found those failures, I had a choice. I could make the program more efficient, move the logic around or change what the hardware could remember. I wanted a test that could tell me when an attractive idea was a waste of time.
 
-![Where the instruction, event and control registers ended up](bench/v4/results/floorplan.png)
+### How I used AI
 
-I explored eight memory sizes, two ways to compare pins and three ways to suggest small placement changes. The alternative comparison used slightly more cell area. The best placement experiment improved a rough wiring estimate by less than 0.002%. Neither result justified replacing a working layout.
+What stuck with me from [OpenAI’s chip design work](https://openai.com/index/advancing-chip-design-with-our-models/) was how they judged the suggestions. I could let a model propose lots of changes, but I had to decide what counted as an improvement before seeing the results. I kept the workload fixed, checked behaviour first and measured what each change cost. I used Codex to help generate alternatives, write tests and analyse the results. I used Yosys, Icarus and Verilator to check the designs and Tiny Tapeout to build the layout.
+
+**Could I make a wait instruction cheaper?** The engine has to ignore pins the program doesn’t care about. I tried two ways to do that. One compares the pins first and ignores any differences outside the mask. The other masks both inputs before comparing them.
+
+I used [a formal check on the frozen design](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/blob/v4-frozen-3d2522c/bench/v4/variants.py) to prove that the two expressions agree for every binary input. Both passed the protocol tests. The rewrite used [about 104 µm² more cell area](bench/v4/results/mapping.csv) in synthesis and had the same logic depth. I kept the original. Being correct was only the first hurdle.
+
+**Could I move the storage closer to where I needed it?** Reading about [AlphaChip](https://deepmind.google/blog/how-alphachip-transformed-computer-chip-design/) and [VeoPlace](https://kempnerinstitute.harvard.edu/news/rethinking-chip-design-with-ai-that-can-see/) made me want to see where the bits had actually landed. My design had no large memory blocks to rearrange. I plotted the individual registers instead.
+
+![V3 placement used for the V4 investigation, with storage and control registers identified by their signal names](bench/v4/results/floorplan.png)
+
+I tried [three ways to choose swaps between identical cells](bench/v4/results/placement.csv), 600 proposals each. The best reduced a rough wiring estimate by less than 0.002%. I left the layout alone. I also compared [four program sizes and four log sizes](bench/v4/results/banks.csv). That gave me [16 combinations](bench/v4/results/capacity.csv) to weigh up before spending more area on memory.
 
 ![Assembly sizes and storage-area trade-offs](bench/v4/results/capacity.png)
 
-My [V3 layout](docs/physical-results.md#v3-recovery-and-capture) uses **35.76% of the 8×4 core on IHP CMOS5L**. It passed all ten Tiny Tapeout prechecks at a 50 MHz design target. Worst setup and hold margins across three timing corners were +2.675 ns and +0.108 ns. These are design-tool results. I have no fabricated-silicon measurements.
+The decisive clue was much simpler. V4 passed every gap at least one clock long. Only the shorter gaps failed. Moving memory cells could shorten wires, but it couldn’t tell the program about an event it had never observed.
 
-[Physical maps and critical path](bench/v4/README.md#what-the-layout-taught-me) · [Earlier fanout repair](V3.md#solving-timing-and-fanout-violations) · [External delay experiment inspired by CERN](bench/fine/README.md)
+[V4 study on the frozen hardware](bench/v4/README.md#what-the-layout-taught-me) · [Earlier timing and fanout repair](V3.md#solving-timing-and-fanout-violations) · [External timing experiment inspired by CERN](bench/fine/README.md) · [Research and tools](docs/sources.md)
 
 ## V5 — What if the chip could remember the interruption?
 
@@ -166,17 +180,39 @@ The most useful part of this project is that I can hand someone the original pro
 
 [Read the experiment and reproduce the results](bench/v5/README.md) · [See every gap](bench/v5/results/summary.csv) · [Review the tests](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50651934297) · [Check the V5 layout run](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50650929156)
 
-### How much silicon did that cost?
+## Inside the V5 layout
 
-Six more storage bits across the two engines. The [routed V5 design](docs/physical-results.md#v5-short-pulse-capture) uses **35.91%** of the 8×4 core, up from 35.76%. It meets the same 50 MHz target across all three timing corners and passed [all ten Tiny Tapeout prechecks](docs/verification/d317613/precheck.md). The smallest setup and hold margins were +3.455 ns and +0.107 ns.
+I wanted to know whether the change that fixed the simulations was worth paying for in silicon. I compared the final layout with the one V4 used. Each engine gained two registers that remember the release and one that delays permission to drive again. You can see those [six cells](bench/v5/results/capture.csv) in the two enlarged views.
 
-I took the circuit from the final layout and ran the [entire comparison again](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661609495). I got the same result for every case, including the 180 earlier controls. The [saved traces and scores](docs/verification/d317613/comparison.csv) matched byte for byte. These were functional simulations. They don't include physical delays.
+![The V5 placement with program and event storage highlighted and the three new registers in each engine enlarged](bench/v5/results/placement.png)
 
-I also built a separate controller that only sees the chip's pins. It caught the old design driving too early on its first trial. The routed V5 circuit passed [all 480 transfers](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901/job/156323664828) and [120 streams of repeated interruptions](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901/job/156323664580).
+| What I measured | V4 fallback | V5 |
+|---|---:|---:|
+| Clean handovers on the original 48,000 tests | 42,600 | **48,000** |
+| Storage registers | 3,311 | 3,317 |
+| Core area used | 35.76% | 35.91% |
+| Smallest setup margin at 50 MHz | +2.675 ns | +3.455 ns |
+| Smallest hold margin at 50 MHz | +0.108 ns | +0.107 ns |
+
+Core use rose by 0.1572 percentage points. That’s [1,900 µm² of additional cell area](docs/verification/d317613/README.md#how-much-did-the-change-cost). My next concern was whether remembering an interruption would slow the chip down.
+
+![The slowest V5 setup path starts at the event index and ends at output bit zero](bench/v5/results/readback.png)
+
+At 50 MHz I have 20 ns between ticks. The tightest setup check was in the path that lets the host read the event log. The signal arrived **3.455 ns before its deadline** at the slow corner. All three timing corners passed. Placement changed too, so I can’t attribute the better setup margin to the six registers alone.
+
+### How I tried to prove myself wrong
+
+I could prove the two pin comparisons were equivalent. With V5 I wanted the behaviour on short interruptions to change. Requiring it to match V4 there would have preserved the bug. I needed a test that failed for the right reason. I ran a separate controller against frozen V4 first. It caught the old answer coming back on its very first trial. V5 then passed [480 interrupted transfers](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901/job/156323664828) and [120 streams with three interruptions followed by two normal endings](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901/job/156323664580). I also deliberately broke the capture and output logic. The [formal checks](test/prove_v2.py) found both mistakes.
+
+Finally I replaced my V5 design code in the experiment with the circuit from the layout. I left V4, PIO, the inputs and the scoring rules alone. The [full replay](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661609495) agreed on all 144,000 cases and 180 earlier controls. The [scores and saved pin traces](docs/verification/d317613/comparison.csv) matched byte for byte.
+
+The result I trust most is that the old chip fails and the new one passes the same test. That’s a useful property for a device whose job is to help someone else find a bug.
+
+[See the layout evidence](docs/verification/d317613/README.md) · [Inspect every timing corner](docs/physical-results.md#v5-short-pulse-capture) · [Reproduce the comparison](bench/v5/README.md#reproduce-the-study)
 
 ## What I’d do with a fabricated chip
 
-A 1 ns test passed in the simulator. I still need to establish how short a pulse the physical chip can reliably capture. I’d use an independent controller, the [passive test board I laid out](bench/v4/fixture/README.md) and a scope to move the select pulse across a real sampling edge. I’d measure when the output actually stops driving and compare those measurements with the simulation.
+I placed pulses as short as 1 ns in a digital simulation. That model leaves out physical delays. The [cell timing tables](docs/verification/d317613/README.md#why-i-still-need-a-board) show that how fast the input changes matters too. I still need to measure the shortest pulse a real chip can reliably capture. I’d use an independent controller, the [passive test board I laid out](bench/v4/fixture/README.md) and a scope to move the select pulse across a real sampling edge. I’d measure when the output actually stops driving and compare those measurements with the simulation.
 
 Then I’d give another engineer a blank program and ask them to bring a device that fails intermittently. The result I want is a small file they can hand to someone else who can reproduce the same fault.
 
@@ -187,6 +223,4 @@ Then I’d give another engineer a blank program and ask them to bring a device 
 - [Inspect the ISA](docs/isa-v2.md), [example programs](examples/README.md), [verification](test/README.md), [formal checks](test/prove_v2.py) and [sources](docs/sources.md).
 - [Return to frozen V4](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v4-frozen-3d2522c) · [Download the verified V3 layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/v3-resilience-80a4909) or [return to the V3 fallback](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v3-frozen-6604b2b).
 
-### How I used AI
-
-I used Codex for research, architecture exploration, RTL, software, simulation, debugging, physical analysis, figures and writing. I’ve kept the programs, raw results, failed ideas and checks in the repository so you can challenge my conclusions.
+Codex also helped with research, RTL, software, debugging, figures and writing. I’ve kept the [raw results](bench/v5/results/summary.csv), rejected ideas and [checks on the main branch](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50729195551) so you can challenge my conclusions.
