@@ -164,7 +164,7 @@ jobs:
           kicad-cli pcb drc --severity-error --exit-code-violations -o "$RUNNER_TEMP/check.rpt" fixture.kicad_pcb || { cat "$RUNNER_TEMP/check.rpt"; exit 1; }
           cat "$RUNNER_TEMP/check.rpt"
   pulse-capture:
-    if: github.ref == 'refs/heads/v5/pulse-capture'
+    if: github.ref == 'refs/heads/v5/pulse-capture' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
