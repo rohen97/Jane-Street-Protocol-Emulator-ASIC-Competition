@@ -13,7 +13,7 @@
 3. [Compare the four programs](../bench/v5/results/summary.csv) and [inspect the full routed replay](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661609495). I deliberately included conditions where PIO ties my chip.
 4. [Check the physical results](physical-results.md#v5-short-pulse-capture) and [ten passing prechecks](verification/d317613/precheck.md) from the [V5 build](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50650929156). [Frozen V4](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v4-frozen-3d2522c) remains available separately.
 
-For a closer look, I explain [how I used Codex and tested its suggestions](../README.md#how-i-used-ai). The [physical views](verification/d317613/README.md#how-i-made-the-layout-views) show the four metal layers, the six new registers and the slowest setup path. [The main branch repeats the original and extended comparisons](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50729195551).
+For a closer look, I explain [how I used Codex and tested its suggestions](../README.md#how-i-used-ai-to-challenge-my-design-decisions). The [physical views](verification/d317613/README.md#how-i-made-the-layout-views) show the four metal layers, the six new registers and the slowest setup path. [The main branch repeats the original and extended comparisons](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50729195551).
 
 ## How I would review V4 in two minutes
 
@@ -43,7 +43,7 @@ For a closer look, I explain [how I used Codex and tested its suggestions](../RE
 | How did I check the design? | [Verification instructions](../test/README.md), [formal properties and negative control](v2-proof.md), [archived observations](verification/v2), [routed gate results](verification/174e84d/pin-tests.txt) and [RTL run](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49608744848) |
 | Does it fit? | [V2 physical flow](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/49608744961) with [all ten prechecks](verification/174e84d/precheck.md) and [results by revision](physical-results.md) |
 | How did the original timing experiment compare with RP2040 PIO? | [Matched reporting duties](../bench/as5040/README.md#give-pio-the-same-diagnostic-job) and [the test that removed my speed advantage](../V1.md#what-i-learned-by-trying-to-beat-my-own-result) |
-| Which ideas came from earlier work? | [Sources and implementation record](provenance.md) and [AI assistance](../README.md#how-i-used-ai) |
-| What would I change next? | [Physical measurements](../README.md#what-id-do-with-a-fabricated-chip) |
+| Which ideas came from earlier work? | [Sources and implementation record](provenance.md) and [AI assistance](../README.md#how-i-used-ai-to-challenge-my-design-decisions) |
+| What would I change next? | [Physical measurements](../README.md#10-what-i-would-do-with-fabricated-silicon) |
 
 I keep [the original design journal](../V1.md) and [the V1 release](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/prototype-8x4-e951ff3) separate so their measurements remain tied to the smaller layout.
