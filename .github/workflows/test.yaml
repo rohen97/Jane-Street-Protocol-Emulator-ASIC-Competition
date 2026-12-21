@@ -164,7 +164,7 @@ jobs:
           kicad-cli pcb drc --severity-error --exit-code-violations -o "$RUNNER_TEMP/check.rpt" fixture.kicad_pcb || { cat "$RUNNER_TEMP/check.rpt"; exit 1; }
           cat "$RUNNER_TEMP/check.rpt"
   pulse-capture:
-    if: github.ref == 'refs/heads/v5/pulse-capture' || github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/v5.1/live' || github.ref == 'refs/heads/v5/pulse-capture' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
@@ -199,6 +199,8 @@ jobs:
           for seed in 20270118 314159 271828 8675309; do
             python3 -B test/v2_stress.py --cases 512 --seed "$seed"
           done
+      - name: Replay V5.1 live commands on the same grids
+        run: python3 -B bench/v51/grid.py "$RUNNER_TEMP/results"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -207,3 +209,4 @@ jobs:
             ${{ runner.temp }}/results/*.csv
             ${{ runner.temp }}/results/original/*.csv
             ${{ runner.temp }}/results/stress/*.csv
+            ${{ runner.temp }}/results/live/*/*.csv
