@@ -200,7 +200,9 @@ jobs:
             python3 -B test/v2_stress.py --cases 512 --seed "$seed"
           done
       - name: Replay V5.1 live commands on the same grids
-        run: python3 -B bench/v51/grid.py "$RUNNER_TEMP/results"
+        run: |
+          python3 -B test/v51.py
+          python3 -B bench/v51/grid.py "$RUNNER_TEMP/results"
       - uses: actions/upload-artifact@v7
         if: always()
         with:

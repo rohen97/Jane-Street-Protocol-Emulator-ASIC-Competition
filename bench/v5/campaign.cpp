@@ -3,13 +3,13 @@
 #include "../v4/trial.hpp"
 
 int main(int argc, char **argv) {
-    if (argc != 2) return 2;
+    if (argc != 2 && !(argc == 3 && string(argv[2]) == "--live")) return 2;
     poll_code = read_code();
     helper_code = read_code();
     Fixture image[4];
     for (auto &x : image) {
         x.load();
-        x.a = x.b;
+        if (argc == 2) x.a = x.b;
     }
     if (!cin) return 3;
     table << "id,bit,stop,half,phase,gap,word,release,select,last,end";

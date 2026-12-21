@@ -3,6 +3,7 @@ AUTO select
 select: CAPTURE 0
         BEQ bit0 1 select
         WAIT 1 0 4096
+        MARK 0xa1
         COUNT 8
 input:  WAIT 3 2 4096
         CAPTURE 2
@@ -18,8 +19,7 @@ normal: LOAD 0x5560
 fault:  SIGNAL                # Ask B to mark this reply
         DRIVE 0 0 1           # Equalise path length
         LOAD 0x5561
-send:   MARK 0xa1
-        COUNT 15
+send:   COUNT 15
 output: OUT 8 0 3 1
         WAIT 3 2 4096
         WAIT 3 0 4096

@@ -18,6 +18,7 @@ def run(root):
         )
         b = assemble(Path("examples/v2/trigger.asm").read_text())
         data = host_bytes(a, b)
+        lines[3 + i * 3] = lines[4 + i * 3]
         lines[4 + i * 3] = " ".join(map(str, [len(data), *data]))
     out = root / "live"
     out.mkdir(exist_ok=True)
@@ -25,7 +26,7 @@ def run(root):
         folder = out / group
         folder.mkdir(exist_ok=True)
         subprocess.run(
-            [root / "build/Vpair", group],
+            [root / "build/Vpair", group, "--live"],
             cwd=folder,
             input="\n".join(lines) + "\n",
             text=True,
