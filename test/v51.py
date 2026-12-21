@@ -65,12 +65,20 @@ def run(cases):
                 and "busy=11" in fields
                 and f"triggerTicks={marks}" in fields
             ), (name, line)
-        print(len(lines), "live sessions passed")
+            if name in ("late cut", "late fault"):
+                tags = fields[-1].split("=")[1].strip(",").split(",")
+                assert len(tags) == 16 and "f1" in tags and "fe" not in tags, line
+                assert ("fd" in tags) == (name == "late cut"), line
+                assert "cursor=e" in line, line
+        print(version, len(lines), "live sessions passed")
 
 
+version = "v52" if "--v52" in sys.argv else "v51"
+if version == "v52":
+    sys.argv.remove("--v52")
 img = [
     assemble(Path(x).read_text())
-    for x in ("bench/v51/sensor.asm", "examples/v2/trigger.asm")
+    for x in (f"bench/{version}/sensor.asm", "examples/v2/trigger.asm")
 ]
 cases = []
 expected = []
@@ -109,4 +117,31 @@ if not sys.argv[1:]:
     b = frame()
     b[0] = (0, 16, 4)
     check("short read", a + b, ["5560"], 0)
+if version == "v52":
+    # No SCK edges, then enough idle time to expose the old terminal timeout.
+    for width in range(1, 9) if not sys.argv[1:] else (2,):
+        for phase in (0, 1):
+            check(
+                ("empty", width, phase),
+                [(33, phase, 0), (0, width, 0), (33, 5000, 0)] + frame(),
+                ["5560"],
+                0,
+            )
+    check(
+        "late cut",
+        frame() * 8 + frame(prefix=8) + frame(165) + frame() * 2,
+        ["5560"] * 8 + ["0055", "5561", "5560", "5560"],
+    )
+    check(
+        "late fault",
+        frame() * 8 + frame(165) + frame() * 3,
+        ["5560"] * 8 + ["5561", "5560", "5560", "5560"],
+    )
+    if not sys.argv[1:]:
+        check(
+            "repeated empty",
+            [(0, 2, 0), (33, 12, 0)] * 500 + [(33, 5000, 0)] + frame(),
+            ["5560"],
+            0,
+        )
 run(cases)

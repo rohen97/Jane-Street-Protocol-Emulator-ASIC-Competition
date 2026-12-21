@@ -10,17 +10,16 @@ from inputs import WORDS, host_bytes
 from assemble_v2 import assemble
 
 
-def run(root):
+def run(root, version="v51"):
+    image = here.parent / version / "sensor.asm"
     lines = (root / "programs").read_text().splitlines()
     for i, w in enumerate(WORDS):
-        a = assemble(
-            (here / "sensor.asm").read_text().replace("LOAD 0x5560", f"LOAD {w}")
-        )
+        a = assemble(image.read_text().replace("LOAD 0x5560", f"LOAD {w}"))
         b = assemble(Path("examples/v2/trigger.asm").read_text())
         data = host_bytes(a, b)
         lines[3 + i * 3] = lines[4 + i * 3]
         lines[4 + i * 3] = " ".join(map(str, [len(data), *data]))
-    out = root / "live"
+    out = root / ("live" if version == "v51" else version)
     out.mkdir(exist_ok=True)
     for group in ["original", "stress"]:
         folder = out / group
@@ -45,7 +44,7 @@ def run(root):
                 scores[label] += all(
                     r["v5_" + k] == "1" for k in ("prefix", "quiet", "word")
                 )
-        print("V5.1", scores, flush=True)
+        print(version, scores, flush=True)
         assert scores == (
             {"controls": 180, "original": 48000}
             if group == "original"
@@ -54,4 +53,4 @@ def run(root):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]).resolve())
+    run(Path(sys.argv[1]).resolve(), *sys.argv[2:])

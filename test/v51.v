@@ -38,7 +38,9 @@ module probe;
       $write(" busy=%b early=%0d triggerTicks=%0d",status[1:0],violations,marks);
       send(75);send(128);send(197);
       m=status&31;
-      $write(" flagsA=%02h tags=",status);
+      $write(" flagsA=%02h",status);
+      send(199);
+      $write(" cursor=%02h tags=",status);
       for(j=0;j<m;j=j+1) begin send(128+j);send(194);$write("%02h,",status);end
       $display("");
     end

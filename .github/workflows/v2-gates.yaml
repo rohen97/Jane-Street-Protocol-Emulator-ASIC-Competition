@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ${{ fromJSON(inputs.sweep_only && '["campaign"]' || inputs.full_sent && '["buffered_all","edges","pulse","protocols","stress_extra"]' || '["paired","reactive","recovery","guard","resilience","fine","presence","buffered","i2c","stress","edges","pulse","protocols"]') }}
+        suite: ${{ fromJSON(inputs.sweep_only && '["campaign"]' || inputs.full_sent && '["buffered_all","edges","pulse","protocols","stress_extra"]' || '["live","paired","reactive","recovery","guard","resilience","fine","presence","buffered","i2c","stress","edges","pulse","protocols"]') }}
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
@@ -69,6 +69,7 @@ jobs:
           sh bench/v5/run.sh "$RUNNER_TEMP/routed" "$layout" "$RUNNER_TEMP/typ.lib"
           python3 -B bench/v5/archive.py "$RUNNER_TEMP/routed"
           python3 -B bench/v51/grid.py "$RUNNER_TEMP/routed"
+          python3 -B bench/v51/grid.py "$RUNNER_TEMP/routed" v52
       - uses: actions/upload-artifact@v7
         if: always() && matrix.suite == 'campaign'
         with:
@@ -78,6 +79,7 @@ jobs:
             ${{ runner.temp }}/routed/original/*.csv
             ${{ runner.temp }}/routed/stress/*.csv
             ${{ runner.temp }}/routed/live/*/*.csv
+            ${{ runner.temp }}/routed/v52/*/*.csv
       - name: Install the simulator and matching IHP cell models
         if: matrix.suite != 'campaign'
         working-directory: ${{ runner.temp }}
@@ -100,6 +102,10 @@ jobs:
           sources=("$RUNNER_TEMP/udp.v" "$RUNNER_TEMP/stdcell.v" "$netlist")
           args=()
           case "$SUITE" in
+            live)
+              python3 -B test/v51.py "${sources[@]}"
+              python3 -B test/v51.py --v52 "${sources[@]}"
+              exit 0 ;;
             edges|pulse)
               python3 -B "test/v5_$SUITE.py" "${sources[@]}"
               exit 0 ;;

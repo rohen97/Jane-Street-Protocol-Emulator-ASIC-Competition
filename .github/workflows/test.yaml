@@ -164,7 +164,7 @@ jobs:
           kicad-cli pcb drc --severity-error --exit-code-violations -o "$RUNNER_TEMP/check.rpt" fixture.kicad_pcb || { cat "$RUNNER_TEMP/check.rpt"; exit 1; }
           cat "$RUNNER_TEMP/check.rpt"
   pulse-capture:
-    if: github.ref == 'refs/heads/v5.1/live' || github.ref == 'refs/heads/v5/pulse-capture' || github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/v5.2/recovery' || github.ref == 'refs/heads/v5.1/live' || github.ref == 'refs/heads/v5/pulse-capture' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
@@ -202,9 +202,11 @@ jobs:
       - name: Replay V5.1 live commands on the same grids
         run: |
           python3 -B test/v51.py
+          python3 -B test/v51.py --v52
           python3 -B bench/v51/idle.py > "$RUNNER_TEMP/idle.csv"
           diff -u bench/v51/idle.csv "$RUNNER_TEMP/idle.csv"
           python3 -B bench/v51/grid.py "$RUNNER_TEMP/results"
+          python3 -B bench/v51/grid.py "$RUNNER_TEMP/results" v52
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -214,3 +216,4 @@ jobs:
             ${{ runner.temp }}/results/original/*.csv
             ${{ runner.temp }}/results/stress/*.csv
             ${{ runner.temp }}/results/live/*/*.csv
+            ${{ runner.temp }}/results/v52/*/*.csv
