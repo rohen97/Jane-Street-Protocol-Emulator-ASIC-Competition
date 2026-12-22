@@ -4,7 +4,7 @@
 
 **V5.2 in 30 seconds.** I gave my simulated chip 10,000 requests without restarting it. The controller abandoned 2,784. On all 2,007 occasions when a full read came immediately after an incomplete one, my sensor stayed quiet through the question and answered correctly. I could still inspect the interruption on request 100 when the run ended. I then loaded a different program and used the same hardware to check keyboard messages.
 
-[Try the demo](#8-try-it-yourself--an-interactive-demonstration) · [See the results](#5-putting-my-design-to-the-test) · [Read the program](bench/v52/sensor.asm) · [Check my work](docs/submission.md)
+[Try the demo](#8-try-it-yourself--an-interactive-demonstration) · [See the results](#5-putting-my-design-to-the-test) · [Read the program](bench/v52/sensor.asm) · [Four successful runs](#how-i-verified-v52) · [Check my work](docs/submission.md)
 
 ## 1. The Problem — What Happens When Hardware Misbehaves?
 
@@ -229,9 +229,24 @@ So I ran [277 additional sessions](test/v51.py) covering every possible command 
 
 [RTL tests](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50733155415) · [Full routed comparison](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50733162590) · [13 standard checks](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50733169730) · [Five extended checks](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50733176168) · [Saved results](bench/v51/results)
 
+### How I verified V5.2
+
+I froze [V5.2 at commit 31d6cbe](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v5.2-frozen-31d6cbe) after all four GitHub Actions runs passed. All 22 applicable jobs passed. Three older V4 experiments run only on their own branch.
+
+| What I checked | Result | GitHub Actions |
+|---|---|---|
+| RTL and continuous operation | 296 live sessions and two 10,000-request runs passed. Both event histories and the demo matched my saved copies. | [2 jobs passed](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50844006154) |
+| Routed pins | All eight V5.2 live sessions passed, including recovery after a selection with no clock. | [14 jobs passed](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50844022185) |
+| Extended tests | The SENT replay captured 9,792 timestamps across 1,088 complete frames. | [5 jobs passed](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50844031334) |
+| Recovery on the routed circuit | All 48,000 original cases, 96,000 stress cases and 180 controls passed. | [1 job passed](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50844013219) |
+
+I compared the four recovery results and pin-trace files from both the RTL and routed runs with my saved files. Every byte matched. I reused the verified V5 layout because the hardware stayed the same. These are simulations. I still need to check the timing on silicon.
+
+[Verification methods and evidence](bench/v52/evidence.md)
+
 ### Would it still work on the ten-thousandth request?
 
-V5.2 passed the same 144,180 recovery cases and [296 live sessions](test/v51.py) in RTL simulation. I also checked the reply pins against the routed circuit’s logic for every recovery case. [My local verification record](bench/v52/evidence.md) explains how I ran those checks after GitHub Actions blocked the jobs. I also wanted to see what happened without starting over between cases.
+Passing 144,180 separate cases left me with one question. What if I never restarted the chip between requests?
 
 I loaded the two engines once. I sent 99 ordinary requests, interrupted the hundredth, requested a bad reading on 101 and asked for a good one on 102. Then I mixed in unknown commands, partial questions, long pauses and consecutive failures using a repeatable random schedule.
 
@@ -424,7 +439,7 @@ My second test would involve another person. I’d give an engineer the assemble
 - [Frozen V3](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v3-frozen-6604b2b) · [V3 layout](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/releases/tag/v3-resilience-80a4909) · [Frozen V4](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v4-frozen-3d2522c) · [Frozen V5](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v5-frozen-c11cc5b)
 - [V5 study](bench/v5/README.md) · [Scores by gap](bench/v5/results/summary.csv) · [V5 reproduction steps](bench/v5/README.md#reproduce-the-study) · [Checks](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50651934297) · [Repeat on main](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50729195551)
 - [480 interrupted transfers](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901/job/156323664828) · [120 streams](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661043901/job/156323664580) · [V5 routed replay](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50661609495) · [Trace comparison](docs/verification/d317613/comparison.csv)
-- [V5.2 experiments and reproduction steps](bench/v52/README.md) · [Local verification record](bench/v52/evidence.md) · [Frozen V5.1](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v5.1-frozen-4a03012)
+- [V5.2 experiments and reproduction steps](bench/v52/README.md) · [Verification record](bench/v52/evidence.md) · [Frozen V5.1](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v5.1-frozen-4a03012)
 - [Layout evidence](docs/verification/d317613/README.md) · [Verification guide](test/README.md) · [V5.1 comparison and reproduction steps](bench/v51/README.md)
 
 </details>

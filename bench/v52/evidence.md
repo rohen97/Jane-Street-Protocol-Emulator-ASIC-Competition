@@ -1,6 +1,15 @@
 # How I checked V5.2
 
-I ran this release locally because GitHub Actions declined to start the [RTL](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50759153363), [standard](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50759169808), [extended](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50759178197) and [routed comparison](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50759161683) jobs for an account billing or spending limit. The red runs contain no test results. I use them here to distinguish the local checks from hosted CI.
+I froze [V5.2 at commit 31d6cbe](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v5.2-frozen-31d6cbe) after all four GitHub Actions runs passed. All 22 applicable jobs passed. Three older V4 experiments run only on their own branch.
+
+| What I checked | Result | GitHub Actions |
+|---|---|---|
+| RTL and continuous operation | 296 live sessions and two 10,000-request runs passed. Both event histories and the demo matched my saved copies. | [2 jobs passed](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50844006154) |
+| Routed pins | All eight V5.2 live sessions passed, including recovery after a selection with no clock. | [14 jobs passed](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50844022185) |
+| Extended tests | The SENT replay captured 9,792 timestamps across 1,088 complete frames. | [5 jobs passed](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50844031334) |
+| Recovery on the routed circuit | All 48,000 original cases, 96,000 stress cases and 180 controls passed. | [1 job passed](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/50844013219) |
+
+I compared the four recovery results and pin-trace files from both the RTL and routed runs with my saved files. Every byte matched. I reused the verified V5 layout because the hardware stayed the same. These are simulations. I still need to check the timing on silicon.
 
 ## What I reused
 
