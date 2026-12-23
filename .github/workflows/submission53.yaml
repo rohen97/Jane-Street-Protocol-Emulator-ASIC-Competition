@@ -1,0 +1,31 @@
+name: V5.3 frozen design experiments
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  experiments:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Check frozen hardware and assembler
+        run: git diff --exit-code v5.2-frozen-31d6cbe HEAD -- src info.yaml tools
+      - name: Install simulation tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y iverilog yosys
+          pip install adafruit-circuitpython-pioasm==1.3.8 rp2040-pio-emulator==0.88.0
+      - name: Compare independent PIO implementations
+        run: python bench/v53/cross.py
+      - name: Replay, prove and reproduce
+        working-directory: bench/v53
+        run: |
+          python lab.py
+          python prove.py
+          python study.py | diff -u search.txt -
+          python profiles.py | diff -u profiles.txt -

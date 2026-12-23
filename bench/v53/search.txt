@@ -1,0 +1,21 @@
+asic uniform queries / errors / false safe per map 45 45 0
+asic random queries / errors / false safe per map 45 24.66 0
+asic binary queries / errors / false safe per map 36 0 0
+pair125 uniform queries / errors / false safe per map 45 18 0
+pair125 random queries / errors / false safe per map 45 16.08 0
+pair125 binary queries / errors / false safe per map 45 0 0
+injected hole uniform queries / errors / false safe per map 45 54 9
+injected hole random queries / errors / false safe per map 45 31.68 7.02
+injected hole binary queries / errors / false safe per map 36 9 9
+Live RTL gap 5 ns [(300, True), (180, False), (240, True), (200, True)] errors on unqueried points 0
+Live RTL gap 40 ns [(300, True), (180, False), (240, True), (200, True)] errors on unqueried points 0
+Live RTL gap 520 ns [(300, True), (180, False), (240, True), (200, True)] errors on unqueried points 0
+timing__hold__ws__corner:nom_fast_1p32V_m40C 0.1074
+timing__setup__ws__corner:nom_fast_1p32V_m40C 8.8064
+timing__hold__ws__corner:nom_slow_1p08V_125C 0.6038
+timing__setup__ws__corner:nom_slow_1p08V_125C 3.4548
+timing__hold__ws__corner:nom_typ_1p20V_25C 0.2852
+timing__setup__ws__corner:nom_typ_1p20V_25C 7.1763
+Half period 200 ns. Remaining budget after 190 ns and 0/10/20/40 ns extra delay: 10 0 -10 -30
+Half period 240 ns. Remaining budget after 190 ns and 0/10/20/40 ns extra delay: 50 40 30 10
+Half period 500 ns. Remaining budget after 190 ns and 0/10/20/40 ns extra delay: 310 300 290 270

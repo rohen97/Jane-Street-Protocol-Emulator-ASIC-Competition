@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fault lab · V5.3</title>
+<style>
+body{background:#101c30;color:#e2efff;font:16px/1.55 system-ui;margin:auto;max-width:980px;padding:4vw}small,a{color:#63e1ca}h1{font-size:clamp(30px,5vw,56px);line-height:1.1;letter-spacing:-.04em}form,article{padding:22px;background:#192b46;border-radius:14px;margin:16px 0}form{display:flex;gap:16px;flex-wrap:wrap;align-items:end}input,button{display:block;background:#102139;color:white;padding:10px;border:1px solid #527194;border-radius:7px;width:90px;font-size:16px}button{background:#63e1ca;color:#122038;font-weight:bold;cursor:pointer;width:auto}pre{overflow:auto}section{overflow:auto}code{display:block;white-space:pre;font-size:16px;color:#9bcaff}b{color:#ffbd6b;background:#634229}label{font-size:14px}
+</style>
+<small>V5.3 &nbsp; / &nbsp; LIVE RTL &nbsp; / &nbsp; SPI MODE 0</small>
+<h1>Can you break the next reply?</h1>
+<p>Cut the first reply short. Ask for a one-bit error on the second. Check that the third comes back clean. Try a 100 ns half-period to push the sensor beyond its usual speed.</p>
+<form id="controls"></form>
+<article><strong id="result" aria-live="polite">Waiting for Icarus Verilog</strong><section id="plot"></section>
+<p>Each symbol is a sample. A dash means the sensor let go. Amber marks a mismatch. I sample before rising edges and at the end of each gap. Glitches between samples can escape this check.</p>
+<a id="save" download="experiment.json">Save experiment and host bytes</a> · <a id="share">Replay link</a>
+<details><summary>Engine A program</summary><pre id="source"></pre></details></article>
+<script>
+const [plot,save,source,share]=['plot','save','source','share'].map(id=>document.getElementById(id))
+const f=document.querySelector('form'),params=new URLSearchParams(location.search)
+for(const [key,title,min,max,value] of [['half','Half-period · ns',80,520,500],['gap','Gap · ns',5,1000,40],['cut','Cut after bit',1,15,8],['word','Reply · decimal',0,65535,21856],['phase','Offset · ns',1,19,1]]){
+ const label=document.createElement('label'),input=document.createElement('input')
+ label.textContent=title
+ Object.assign(input,{type:'number',name:key,min,max,value:params.get(key)??value,required:true})
+ label.append(input);f.append(label)
+}
+const button=document.createElement('button');button.textContent='Run RTL';f.append(button)
+let blob
+f.onsubmit=async e=>{
+ e.preventDefault();button.disabled=true
+ const query=new URLSearchParams(new FormData(f)),info=document.querySelector('#result')
+ info.textContent='Simulating…';plot.replaceChildren();source.textContent=''
+ save.removeAttribute('href');share.removeAttribute('href')
+ try{
+ const response=await fetch('/run?'+query)
+ if(!response.ok)throw Error()
+ const data=await response.json()
+ info.textContent=data.ok?'All samples matched':'Mismatch detected'
+ let i=0
+ for(const [label,size] of [['Cut',9+Number(query.get('cut'))],['Fault',25],['Read',25]]){
+ const row=document.createElement('code')
+ row.textContent=label.padEnd(8)+'expected  '+data.expected.slice(i,i+size)+'\\n        observed  '
+ for(let j=0;j<size;j++,i++){
+ const x=document.createElement(data.expected[i]===data.observed[i]?'span':'b')
+ x.textContent=data.observed[i];row.append(x)
+ }
+ plot.append(row)
+ }
+ source.textContent=data.program
+ history.replaceState(null,'','?'+query);share.href=location.href
+ if(blob)URL.revokeObjectURL(blob)
+ save.href=blob=URL.createObjectURL(new Blob([JSON.stringify({settings:Object.fromEntries(query),...data},null,2)],{type:'application/json'}))
+ }catch{info.textContent='Simulation unavailable. Start serve.py and check your inputs.'}
+ finally{button.disabled=false}
+}
+f.requestSubmit()
+</script></html>
