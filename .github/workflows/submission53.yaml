@@ -1,5 +1,7 @@
 name: V5.3 frozen design experiments
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -23,6 +25,7 @@ jobs:
       - name: Compare independent PIO implementations
         run: python bench/v53/cross.py
       - name: Replay, prove and reproduce
+        shell: bash
         working-directory: bench/v53
         run: |
           python lab.py

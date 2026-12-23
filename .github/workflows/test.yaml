@@ -163,8 +163,10 @@ jobs:
           git diff --exit-code -- fixture.kicad_pcb
           kicad-cli pcb drc --severity-error --exit-code-violations -o "$RUNNER_TEMP/check.rpt" fixture.kicad_pcb || { cat "$RUNNER_TEMP/check.rpt"; exit 1; }
           cat "$RUNNER_TEMP/check.rpt"
+  submission53:
+    uses: ./.github/workflows/submission53.yaml
   pulse-capture:
-    if: github.ref == 'refs/heads/v5.2/recovery' || github.ref == 'refs/heads/v5.1/live' || github.ref == 'refs/heads/v5/pulse-capture' || github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/v5.3/submission' || github.ref == 'refs/heads/v5.2/recovery' || github.ref == 'refs/heads/v5.1/live' || github.ref == 'refs/heads/v5/pulse-capture' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
