@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ${{ fromJSON(inputs.sweep_only && '["campaign"]' || inputs.full_sent && '["buffered_all","edges","pulse","protocols","stress_extra"]' || '["live","paired","reactive","recovery","guard","resilience","fine","presence","buffered","i2c","stress","edges","pulse","protocols"]') }}
+        suite: ${{ fromJSON(inputs.sweep_only && '["v5","v51","v52"]' || inputs.full_sent && '["buffered_all","edges","pulse","protocols","stress_extra"]' || '["live","paired","reactive","recovery","guard","resilience","fine","presence","buffered","i2c","stress","edges","pulse","protocols"]') }}
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
@@ -53,11 +53,11 @@ jobs:
           name: tt_submission
           path: ${{ runner.temp }}/layout
       - uses: actions/setup-python@v7
-        if: matrix.suite == 'campaign'
+        if: inputs.sweep_only
         with:
           python-version: '3.11'
       - name: Recheck all 144,180 cases on the functional routed netlist
-        if: matrix.suite == 'campaign'
+        if: inputs.sweep_only
         run: |
           sudo apt-get update
           sudo apt-get install -y iverilog yosys verilator
@@ -66,14 +66,24 @@ jobs:
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/typ.lib" "$base/sg13cmos5l_stdcell_typ_1p20V_25C.lib"
           layout="$RUNNER_TEMP/layout/tt_submission/tt_um_rohen_engine.v"
           sha256sum "$layout"
-          sh bench/v5/run.sh "$RUNNER_TEMP/routed" "$layout" "$RUNNER_TEMP/typ.lib"
-          python3 -B bench/v5/archive.py "$RUNNER_TEMP/routed"
-          python3 -B bench/v51/grid.py "$RUNNER_TEMP/routed"
-          python3 -B bench/v51/grid.py "$RUNNER_TEMP/routed" v52
+          out="$RUNNER_TEMP/routed"
+          export REPLAY_IMAGE="${{ matrix.suite }}"
+          sh bench/v5/run.sh "$out" "$layout" "$RUNNER_TEMP/typ.lib"
+          if [ "$REPLAY_IMAGE" = v5 ]; then
+            python3 -B bench/v5/archive.py "$out"
+          else
+            folder="$REPLAY_IMAGE"
+            if [ "$folder" = v51 ]; then folder=live; fi
+            for group in original stress; do
+              for kind in cases pins; do
+                gzip -dc "bench/$REPLAY_IMAGE/results/$group-$kind.csv.gz" | cmp - "$out/$folder/$group/$kind.csv"
+              done
+            done
+          fi
       - uses: actions/upload-artifact@v7
-        if: always() && matrix.suite == 'campaign'
+        if: always() && inputs.sweep_only
         with:
-          name: routed-comparison
+          name: routed-comparison-${{ matrix.suite }}
           path: |
             ${{ runner.temp }}/routed/summary.csv
             ${{ runner.temp }}/routed/original/*.csv
@@ -81,7 +91,7 @@ jobs:
             ${{ runner.temp }}/routed/live/*/*.csv
             ${{ runner.temp }}/routed/v52/*/*.csv
       - name: Install the simulator and matching IHP cell models
-        if: matrix.suite != 'campaign'
+        if: ${{ !inputs.sweep_only }}
         working-directory: ${{ runner.temp }}
         run: |
           curl -fsSL --retry 3 -o iverilog.deb https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
@@ -93,7 +103,7 @@ jobs:
           echo '5491a3edf7468792b5222e7abe057e0583a407c01b2086d4fd44a55b6cf88055  udp.v' | sha256sum -c -
           echo '485945f1b167daa68354548f46c95bdbff7d931516fc5b4edd47f2e2cd555735  stdcell.v' | sha256sum -c -
       - name: Check routed pins against independent expectations
-        if: matrix.suite != 'campaign'
+        if: ${{ !inputs.sweep_only }}
         env:
           SUITE: ${{ matrix.suite }}
         run: |

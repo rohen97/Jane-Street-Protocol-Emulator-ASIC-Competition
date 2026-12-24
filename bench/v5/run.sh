@@ -23,6 +23,19 @@ else
 fi
 verilator --cc --exe --build -j 2 --top-module pair --Mdir "$out/build" \
     -Wno-fatal "$out/pair.v" "$@" "$out/reference.v" "$root/bench/v5/campaign.cpp"
+# Independent hosted replays reuse the same compiled harness and archived
+# reference columns. The V5 job also rebuilds and verifies that archive.
+case "${REPLAY_IMAGE:-v5}" in
+    v5) ;;
+    v51|v52)
+        [ "$#" -eq 2 ] || exit 2
+        for group in original stress; do
+            gzip -dc "bench/v5/results/$group-cases.csv.gz" > "$out/$group/cases.csv"
+        done
+        python3 -B bench/v51/grid.py "$out" "$REPLAY_IMAGE"
+        exit 0 ;;
+    *) exit 2 ;;
+esac
 for group in original stress; do
     (cd "$out/$group" && ../build/Vpair "$group" < ../programs)
 done
