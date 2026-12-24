@@ -4,7 +4,7 @@ When an engineer discovers a rare hardware failure, I want them to be able to se
 
 **I designed a chip to make that possible.**
 
-[Run a live experiment](bench/v53/README.md) · [Explore the offline replay](bench/v52/results/viewer.html) · [Review the evidence](docs/submission.md) · [Read my full design journal](V52.md)
+[Run a live experiment](bench/v53/README.md) · [Explore the offline replay](bench/v52/results/viewer.html) · [Five successful runs](#how-i-verified-v53) · [Submission guide](docs/submission.md) · [Read my full design journal](V52.md)
 
 ## Two readings of 341
 
@@ -70,9 +70,27 @@ My sensor uses all 32 slots on A. The 16-event log saves one window. I need the 
 
 ![Four layers of wiring extracted from the V5 layout, including the regular power grid.](bench/v5/results/metals.png)
 
-The [8×4 CMOS5L layout](docs/verification/d317613/README.md) closed timing at 50 MHz and passed [ten Tiny Tapeout prechecks](docs/verification/d317613/precheck.md). I compared 144,180 recovery cases between RTL and functional routed simulation. The result tables and pin histories matched byte for byte. [All four V5.2 verification runs](bench/v52/evidence.md) passed.
+The [8×4 CMOS5L layout](docs/verification/d317613/README.md) closed timing at 50 MHz and passed [ten Tiny Tapeout prechecks](docs/verification/d317613/precheck.md). I reused that layout because the RTL and physical configuration stayed unchanged.
 
 Simulation leaves one question I care about. How short an interruption can a real device catch reliably? I'd sweep the gap across a clock edge on [my proposed fixture](bench/v4/fixture/README.md), then measure release and drive times over temperature and voltage. That's how I'd turn a simulated result into a timing range another engineer could trust.
+
+## How I verified V5.3
+
+I froze [V5.3 at 0ff07bf](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/tree/v5.3-frozen-0ff07bf) after all five workflows passed on that exact commit. **26 jobs passed.** Three experiments specific to the V4 branch were skipped.
+
+| GitHub Actions run | What I checked | Jobs passed |
+|---|---|---:|
+| [RTL and V5.3 experiments](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/51511481211) | Both 10,000-request streams, 513 checksum messages, the recovery proof and the independent PIO comparison | 3 |
+| [Full routed comparison](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/51511476798) | 144,180 recovery cases per firmware image across V5, V5.1 and V5.2 | 3 |
+| [Standard routed tests](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/51511485997) | Live commands, interrupted transfers and pin behaviour | 14 |
+| [Extended routed tests](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/51511490713) | Longer sensor messages, clock edges and extra stress cases | 5 |
+| [Documentation](https://github.com/rohen97/Jane-Street-Protocol-Emulator-ASIC-Competition/actions/runs/51511495577) | Tiny Tapeout documentation build | 1 |
+
+My first combined comparison hit GitHub’s six-hour limit. I split it into three parallel jobs, one per firmware image, and kept every case. For the V5.2 sensor program used in V5.3, I downloaded the RTL and routed results and compared all four files. Both result tables and both pin histories matched byte for byte.
+
+I also tested the lab in a browser. At a 100 ns half-period it flagged the expected mismatch. At 500 ns I set the reply to 341, exported the experiment and used the replay link to reproduce the interrupted, faulty and recovered replies.
+
+[Detailed experiments and limits](bench/v53/README.md) · [Earlier V5.2 verification](bench/v52/evidence.md)
 
 ## Try it
 
