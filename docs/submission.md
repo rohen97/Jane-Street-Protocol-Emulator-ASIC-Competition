@@ -2,7 +2,7 @@
 
 1. Download the [offline viewer](../bench/v52/results/viewer.html) and step through requests 100–102. Look for the interruption, deliberate error and normal reply.
 2. Try the [live lab and post-freeze exercise](../bench/v53/README.md). I use the same chip to answer a variable-length checksum request.
-3. Check [all five V5.3 verification runs](../README.md#how-i-verified-v53), the [physical design](verification/d317613/README.md) and [prechecks](verification/d317613/precheck.md). V5.3 extends the experiments on frozen V5.2 hardware.
+3. Check [all five V5.3 verification runs](../README.md#9-how-i-verified-the-design--and-why-i-trust-the-results), the [physical design](verification/d317613/README.md) and [prechecks](verification/d317613/precheck.md). V5.3 extends the experiments on frozen V5.2 hardware.
 4. Explore [previous versions](earlier-reviews.md) or [my full design journal](../V52.md).
 
 | Question | Evidence |

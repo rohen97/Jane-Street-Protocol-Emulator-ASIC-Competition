@@ -6,7 +6,7 @@ When an engineer discovers a rare hardware failure, I want them to be able to se
 
 **I designed a chip to make that possible.**
 
-[Run a live experiment](bench/v53/README.md) · [Explore the offline replay](bench/v52/results/viewer.html) · [Five successful runs](#how-i-verified-v53) · [Submission guide](docs/submission.md) · [Read my full design journal](V52.md)
+[Run a live experiment](bench/v53/README.md) · [Explore the offline replay](bench/v52/results/viewer.html) · [Five successful runs](#9-how-i-verified-the-design--and-why-i-trust-the-results) · [Submission guide](docs/submission.md) · [Read my full design journal](V52.md)
 
 ## 1. The problem — How do you fix a failure you cannot reproduce?
 
