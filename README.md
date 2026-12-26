@@ -8,7 +8,7 @@ When an engineer discovers a rare hardware failure, I want them to be able to se
 
 [Run a live experiment](bench/v53/README.md) · [Explore the offline replay](bench/v52/results/viewer.html) · [Five successful runs](#9-how-i-verified-the-design--and-why-i-trust-the-results) · [Submission guide](docs/submission.md) · [Read my full design journal](V52.md)
 
-## 1. The problem — How do you fix a failure you cannot reproduce?
+## 1. The problem - How do you fix a failure you cannot reproduce?
 
 I asked a simulated sensor for an angle. It ignored my first three requests. On the fourth, it answered **341**. I ran the test again. Same delay, same angle. This time I threw the reading away.
 
@@ -18,7 +18,7 @@ I’d flipped the final bit. The sensor and controller had agreed that the total
 
 Imagine I’d sent you a log with just the angle and the time. You’d have seen two identical entries. How would you know why my software rejected one? And how would you check your fix if you couldn’t make it happen again?
 
-## 2. Starting from first principles — What does a protocol emulator need to do?
+## 2. Starting from first principles - What does a protocol emulator need to do?
 
 A controller asks a question by changing the voltage on a wire. A sensor answers the same way. They have to agree on which wire to use, when to read it and what the bits mean. That agreement is the **protocol**.
 
@@ -30,7 +30,7 @@ An emulator takes the place of one device. If I can program it to behave like th
 
 I wanted someone to be able to change all three after the chip came back from the factory. That’s why I built small programmable engines.
 
-## 3. Thinking like a quant — Why I started with the worst case
+## 3. Thinking like a quant - Why I started with the worst case
 
 In quantitative finance, if I looked only at orders that filled, I could convince myself a trading strategy worked beautifully. The orders I missed might tell a different story.
 
@@ -38,9 +38,9 @@ I wondered what my hardware tests were leaving out. If I checked only the number
 
 That first condition eventually changed the circuit.
 
-## 4. Building the chip — One failure at a time
+## 4. Building the chip - One failure at a time
 
-### V1 — Can I make a chip speak different languages?
+### V1 - Can I make a chip speak different languages?
 
 I started with the smallest useful vocabulary I could think of. Send some bits, wait for a change, record when it happens. I used it for serial transmission and LIN headers. Then I tried the four-request experiment. My first program stopped after one missed reply.
 
@@ -77,7 +77,7 @@ There was another trade-off. Changing the gap changed how soon two different rep
 
 </details>
 
-### V2 — Why one engine wasn’t enough
+### V2 - Why one engine wasn’t enough
 
 I wanted to keep the controller’s question exactly the same and change just one bit of the sensor’s answer. If one program did both jobs, adding an instruction to one side could change the timing of the other. How would I know which change caused the failure?
 
@@ -102,7 +102,7 @@ Asking for a fault gave the controller advance warning. In a [second program](be
 
 Then I stopped the controller halfway through a reply. V2 let go of the wire in all 32 trials. I’d also given it 26 clocks to settle. What would happen if I asked again straight away?
 
-### V3 — What happens when the other device stops responding?
+### V3 - What happens when the other device stops responding?
 
 I used a protocol called SPI. The controller sets the pace with a clock signal and chooses a sensor using a wire called *chip select*. When the controller raises that wire, the sensor should stop driving its output. For my particular sensor, it must also stay quiet through all eight bits of the next question.
 
@@ -121,7 +121,7 @@ With no help from the computer, V2 completed **0 of 180** immediate restarts cle
 
 </details>
 
-### V4 — How 48,000 experiments revealed 5,400 failures
+### V4 - How 48,000 experiments revealed 5,400 failures
 
 Every interruption I’d tried lasted at least one tick of my chip’s clock. I’d accidentally given the chip a chance to see every single one.
 
@@ -133,7 +133,7 @@ I found **5,400 failures in 48,000 cases**. All were at gaps of 5 or 12.5 nanose
 
 When I checked just the answer, half the failures disappeared from the score. There was my missing-orders problem. I picked one of those cases and followed it clock by clock.
 
-### V5 — How I caught an event shorter than a clock cycle
+### V5 - How I caught an event shorter than a clock cycle
 
 I went back to case 1,365. The controller left just 5 ns between requests. My sensor returned zero, exactly as expected. But it had briefly started sending the old answer while the controller was still asking the new question.
 
@@ -145,7 +145,7 @@ I gave the chip that memory. The same signal that switches off the output now cl
 
 That cost six small storage elements across the two engines. I kept the same clock, pins and sensor program. **All 5,400 failures disappeared in simulation**, and every case that had passed before still passed.
 
-### V5.1 — Bringing everything together in one program
+### V5.1 - Bringing everything together in one program
 
 The recovery test had a shortcut. I’d told the sensor what to say before I started. Could it listen to the question, choose a reply, mark a fault and still recover if I interrupted it?
 
@@ -161,7 +161,7 @@ Here’s the small command set I invented for this experiment. The numbers are i
 
 [Engine A](bench/v51/sensor.asm) uses 30 of its 32 instructions. [Engine B](examples/v2/trigger.asm) uses seven. I can switch between all three behaviours without reloading either engine. **V5.1 runs on the exact V5 layout.**
 
-### V5.2 — Would it still work on the 10,000th transaction?
+### V5.2 - Would it still work on the 10,000th transaction?
 
 My next test was almost embarrassingly simple. Select the sensor for 40 ns, send no clock pulses, leave it alone for 100 microseconds, then ask for a reading. V5.1 never answered. My program had seen the selection, but the controller had already left by the time I checked again.
 
@@ -173,7 +173,7 @@ I wanted the equivalent of a dashcam. I used the chip’s existing rolling memor
 
 Now I could leave the chip running. I decided to cause the first interruption on request 100 and see what I could still recover from the log after another 9,900 requests.
 
-### V5.3 — Can I teach a finished chip something new?
+### V5.3 - Can I teach a finished chip something new?
 
 I’d spent so much time on one troublesome sensor that I had to ask myself a question. Had I built a general-purpose tool, or just a very good solution to that one problem?
 
@@ -181,7 +181,7 @@ For V5.3 I kept the V5.2 hardware and assembler frozen. Then I wrote [a new exer
 
 There’s no instruction for that calculation. I borrowed a trick from my keyboard receiver. I wrote two loops, one for even and one for odd. A zero keeps me in the same loop. A one sends me to the other. **Where the program is running tells me the answer.** It took [20 instructions](bench/v53/xor.asm) and left the second engine free.
 
-## 5. How the final architecture works — From input to output
+## 5. How the final architecture works - From input to output
 
 ![V5.2 follows the request from the controller through the sensor, captured history and analyser trigger.](bench/v52/results/architecture.svg)
 
@@ -344,7 +344,7 @@ I ran 100 fresh three-request experiments per setting. The original long run use
 
 At 200 ns, a 190 ns response leaves just 10 ns before the sample. Suddenly the perfect score on the original schedule looked a lot less reassuring. [See the profiles, assumptions and counterexample](bench/v53/README.md).
 
-## 7. Borrowing from quantitative research — Can I find failures more efficiently?
+## 7. Borrowing from quantitative research - Can I find failures more efficiently?
 
 If each measurement cost me time on a real test bench, which one would I buy next?
 
@@ -360,7 +360,7 @@ Then I deliberately inserted a narrow band of failures into a copy of the larger
 
 [Search code](bench/v53/study.py) · [Measurements and counterexample](bench/v53/search.txt)
 
-## 8. From code to silicon — Turning an idea into a physical chip
+## 8. From code to silicon - Turning an idea into a physical chip
 
 ![Four layers of wiring extracted from the V5 layout, including the regular power grid.](bench/v5/results/metals.png)
 
@@ -408,7 +408,7 @@ In V2 I’d found some signals were driving too many connections. I added buffer
 
 <a id="how-i-verified-v53"></a>
 
-## 9. How I verified the design — And why I trust the results
+## 9. How I verified the design - And why I trust the results
 
 A test earns my trust when I’ve seen it catch something. For one check I deliberately shortened the wait before the sensor could drive the wire again. The [formal check](bench/v53/prove.py) found a sequence that broke the rule. The original circuit passed the same bounded check.
 
@@ -460,7 +460,7 @@ I compared the four recovery results and pin-trace files from both the RTL and r
 
 </details>
 
-## 10. Try it yourself — An interactive failure experiment
+## 10. Try it yourself - An interactive failure experiment
 
 Run `python3 bench/v53/serve.py` with Icarus Verilog installed and open [the local lab](http://127.0.0.1:8053/). Change the interruption point, run the real RTL and save the program and samples. For a no-install walkthrough, download the [offline replay](bench/v52/results/viewer.html) and step through requests 100–102.
 
@@ -499,7 +499,7 @@ Simulation leaves one question I care about. How short an interruption can a rea
 
 My second experiment would involve another person. I’d give them the assembler and a device with an intermittent fault. Could they send me a short program that reproduces it? Could I run it on my own board and see the same thing?
 
-## 13. What makes my design different — And why it deserves to be built
+## 13. What makes my design different - And why it deserves to be built
 
 I keep coming back to those two readings of 341. At the start, I could tell you that one had failed. Now I can send you the question I asked, the bit I changed, the moment I interrupted the sensor and what I expected on the next request.
 
